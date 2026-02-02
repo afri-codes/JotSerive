@@ -1,0 +1,61 @@
+package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+
+
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.AdmissionStatusCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Remark;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+@Slf4j
+@AllArgsConstructor
+public class AdmissionStatusConsumer {
+
+    private final AdmissionRepository admissionRepository;
+    private final RemarkRepository remarkRepository;
+
+    @KafkaListener(
+            topics = "case-admitted-topic",
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaListenerContainerFactory" // make sure this is set
+    )
+    public void consumeAdmittedCase(AdmissionStatusCallbackDto message) {
+        try {
+            log.info("Received admitted case: referenceNumber={}, caseReference={}, status={}, reason={}",
+                    message.getReferenceNumber(),
+                    message.getCaseReference(),
+                    message.getStatus(),
+                    message.getReason()
+            );
+            Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
+            if(admission.isPresent()){
+                Admission existingAdmission = admission.get();
+                existingAdmission.setLabel(message.getStatus());
+                existingAdmission.setCaseReference(message.getCaseReference());
+                admissionRepository.save(existingAdmission);
+
+                Remark remark = new Remark();
+                remark.setUuid(UUID.randomUUID());
+                remark.setAdmission(existingAdmission);
+                remark.setReason(message.getStatus().toString());
+                remark.setDate(LocalDate.now());
+                remark.setCreatedBy("SYSTEM");
+                remarkRepository.save(remark);
+                log.info("Updated admission status for referenceNumber={}", message.getReferenceNumber());
+            } else {
+                log.warn("Admission not found for referenceNumber={}", message.getReferenceNumber());
+            }
+        } catch (Exception e) {
+            log.error("Failed to process Kafka message", e);
+        }
+    }
+}

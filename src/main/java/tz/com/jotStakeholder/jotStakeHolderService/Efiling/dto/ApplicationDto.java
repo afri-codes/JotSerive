@@ -1,0 +1,22 @@
+package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
+
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.util.List;
+
+@Data
+@AllArgsConstructor
+@NoArgsConstructor
+public class ApplicationDto {
+
+    private AdmissionDto admission;
+    List<ComplainantDto> complainant;
+    List<RespondentDto> respondent;
+    private CaseExemptionDto caseExemption;
+    List<LegalPractitionerDto> legalPractitioner;
+
+
+}

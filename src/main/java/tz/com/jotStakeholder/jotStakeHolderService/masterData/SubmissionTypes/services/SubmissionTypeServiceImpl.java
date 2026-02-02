@@ -1,0 +1,120 @@
+package tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.services;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.dto.SubmissionTypeDto;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.dto.SubmissionTypeResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.repository.SubmissionTypeRepository;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@Slf4j
+@RequiredArgsConstructor
+
+public class SubmissionTypeServiceImpl implements SubmissionTypeService {
+
+    @Value("${case.submission.type.url}")
+    private String submissionTypeUrl;
+
+    private final SubmissionTypeRepository submissionTypeRepository;
+
+    private final RestTemplate restTemplate;
+
+
+
+
+    @Override
+    public void fetchAndSaveSubmissionTypes() {
+
+        ResponseEntity<SubmissionTypeResponseDto> responseEntity = restTemplate.getForEntity(submissionTypeUrl, SubmissionTypeResponseDto.class);
+
+        if (responseEntity.getStatusCode() == HttpStatus.OK && responseEntity.getBody() != null) {
+            List<SubmissionTypeDto> submissionTypes = responseEntity.getBody().getSubmission_types();
+
+            LocalDateTime now = LocalDateTime.now();
+
+            for (SubmissionTypeDto dto : submissionTypes) {
+                SubmissionTypes submissionTypes1;
+
+                Optional<SubmissionTypes> existingSubmissionType = submissionTypeRepository.findById(dto.getId());
+
+                if (existingSubmissionType.isPresent()) {
+
+                    submissionTypes1 = existingSubmissionType.get();
+                    submissionTypes1.setName(dto.getName());
+                    submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());
+                    submissionTypes1.setDescription(dto.getDescription());
+                    submissionTypes1.setUpdatedAt(now);
+                } else {
+                    submissionTypes1 = new SubmissionTypes();
+                    submissionTypes1.setId(dto.getId());
+                    submissionTypes1.setName(dto.getName());
+                    submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());
+                    submissionTypes1.setDescription(dto.getDescription());
+                    submissionTypes1.setCreatedAt(now);
+                    submissionTypes1.setUpdatedAt(now);
+                }
+                submissionTypeRepository.save(submissionTypes1);
+            }
+        } else {
+            throw new RuntimeException("Failed to fetch submission type from API. Status code: "
+                    + responseEntity.getStatusCode() + ", Reason: " + responseEntity.getBody());
+        }
+    }
+
+
+
+
+
+    @Override
+    public SubmissionTypes add(SubmissionTypeDto dto) {
+
+        LocalDateTime now = LocalDateTime.now();
+        SubmissionTypes submissionTypes = new SubmissionTypes(dto.getId(), dto.getName(), dto.getDescription(), dto.getCaseRegisterId(),
+                now, now, null);
+        SubmissionTypes submissionTypes1 = submissionTypeRepository.save(submissionTypes);
+        return submissionTypes1;
+    }
+
+
+
+    @Override
+    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
+        Page<SubmissionTypes> submissionTypes = submissionTypeRepository.findAll(pageable);
+        return submissionTypes.map(submissionType -> new MasterDataResponseDto(
+                submissionType.getId(),
+                submissionType.getName()
+        ));
+    }
+
+    @Override
+    public Optional<SubmissionTypes> getCourtlevelById(Long courtLevelId) {
+        return Optional.empty();
+    }
+
+    @Override
+    public SubmissionTypes deleteById(Long courtLevelId) {
+        return null;
+    }
+
+    @Override
+    public SubmissionTypes updateCourtLevel(Long courtLevelId, SubmissionTypeDto courtLevel) {
+        return null;
+    }
+
+
+
+
+}

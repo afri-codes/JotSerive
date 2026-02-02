@@ -1,0 +1,17 @@
+package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto;
+
+import lombok.AllArgsConstructor;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.List;
+
+@Getter
+@Setter
+@AllArgsConstructor
+@NoArgsConstructor
+public class CourtLevelResponseDto {
+    private List<CourtLevelDto> court_levels;
+
+}
