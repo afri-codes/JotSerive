@@ -1,8 +1,10 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 
 import java.time.LocalDate;
@@ -24,8 +26,14 @@ public class ReplySubmission extends BaseModel {
     private String replyContent;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
     @JoinColumn(name = "submission_type_id", foreignKey = @ForeignKey(name = "reply_submissions_submission_type_id_foreign"))
     private SubmissionTypes submissionType;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "civil_id", foreignKey = @ForeignKey(name = "reply_submissions_civil_id_foreign"))
+    private Civil civil;
 
 //    @ManyToOne(fetch = FetchType.LAZY)
 //    @JoinColumn(name = "sent_by", foreignKey = @ForeignKey(name = "reply_submissions_sent_by_foreign"))
@@ -66,6 +74,14 @@ public class ReplySubmission extends BaseModel {
 
     @OneToMany(mappedBy = "reply", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ReplyDocument> replyDocuments;
+
+    @Column(name = "label")
+    @Enumerated(EnumType.STRING)
+    private Labels label;
+
+
+    @Column(name = "case_no")
+    private String caseNumber;
 
 
 }

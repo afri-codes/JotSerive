@@ -1,19 +1,16 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.AdmissionNature;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CaseExemption;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionNatureRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CaseExemptionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
@@ -47,6 +44,10 @@ public class AdmissionService {
     private final CourtExemptionRepository courtExemptionRepository;
     private final CaseSubTypeRepository caseSubTypeRepository;
     private final AdmissionNatureRepository admissionNatureRepository;
+    private final ApplicationDetailsRepository applicationDetailRepository;
+    private final AppealDetailsRepository appealDetailRepository;
+    private final CivilRepository civilRepository;
+    private final ReplySubmissionRepository replySubmissionRepository;
 
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
@@ -54,6 +55,8 @@ public class AdmissionService {
         Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
         Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
         Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+
+
 
         if (court.isEmpty()) {
             throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
@@ -104,7 +107,427 @@ public class AdmissionService {
             CaseExemption caseExemption = new CaseExemption();
             caseExemption.setUuid(UUID.randomUUID());
             caseExemption.setAdmission(savedAdmission);
-            caseExemption.setExemptionType(courtExemption.get().getName());
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+            applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findById(natureDto.getNatureId())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
+
+    @Transactional
+    public Admission admissionPlainServiceMethod(PlaintDto applicationDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
+        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
+        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCourtId(court.get().getId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+            applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findById(natureDto.getNatureId())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
+
+    @Transactional
+    public Admission admissionAppealsServiceMethod(AppealFinalDecisionDto applicationDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
+        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+//        Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getAppealReference(), Labels.DECIDED);
+//
+//        if(civilOptional.isEmpty()){
+//            throw new JotException("Civil Case with Reference {} does not exist: " + applicationDto.getAppealReference());
+//        }
+
+//        if(Labels.DECIDED != civilOptional.get().getLabel()){
+//            throw new JotException("Only decided cases can be appealed. Case Reference: " + applicationDto.getAppealReference());
+//        }
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
+        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCourtId(court.get().getId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+            applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findById(natureDto.getNatureId())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
+    @Transactional
+    public Admission admissionFirstInstanceServiceMethod(FistInstanceDto applicationDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
+        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
+        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCourtId(court.get().getId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+            applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findById(natureDto.getNatureId())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
+    @Transactional
+    public Admission admissionBillCostServiceMethod(@Valid BillOfCostDto applicationDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
+        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
+        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCourtId(court.get().getId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+            applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findById(natureDto.getNatureId())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
+     @Transactional
+    public Admission admissionTribunalServiceMethod(AppealTribunalDto applicationDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
+        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
+        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCourtId(court.get().getId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
             caseExemption.setCreatedBy("SYSTEM");
             caseExemptionRepository.save(caseExemption);
 
@@ -136,6 +559,24 @@ public class AdmissionService {
         long nextSequence = (maxId == null ? 1 : maxId + 1);
         String code = "STKH-" + nextSequence;
         admission.setReferenceNumber(code);
+    }
+
+
+
+    @Transactional
+    public void generateActivationCode(ReplySubmission replySubmission) {
+
+        String year = String.valueOf(Year.now().getValue());
+        String caseNumber = replySubmission.getCaseNumber();
+
+        long nextSequence = replySubmissionRepository.countForUpdate(caseNumber) + 1;
+
+
+        String sequence = String.format("%05d", nextSequence);
+
+        String code = year + "-" + caseNumber + "-" + sequence;
+        replySubmission.setDocumentNumber(code);
+
     }
 
 }

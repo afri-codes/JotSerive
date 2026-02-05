@@ -1,24 +1,31 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
+import jakarta.validation.constraints.NotNull;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import java.util.List;
 
-import lombok.*;
-
-@Getter
-@Setter
-@NoArgsConstructor
+@Data
 @AllArgsConstructor
-@Builder
+@NoArgsConstructor
 public class AppealTribunalDto {
 
-    private Long id;
-    private String quasiName;
-    private String caseNumber;
-    private String caseYear;
-    private String caseReference;
-    private String postingStatus;
-    private Boolean isDecided;
-    private Boolean fromLand;
-    private String ilcmsReference;
-    private Long civilId;
-    private Long admissionId;
+  @NotNull
+  private String quasiName;
+
+  @NotNull
+  private String caseNumber;
+
+  @NotNull
+  private String caseYear;
+
+  private String appealCaseReference;
+
+  private AdmissionDto admission;
+  List<ComplainantDto> complainant;
+  List<RespondentDto> respondent;
+  private CaseExemptionDto caseExemption;
+  List<LegalPractitionerDto> legalPractitioner;
+
 }

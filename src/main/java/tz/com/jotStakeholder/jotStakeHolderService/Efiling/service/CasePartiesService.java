@@ -36,7 +36,7 @@ public class CasePartiesService {
         }
 
 
-        Admission persistedAdmission = admissionRepository.findById(admission.getId()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
+        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
 
         if (dtos == null || dtos.isEmpty()) {
             return;
@@ -76,7 +76,7 @@ public class CasePartiesService {
             throw new JotException("Admission UUID cannot be null");
         }
 
-        Admission existingAdmission = admissionRepository.findById(admission.getId())
+        Admission existingAdmission = admissionRepository.findByUuid(admission.getUuid())
                 .orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
 
         List<Respondent> savedRespondents = new ArrayList<>();

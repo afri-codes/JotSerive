@@ -13,10 +13,10 @@ import java.util.List;
 @Builder
 public class ReplySubmissionDto {
 
-    private Long id;
     private LocalDate replyDate;
     private String replyContent;
     private Long submissionTypeId;
+    private Long exemptionTypeId;
     private Long sentById;
     private String caseReference;
     private Boolean hasCourtFee;

@@ -1,8 +1,10 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 
 import java.time.LocalDate;
 
@@ -18,28 +20,25 @@ import java.time.LocalDate;
 @Builder
 public class Remark extends BaseModel {
 
-
-
     @Column(nullable = false)
     private LocalDate date;
 
     @Column(nullable = false, columnDefinition = "text")
     private String reason;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "label_id", foreignKey = @ForeignKey(name = "remarks_label_id_foreign"))
-//    private Label label;
+    @Column(name = "label")
+    @Enumerated(EnumType.STRING)
+    private Labels label;
 
     @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
     @JoinColumn(name = "admission_id", foreignKey = @ForeignKey(name = "remarks_admission_id_foreign"))
     private Admission admission;
 
-//    @ManyToOne(fetch = FetchType.LAZY)
-//    @JoinColumn(name = "profile_id", foreignKey = @ForeignKey(name = "remarks_profile_id_foreign"))
-//    private Profile profile;
-
-    @Column(name = "reply_submission_id")
-    private Long replySubmissionId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "reply_submission_id")
+    private ReplySubmission replySubmission;
 
 
 }
