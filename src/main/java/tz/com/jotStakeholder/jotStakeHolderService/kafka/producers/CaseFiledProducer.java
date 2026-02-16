@@ -1,0 +1,58 @@
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.producers;
+
+
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.core.KafkaTemplate;
+import org.springframework.stereotype.Service;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledDocumentsResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledReplyDocumentsResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+
+@Service
+@Slf4j
+@AllArgsConstructor
+public class CaseFiledProducer {
+
+    private final KafkaTemplate<String, Object> kafkaTemplate;
+
+    public void sendBillOfCostCase(BillOfCostDto applicationDto) {
+        kafkaTemplate.send("case-bill-cost-topic",applicationDto.getAdmission().getReferenceNumber(), applicationDto);
+    }
+
+    public void sendAppealTribunalCase(AppealTribunalDto appealTribunalDto) {
+        kafkaTemplate.send("case-appeal-tribunal-topic",appealTribunalDto.getAdmission().getReferenceNumber(), appealTribunalDto);
+    }
+
+    public void sendFirstInstanceCase(FistInstanceDto firstInstanceDto) {
+        kafkaTemplate.send("case-first-instance-topic",firstInstanceDto.getAdmission().getReferenceNumber(), firstInstanceDto);
+
+    }
+
+    public void sendSubsequentSocument(FiledReplyDocumentsResponse replySubmissionDto) {
+        kafkaTemplate.send("case-subsequent-topic", replySubmissionDto);
+
+    }
+
+    public void sendAppealCase(AppealFinalDecisionDto appealFinalDecisionDto) {
+        kafkaTemplate.send("case-appeal-topic",appealFinalDecisionDto.getAdmission().getReferenceNumber(), appealFinalDecisionDto);
+    }
+
+    public void sendApplicationCase(ApplicationDto applicationDto) {
+        kafkaTemplate.send("case-application-topic",applicationDto.getAdmission().getReferenceNumber() , applicationDto);
+    }
+
+    public void sendPlaintCase(PlaintDto applicationDto) {
+        kafkaTemplate.send("case-plaint-topic",applicationDto.getAdmission().getReferenceNumber(), applicationDto);
+
+    }
+
+    public void sendAppealInterlocutoryCases(AppealFinalDecisionDto applicationDto) {
+        kafkaTemplate.send("case-appeal-interlocutory-topic",applicationDto.getAdmission().getReferenceNumber(), applicationDto);
+    }
+
+
+    public void sendAdmissionDocuments(FiledDocumentsResponse fileResponse) {
+        kafkaTemplate.send("admission-documents-topic", fileResponse);
+    }
+}

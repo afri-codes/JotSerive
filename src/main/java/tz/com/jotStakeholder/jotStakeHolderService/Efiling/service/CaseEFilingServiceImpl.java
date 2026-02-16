@@ -3,25 +3,36 @@ package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.tika.Tika;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledReplyDocumentsResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.AdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.CaseAdmissionEventPublisher;
+import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.CaseFiledProducer;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.repository.CourtExemptionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.repository.SubmissionTypeRepository;
 
+import java.io.File;
+import java.io.FileNotFoundException;
+import java.io.FileOutputStream;
+import java.io.IOException;
 import java.time.LocalDate;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import java.time.LocalDateTime;
+import java.util.*;
 
 @Service
 @Slf4j
@@ -47,6 +58,27 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final AppealDetailsRepository appealDetailRepository;
     private final BillCostRepository billCostRepository;
     private final AppealTribunalRepository appealTribunalRepository;
+    private final UploadRepository uploadRepository;
+    private final AdmissionDocumentRepository admissionDocumentRepository;
+    private final ReplyDocumentRepository replyDocumentRepository;
+    private final DocumentTypeFolderConfig documentTypeFolderConfig;
+
+    private static final Map<String, String> mimeTypesMap = new HashMap<>();
+    private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
+
+    static {
+        mimeTypesMap.put("pdf", "application/pdf");
+        mimeTypesMap.put("png", "image/png");
+        mimeTypesMap.put("jpg", "image/jpeg");
+        mimeTypesMap.put("jpeg", "image/jpeg");
+        mimeTypesMap.put("txt", "text/plain");
+        fileExtenstionsMap.put("application/pdf", "pdf");
+        fileExtenstionsMap.put("image/png", "png");
+        fileExtenstionsMap.put("image/jpeg", "jpeg");
+        fileExtenstionsMap.put("image/jpg", "jpeg");
+        fileExtenstionsMap.put("text/plain", "txt");
+    }
+
 
 
     @Override
@@ -262,65 +294,109 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
     @Override
     @Transactional
-    public ReplySubmission subsequentDocument(ReplySubmissionDto subsequentDocumentsDto) {
+    public ReplySubmission subsequentDocument(ReplySubmissionDto dto) {
+
+        if (dto.getCaseReference() == null) {
+            throw new JotException("Case Reference Number cannot be null");
+        }
+//
+//        Civil civil = civilRepository.findByReferenceAndLabel(dto.getCaseReference(), Labels.PENDING).orElseThrow(() -> new JotException(
+//                        "Civil case not found with reference: " + dto.getCaseReference()));
+
         try {
-            if (subsequentDocumentsDto.getCaseReference() == null) {
-                throw new JotException("Case Reference Number cannot be null");
+
+            SubmissionTypes submissionType = submissionTypeRepository.findById(dto.getSubmissionTypeId()).orElseThrow(() -> new JotException("Invalid submission type"));
+
+            ReplySubmission reply = new ReplySubmission();
+            reply.setUuid(UUID.randomUUID());
+            reply.setReplyDate(LocalDate.now());
+//            reply.setCaseReference(civil.getReference());
+            reply.setReplyContent(dto.getReplyContent());
+            reply.setSubmissionType(submissionType);
+            reply.setHasCourtFee(dto.getHasCourtFee());
+//            reply.setAdmissionId(civil.getAdmissionId());
+            reply.setCaseRegisterId(1L);
+//            reply.setCourtId(civil.getCourtId());
+            reply.setLabel(Labels.NEW);
+            reply.setStatus(true);
+            reply.setActive(true);
+            reply.setCreatedBy("SYSTEM");
+//            reply.setCaseNumber(civil.getCaseNo());
+
+            admissionService.generateActivationCode(reply);
+
+            ReplySubmission savedReply = replySubmissionRepository.save(reply);
+
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeId() != null) {
+
+                CourtExemption exemption = courtExemptionRepository.findById(dto.getExemptionTypeId()).orElseThrow(() -> new JotException("Court exemption not found"));
+
+                CaseExemption caseExemption = new CaseExemption();
+                caseExemption.setUuid(UUID.randomUUID());
+                caseExemption.setReplySubmission(savedReply);
+                caseExemption.setCourtExemption(exemption);
+
+                caseExemptionRepository.save(caseExemption);
             }
 
-            Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(subsequentDocumentsDto.getCaseReference(), Labels.PENDING);
+            FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
+            kafkaPayload.setReferenceNumber(null);
+            kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
+            kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeId());
+            kafkaPayload.setReplyContent(dto.getReplyContent());
+            kafkaPayload.setHasCourtFee(dto.getHasCourtFee());
+            List<FileResponse> files = new ArrayList<>();
 
-            if (civilOptional.isPresent()) {
+            for (ReplyDocumentDto doc : dto.getReplyDocuments()) {
 
-                Optional<SubmissionTypes> optionalSubmissionType = submissionTypeRepository.findById(subsequentDocumentsDto.getSubmissionTypeId());
-                ReplySubmission replySubmission = new ReplySubmission();
-                replySubmission.setUuid(UUID.randomUUID());
-                replySubmission.setReplyDate(LocalDate.now());
-                replySubmission.setCaseReference(civilOptional.get().getReference());
-                replySubmission.setReplyContent(subsequentDocumentsDto.getReplyContent());
-                replySubmission.setSubmissionType(optionalSubmissionType.get());
-                replySubmission.setHasCourtFee(subsequentDocumentsDto.getHasCourtFee());
-                replySubmission.setAdmissionId(civilOptional.get().getAdmissionId());
-                replySubmission.setCaseRegisterId(1L);
-                replySubmission.setCourtId(civilOptional.get().getCourtId());
-                replySubmission.setLabel(Labels.NEW);
-                replySubmission.setStatus(Boolean.FALSE);
-                replySubmission.setActive(Boolean.FALSE);
-                replySubmission.setCaseNumber(civilOptional.get().getCaseNo());
-                admissionService.generateActivationCode(replySubmission);
-                var savedReplySubmission = replySubmissionRepository.save(replySubmission);
+                if (doc.getFileBase64() == null) continue;
 
-                if (Boolean.FALSE.equals(subsequentDocumentsDto.getHasCourtFee()) && subsequentDocumentsDto.getExemptionTypeId() != null) {
-                    Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(subsequentDocumentsDto.getExemptionTypeId());
-                    if (courtExemption.isEmpty()) {
-                        throw new JotException("Court Exemption with ID: " + subsequentDocumentsDto.getSubmissionTypeId());
-                    }
+                byte[] data = Base64.getDecoder().decode(doc.getFileBase64());
 
-                    CaseExemption caseExemption = new CaseExemption();
-                    caseExemption.setUuid(UUID.randomUUID());
-                    caseExemption.setReplySubmission(replySubmission);
-                    caseExemption.setCourtExemption(courtExemption.get());
-                    caseExemptionRepository.save(caseExemption);
-                }
+                String savedFile = saveSubsequentFileToDisks(data, DocumentType.REPLY_SUBMISSION, savedReply);
 
-                Remark remark = new Remark();
-                remark.setUuid(UUID.randomUUID());
-                remark.setAdmission(civilOptional.get().getAdmission());
-                remark.setReason("For Filing Subsequent Documents");
-                remark.setLabel(Labels.NEW);
-                remark.setDate(LocalDate.now());
-                remarkRepository.save(remark);
+                Upload upload = new Upload();
+                upload.setFileName(savedFile);
+                upload.setFileType(DocumentType.REPLY_SUBMISSION);
+                upload.setCreatedBy("SYSTEM");
+                upload.setCreatedAt(LocalDateTime.now());
+                uploadRepository.save(upload);
 
-                caseFiledProducer.sendSubsequentSocument(subsequentDocumentsDto);
+                ReplyDocument replyDoc = new ReplyDocument();
+                replyDoc.setReply(savedReply);
+                replyDoc.setName(doc.getName());
+                replyDoc.setPath("reply_submission/" + savedFile);
+                replyDoc.setFile(savedFile);
+                replyDoc.setCreatedBy("SYSTEM");
 
-                return savedReplySubmission;
-            } else {
-                throw new JotException("Civil case not found with reference: " + subsequentDocumentsDto.getCaseReference());
+                replyDocumentRepository.save(replyDoc);
+                FileResponse fr = new FileResponse();
+                fr.setFileName(doc.getName());
+                fr.setReferenceNumber(null);
+                fr.setFilePath("reply_submission/" + savedFile);
+                fr.setFile(savedFile);
+                files.add(fr);
             }
+
+            kafkaPayload.setFiles(files);
+
+            Remark remark = new Remark();
+            remark.setUuid(UUID.randomUUID());
+            remark.setReason("For Filing Subsequent Documents");
+            remark.setLabel(Labels.NEW);
+            remark.setDate(LocalDate.now());
+            remark.setCreatedBy("SYSTEM");
+            remarkRepository.save(remark);
+
+            caseFiledProducer.sendSubsequentSocument(kafkaPayload);
+
+            return savedReply;
+
         } catch (Exception e) {
             throw new JotException("Error filing subsequent documents: " + e.getMessage());
         }
     }
+
 
     @Override
     @Transactional
@@ -548,8 +624,6 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");
         }
-
-
         Admission persistedAdmission = admissionRepository.findById(admission.getUuid()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
 
         if (dtos == null || dtos.isEmpty()) {
@@ -571,6 +645,53 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         }
     }
 
+
+
+    private String saveSubsequentFileToDisks(byte[] data, DocumentType documentType, ReplySubmission replySubmission) {
+        Tika tika = new Tika();
+        String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
+
+        String savedFileName = Utils.generateSubUniqueFileNames(extension, replySubmission);
+
+        String directoryPath = getFolder(documentType) ;
+        log.info("Directory Path: {}", directoryPath);
+        File directory = new File(directoryPath);
+        if (!directory.exists()) {
+            boolean created = directory.mkdirs(); // create all parent directories
+            if (!created) {
+                throw new RuntimeException("Failed to create directory: " + directoryPath);
+            }
+        }
+
+        String filePath = directoryPath + "/" + savedFileName;
+
+        try (FileOutputStream fos = new FileOutputStream(filePath)) {
+            log.info("Saving file to path: {}", filePath);
+            fos.write(data);
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        log.info("File saved successfully: {}", savedFileName);
+        return savedFileName;
+    }
+
+
+    private String getFolder(DocumentType documentType) {
+        log.info("Getting folder for document type: {}", documentType.name());
+        var p = documentTypeFolderConfig.getPaths();
+        if(p == null){
+            throw new JotException("Destination folder for " + documentType.name() + " is not properly configured");
+        }else{
+            String path = p.getOrDefault(documentType.name(),p.get("DEFAULT"));
+            log.info("Resolved folder path: {}", path);
+            return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
+
+        }
+
+
+    }
 
 
 }

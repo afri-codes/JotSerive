@@ -1,15 +1,17 @@
-package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -28,6 +30,8 @@ public class ProceedingAndDecisionConsumer {
             groupId = "stakeholder-service-group",
             containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
+
+    @Transactional
     public void consumeAssignmentCase(AssignmentCallbackDto message) {
         try {
             log.info("Received admitted case: referenceNumber={}, assignmentData={}",

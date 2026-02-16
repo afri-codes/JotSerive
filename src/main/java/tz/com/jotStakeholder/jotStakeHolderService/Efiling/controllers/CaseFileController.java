@@ -96,7 +96,7 @@ public class CaseFileController {
     public CustomApiResponse subsequentDocument(@Valid @RequestBody ReplySubmissionDto replySubmissionDto) {
         var applicationCase = caseEFilingService.subsequentDocument(replySubmissionDto);
         Map<String, Object> responseData = new HashMap<>();
-        return CustomApiResponse.ok(" Case filed successfully", responseData);
+        return CustomApiResponse.ok("Subsequent Document successfully", responseData);
     }
 
 

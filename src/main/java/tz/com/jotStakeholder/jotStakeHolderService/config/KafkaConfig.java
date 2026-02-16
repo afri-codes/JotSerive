@@ -16,9 +16,10 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.AdjournmentCallbackDto;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.AdmissionStatusCallbackDto;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.AssignmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdjournmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.SubsequentStatusCallbackDto;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -146,6 +147,37 @@ public class KafkaConfig {
         return factory;
     }
 
+
+
+
+    /** Consumer Factory */
+    @Bean
+    public ConsumerFactory<String, SubsequentStatusCallbackDto> subsequentStatusconsumerFactory() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        JsonDeserializer<SubsequentStatusCallbackDto> deserializer =
+                new JsonDeserializer<>(SubsequentStatusCallbackDto.class, objectMapper);
+        deserializer.addTrustedPackages("*");
+        deserializer.setUseTypeMapperForKey(false);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
+        config.put(ConsumerConfig.GROUP_ID_CONFIG, "stakeholder-service-group");
+        config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, deserializer);
+
+        return new DefaultKafkaConsumerFactory<>(config, new StringDeserializer(), deserializer);
+    }
+
+    /** Kafka Listener Container Factory */
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, SubsequentStatusCallbackDto> kafkaSubsequentListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, SubsequentStatusCallbackDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(subsequentStatusconsumerFactory());
+        return factory;
+    }
 
 
 
