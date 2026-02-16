@@ -1,0 +1,25 @@
+package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
+
+
+import jakarta.validation.Valid;
+import org.springframework.web.multipart.MultipartFile;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileDownload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileMetaData;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileUpload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
+
+public interface FileService {
+    Upload uploadMultipartFile(MultipartFile file, String fileDescription, DocumentType documentType);
+    Upload uploadFileBase64(@Valid FileUpload upload);
+
+    FileMetaData downloadFile(FileDownload fileDownload);
+    FileMetaData downloadBase64File(String id);
+
+    Upload getFileById(String id);
+
+    FileMetaData downloadBase64FileByName(String fileName);
+
+    FileMetaData downloadFileByName(String fileName);
+
+}

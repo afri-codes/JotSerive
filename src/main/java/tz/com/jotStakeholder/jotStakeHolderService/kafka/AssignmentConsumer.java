@@ -1,0 +1,66 @@
+package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+
+
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Remark;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+
+import java.time.LocalDate;
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+@Slf4j
+@AllArgsConstructor
+public class AssignmentConsumer {
+
+    private final AdmissionRepository admissionRepository;
+    private final RemarkRepository remarkRepository;
+    private final CivilAssignmentRepository civilAssignmentRepository;
+
+    @KafkaListener(
+            topics = "case-assignment-topic",
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaAssignmentListenerContainerFactory" // make sure this is set
+    )
+    public void consumeAssignmentCase(AssignmentCallbackDto message) {
+        try {
+            log.info("Received admitted case: referenceNumber={}, assignmentData={}",
+                    message.getReferenceNumber(),
+                    message.getAssignmentData().getAssignmentDate()
+            );
+            Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
+            if(admission.isPresent()){
+              //store data in assignment Table
+                CivilAssignment civilAssignment = new CivilAssignment();
+                civilAssignment.setUuid(UUID.randomUUID());
+                civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
+                civilAssignment.setCivilId(message.getAssignmentData().getCivilId());
+                civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
+                civilAssignment.setActive(true);
+                civilAssignment.setStatus(true);
+                civilAssignment.setChangeRequest(message.getAssignmentData().getChangeRequest());
+                civilAssignment.setMode(message.getAssignmentData().getMode());
+                civilAssignment.setSeniorityId(message.getAssignmentData().getSeniorityId());
+                civilAssignment .setProfileId(message.getAssignmentData().getProfileId());
+                civilAssignment.setCreatedBy("SYSTEM");
+                civilAssignment.setReason(message.getAssignmentData().getReason());
+                civilAssignment.setAssignedName("Hon." + message.getAssignedName());
+                civilAssignmentRepository.save(civilAssignment);
+
+                log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
+            } else {
+                log.warn("assignment not found for referenceNumber={}", message.getReferenceNumber());
+            }
+        } catch (Exception e) {
+            log.error("Failed to process Kafka message", e);
+        }
+    }
+}

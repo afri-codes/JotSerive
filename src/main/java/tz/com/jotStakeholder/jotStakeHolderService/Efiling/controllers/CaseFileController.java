@@ -1,0 +1,112 @@
+package tz.com.jotStakeholder.jotStakeHolderService.Efiling.controllers;
+
+import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingService;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RequiredArgsConstructor
+@RestController
+@Slf4j
+@RequestMapping("/api/case")
+public class CaseFileController {
+
+
+    private final CaseEFilingService caseEFilingService;
+
+
+    @Operation(summary = "File civil Plaint")
+    @PostMapping("/civil-plaint")
+    public CustomApiResponse civilPlaint(@Valid @RequestBody PlaintDto applicationDto) {
+        var civilPlaint = caseEFilingService.plaintCase(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", civilPlaint.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
+    }
+
+    @Operation(summary = "File civil Application")
+    @PostMapping("/attached-application")
+    public CustomApiResponse civilApplication(@Valid @RequestBody ApplicationDto applicationDto) {
+        var applicationCase = caseEFilingService.applicationCase(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", applicationCase.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
+    }
+
+    @Operation(summary = "File civil Appeal against final decision")
+    @PostMapping("/civil-appeal-final-decision")
+    public CustomApiResponse finalDecisionAppeal(@Valid @RequestBody AppealFinalDecisionDto applicationDto) {
+        var finalDecisionAppeal = caseEFilingService.finalDecisionAppeal(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", finalDecisionAppeal.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+
+    @Operation(summary = "File civil Appeal against Interlocutory decision")
+    @PostMapping("/civil-appeal-interlocutory-decision")
+    public CustomApiResponse interlocutoryAppeal(@Valid @RequestBody AppealFinalDecisionDto applicationDto) {
+        var interlocutoryAppeal = caseEFilingService.interlocutoryAppeal(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", interlocutoryAppeal.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+
+    @Operation(summary = "File Bill of Costs")
+    @PostMapping("/civil-bill-of-costs")
+    public CustomApiResponse civilBillOfCost(@Valid @RequestBody BillOfCostDto applicationDto) {
+        var billOfCost = caseEFilingService.billOfCost(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", billOfCost.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+    @Operation(summary = "File Appeal Tribunal")
+    @PostMapping("/civil-appeal-tribunal")
+    public CustomApiResponse civilAppealTribunal(@Valid @RequestBody AppealTribunalDto applicationDto) {
+        var appealTribunal = caseEFilingService.appealTribunal(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", appealTribunal.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+
+    @Operation(summary = "File First Instance")
+    @PostMapping("/civil-first-instance")
+    public CustomApiResponse civilFirstInstance(@Valid @RequestBody FistInstanceDto applicationDto) {
+        var firstInstance = caseEFilingService.firstInstance(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", firstInstance.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+    @Operation(summary = "File Subsequent Document")
+    @PostMapping("/civil-subsequent-document")
+    public CustomApiResponse subsequentDocument(@Valid @RequestBody ReplySubmissionDto replySubmissionDto) {
+        var applicationCase = caseEFilingService.subsequentDocument(replySubmissionDto);
+        Map<String, Object> responseData = new HashMap<>();
+        return CustomApiResponse.ok(" Case filed successfully", responseData);
+    }
+
+
+    @Operation(summary = "File Admission Document")
+    @PostMapping("/admission-document")
+    public CustomApiResponse admissionDocument(@Valid @RequestBody DocumentDto documentDto) {
+        var admissionDocument = caseEFilingService.admissionDocument(documentDto);
+        Map<String, Object> responseData = new HashMap<>();
+        return CustomApiResponse.ok(" Documents filed successfully", responseData);
+    }
+
+
+}

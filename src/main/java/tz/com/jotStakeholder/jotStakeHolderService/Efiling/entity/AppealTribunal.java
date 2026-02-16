@@ -30,24 +30,6 @@ public class AppealTribunal extends BaseModel {
     @Column(name = "case_year", nullable = false, length = 255)
     private String caseYear;
 
-    @Column(name = "case_reference")
-    private String caseReference;
-
-    @Column(name = "posting_status")
-    private String postingStatus;
-
-    @Column(name = "is_decided")
-    private Boolean isDecided;
-
-    @Column(name = "from_land")
-    private Boolean fromLand;
-
-    @Column(name = "ilcmsreference")
-    private String ilcmsReference;
-
-    @Column(name = "civil_id")
-    private Long civilId;
-
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(
             name = "admission_id",

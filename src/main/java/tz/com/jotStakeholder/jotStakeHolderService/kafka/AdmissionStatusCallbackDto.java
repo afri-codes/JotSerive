@@ -1,16 +1,13 @@
-package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
+package tz.com.jotStakeholder.jotStakeHolderService.kafka;
 
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Data;
 import lombok.Getter;
 import lombok.Setter;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 @Getter
 @Setter
 public class AdmissionStatusCallbackDto {
-
-
 
     @JsonProperty("referenceNumber")
     private String referenceNumber;

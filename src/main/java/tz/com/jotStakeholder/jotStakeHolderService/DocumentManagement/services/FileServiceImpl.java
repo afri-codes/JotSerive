@@ -1,0 +1,283 @@
+package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.FilenameUtils;
+import org.apache.tika.Tika;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileDownload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileMetaData;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileUpload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionDocumentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.CaseFiledProducer;
+
+import java.io.*;
+import java.net.URLConnection;
+import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import java.time.LocalDateTime;
+import java.util.*;
+
+
+@Service
+@RequiredArgsConstructor
+@Slf4j
+public class FileServiceImpl implements FileService {
+    private final UploadRepository uploadRepository;
+    private final DocumentTypeFolderConfig documentTypeFolderConfig;
+    private final AdmissionRepository admissionRepository;
+    @Value("${file.upload-dir}")
+    private String uploadDir;
+    private static final Map<String, String> mimeTypesMap = new HashMap<>();
+    private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
+    private final AdmissionDocumentRepository admissionDocumentRepository;
+    private final CaseFiledProducer caseFiledProducer;
+
+    static {
+        mimeTypesMap.put("pdf", "application/pdf");
+        mimeTypesMap.put("png", "image/png");
+        mimeTypesMap.put("jpg", "image/jpeg");
+        mimeTypesMap.put("jpeg", "image/jpeg");
+        mimeTypesMap.put("txt", "text/plain");
+        fileExtenstionsMap.put("application/pdf", "pdf");
+        fileExtenstionsMap.put("image/png", "png");
+        fileExtenstionsMap.put("image/jpeg", "jpeg");
+        fileExtenstionsMap.put("image/jpg", "jpeg");
+        fileExtenstionsMap.put("text/plain", "txt");
+    }
+
+    @Override
+    @Transactional
+    public Upload uploadFileBase64(FileUpload fileUpload) {
+        Optional<Admission> admission = admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
+        if (admission.isEmpty()) {
+            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " not found");
+        }
+        if(admission.get().getLabel() != Labels.DRAFT){
+            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents has already been filed");
+        }
+            byte[] data = Base64.getDecoder().decode(fileUpload.getBase64File());
+            String savedFileName = saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission.get());
+
+            Upload upload = new Upload();
+            upload.setFileName(savedFileName);
+            upload.setFileDescription(null);
+            upload.setFileType(DocumentType.ADMISSION_DOCUMENT);
+            upload.setCreatedBy("SYSTEM");
+            upload.setCreatedAt(LocalDateTime.now());
+            var savedUpload=  uploadRepository.save(upload);
+
+        Documents documents = new Documents();
+        documents.setAdmission(admission.get());
+        documents.setName(fileUpload.getName());
+        documents.setPath("documents/" + savedFileName);
+        documents.setFile(savedFileName);
+        documents.setCreatedBy("SYSTEM");
+        admissionDocumentRepository.save(documents);
+
+        FileResponse fileResponse = new FileResponse();
+        fileResponse.setFileName(fileUpload.getName());
+        fileResponse.setReferenceNumber(admission.get().getReferenceNumber());
+        fileResponse.setFilePath("documents/" + savedFileName);
+        fileResponse.setFile(savedFileName);
+        Admission admission1 = admission.get();
+        admission1.setLabel(Labels.NEW);
+        admissionRepository.save(admission1);
+
+        caseFiledProducer.sendAdmissionDocuments(fileResponse);
+
+        return savedUpload;
+
+    }
+
+    private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
+        Tika tika = new Tika();
+        String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
+
+        String savedFileName = Utils.generateUniqueFileNames(extension, admission);
+
+        String directoryPath = getFolder(documentType) ;
+        log.info("Directory Path: {}", directoryPath);
+        File directory = new File(directoryPath);
+        if (!directory.exists()) {
+            boolean created = directory.mkdirs(); // create all parent directories
+            if (!created) {
+                throw new RuntimeException("Failed to create directory: " + directoryPath);
+            }
+        }
+
+        String filePath = directoryPath + "/" + savedFileName;
+
+        try (FileOutputStream fos = new FileOutputStream(filePath)) {
+            log.info("Saving file to path: {}", filePath);
+            fos.write(data);
+        } catch (FileNotFoundException e) {
+            throw new RuntimeException(e);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+        log.info("File saved successfully: {}", savedFileName);
+        return savedFileName;
+    }
+
+
+    @Override
+    public FileMetaData downloadFile(FileDownload fileDownload) {
+        Upload upload = getFileById(fileDownload.getFileId());
+        if (upload == null) throw new JotException("Could find specified file for download");
+        return doDownLoad(upload, fileDownload);
+    }
+    @Override
+    public FileMetaData downloadFileByName(String fileName) {
+        Upload upload = getFileByName(fileName);
+        if (upload == null) throw new JotException("Could find specified file for download");
+        return doDownLoad(upload,null);
+    }
+
+
+    private Upload getFileByName(String fileName) {
+        return uploadRepository.findByFileName(fileName).orElse(null);
+    }
+
+    @Override
+    public FileMetaData downloadBase64File(String id) {
+        Upload upload = getFileById(id);
+        if (upload == null) throw new JotException("Could not find specified file for download");
+        return doDownLoad(upload,null);
+    }
+
+    @Override
+    public FileMetaData downloadBase64FileByName(String fileName) {
+        Upload upload = getFileByName(fileName);
+        if (upload == null) throw new JotException("Could not find specified file for download");
+        return doDownLoad(upload, null);
+    }
+
+    @Override
+    public Upload getFileById(String id) {
+        return uploadRepository.findById(UUID.fromString(id)).orElse(null);
+    }
+
+    public String getContentType(String filePath) {
+        try {
+            Path path = Paths.get(filePath);
+            String contentType = Files.probeContentType(path);
+            if (contentType == null) {
+                String extension = getFileExtension(filePath);
+                return mimeTypesMap.getOrDefault(extension, "application/octet-stream");
+            }
+            return contentType;
+        } catch (IOException e) {
+            throw new RuntimeException("Failed to determine content type", e);
+        }
+    }
+
+    private String getFileExtension(String filePath) {
+        String extension = "";
+        int i = filePath.lastIndexOf('.');
+        if (i > 0) {
+            extension = filePath.substring(i + 1).toLowerCase();
+        }
+        return extension;
+    }
+
+    private static String getMimeType(byte[] data) throws IOException {
+        // Use ByteArrayInputStream to create an input stream from byte array
+        ByteArrayInputStream stream = new ByteArrayInputStream(data);
+        // Guess MIME type from the stream
+        String mimeType = URLConnection.guessContentTypeFromStream(stream);
+        return mimeType;
+    }
+
+    public String convertBytesToBase64(byte[] fileData) {
+        // Use the Base64 encoder to encode the byte array
+        String base64File = Base64.getEncoder().encodeToString(fileData);
+        return base64File;
+    }
+
+    @Override
+    public Upload uploadMultipartFile(MultipartFile file, String fileDescription, DocumentType documentType) {
+        String fileName = saveMultipartFileToDisk(file, documentType);
+        Upload fileEntity = new Upload();
+        fileEntity.setUuid(UUID.randomUUID());
+        fileEntity.setFileDescription(fileDescription == null ? file.getOriginalFilename() : fileDescription);
+        fileEntity.setFileName(fileName);
+        fileEntity.setFileType(documentType);
+        fileEntity.setCreatedBy("createdBy");
+        return uploadRepository.save(fileEntity);
+    }
+
+    private String saveMultipartFileToDisk(MultipartFile file, DocumentType documentType) {
+
+        String savedFileName = Utils.generateUniqueFileName(Objects.requireNonNull(FilenameUtils.getExtension(file.getOriginalFilename())));
+        String folder = getFolder(documentType);
+        checkOrCreateFolder(folder);
+        String filePath = folder + "/" + savedFileName;
+        try (FileOutputStream fos = new FileOutputStream(filePath)) {
+            fos.write(file.getBytes());
+        } catch (IOException e) {
+            throw new JotException(e.getMessage());
+        }
+        return savedFileName;
+    }
+
+    private String getFolder(DocumentType documentType) {
+        log.info("Getting folder for document type: {}", documentType.name());
+        var p = documentTypeFolderConfig.getPaths();
+        if(p == null){
+            throw new JotException("Destination folder for " + documentType.name() + " is not properly configured");
+        }else{
+            String path = p.getOrDefault(documentType.name(),p.get("DEFAULT"));
+            log.info("Resolved folder path: {}", path);
+            return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
+
+        }
+
+
+    }
+
+    private void checkOrCreateFolder(String folderPath) {
+        File folder = new File(folderPath);
+        if ((!folder.exists())) throw new JotException("Upload folder not configured");
+    }
+
+    private FileMetaData doDownLoad(Upload upload, FileDownload fileDownload) {
+        if (upload == null) throw new JotException("Could not find specified file for download");
+        try {
+            Optional<Admission> employee = admissionRepository.findById(UUID.fromString(fileDownload.getCaseCode()));
+            if (employee.isEmpty()) {
+                throw new JotException("Admission with code " + fileDownload.getCaseCode() + " not found");
+            }
+
+            String filePath = getFolder(upload.getFileType())+ "/" + upload.getFileName();
+            log.info("Going to find to {}",filePath);
+            var contentType = getContentType(filePath);
+            var bts = Files.readAllBytes(Paths.get(filePath));
+            var downloadable = new FileMetaData(convertBytesToBase64(bts), contentType, upload.getFileName());
+            downloadable.setFileDescription(upload.getFileDescription());
+            downloadable.setBytes(bts);
+            return downloadable;
+        } catch (NoSuchFileException e){
+            throw new JotException("No Such File");
+        }
+        catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+}

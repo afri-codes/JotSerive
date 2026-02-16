@@ -31,7 +31,7 @@ public class LagalPractitionerService {
             throw new JotException("Admission UUID cannot be null");
         }
 
-        Admission persistedAdmission = admissionRepository.findById(admission.getId()).orElseThrow(() ->
+        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() ->
                         new JotException("Admission not found for UUID: " + admission.getId()));
 
         if (dtos == null || dtos.isEmpty()) {

@@ -16,8 +16,9 @@ import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.AdmissionStatusCallbackDto;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.AdjournmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.AdmissionStatusCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.AssignmentCallbackDto;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -32,13 +33,13 @@ public class KafkaConfig {
 
     /** Producer Factory */
     @Bean
-    public ProducerFactory<String, ApplicationDto> producerFactory() {
+    public ProducerFactory<String, Object> producerFactory() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
         objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
 
-        JsonSerializer<ApplicationDto> serializer = new JsonSerializer<>(objectMapper);
-        serializer.setAddTypeInfo(true); // ensures type info for deserialization
+        JsonSerializer<Object> serializer = new JsonSerializer<>(objectMapper);
+        serializer.setAddTypeInfo(false); // ensures type info for deserialization
 
         Map<String, Object> config = new HashMap<>();
         config.put(ProducerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
@@ -50,7 +51,7 @@ public class KafkaConfig {
 
     /** Kafka Template */
     @Bean
-    public KafkaTemplate<String, ApplicationDto> kafkaTemplate() {
+    public KafkaTemplate<String, Object> kafkaTemplate() {
         return new KafkaTemplate<>(producerFactory());
     }
 
@@ -63,7 +64,7 @@ public class KafkaConfig {
         JsonDeserializer<AdmissionStatusCallbackDto> deserializer =
                 new JsonDeserializer<>(AdmissionStatusCallbackDto.class, objectMapper);
         deserializer.addTrustedPackages("*");
-        deserializer.setUseTypeMapperForKey(true);
+        deserializer.setUseTypeMapperForKey(false);
 
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
@@ -82,5 +83,71 @@ public class KafkaConfig {
         factory.setConsumerFactory(consumerFactory());
         return factory;
     }
+
+
+
+    /** Consumer Factory */
+    @Bean
+    public ConsumerFactory<String, AssignmentCallbackDto> assignmentConsumerFactory() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        JsonDeserializer<AssignmentCallbackDto> deserializer =
+                new JsonDeserializer<>(AssignmentCallbackDto.class, objectMapper);
+        deserializer.addTrustedPackages("*");
+        deserializer.setUseTypeMapperForKey(false);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
+        config.put(ConsumerConfig.GROUP_ID_CONFIG, "stakeholder-service-group");
+        config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, deserializer);
+
+        return new DefaultKafkaConsumerFactory<>(config, new StringDeserializer(), deserializer);
+    }
+
+    /** Kafka Listener Container Factory */
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, AssignmentCallbackDto> kafkaAssignmentListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, AssignmentCallbackDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(assignmentConsumerFactory());
+        return factory;
+    }
+
+
+
+    /** Consumer Factory */
+    @Bean
+    public ConsumerFactory<String, AdjournmentCallbackDto> adjournmentConsumerFactory() {
+        ObjectMapper objectMapper = new ObjectMapper();
+        objectMapper.registerModule(new JavaTimeModule());
+
+        JsonDeserializer<AdjournmentCallbackDto> deserializer =
+                new JsonDeserializer<>(AdjournmentCallbackDto.class, objectMapper);
+        deserializer.addTrustedPackages("*");
+        deserializer.setUseTypeMapperForKey(false);
+
+        Map<String, Object> config = new HashMap<>();
+        config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
+        config.put(ConsumerConfig.GROUP_ID_CONFIG, "stakeholder-service-group");
+        config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
+        config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, deserializer);
+
+        return new DefaultKafkaConsumerFactory<>(config, new StringDeserializer(), deserializer);
+    }
+
+    /** Kafka Listener Container Factory */
+    @Bean
+    public ConcurrentKafkaListenerContainerFactory<String, AdjournmentCallbackDto> kafkaAdjournmentListenerContainerFactory() {
+        ConcurrentKafkaListenerContainerFactory<String, AdjournmentCallbackDto> factory =
+                new ConcurrentKafkaListenerContainerFactory<>();
+        factory.setConsumerFactory(adjournmentConsumerFactory());
+        return factory;
+    }
+
+
+
+
 
 }

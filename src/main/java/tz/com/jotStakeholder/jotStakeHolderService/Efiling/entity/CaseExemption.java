@@ -1,8 +1,11 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 
 
 @Entity
@@ -14,9 +17,11 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 @Builder
 public class CaseExemption extends BaseModel {
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "exemption_type_id")
+    private CourtExemption courtExemption;
 
-    @Column(name = "exemption_type", length = 255)
-    private String exemptionType;
 
     @Column(length = 255)
     private String file;
@@ -27,8 +32,12 @@ public class CaseExemption extends BaseModel {
     @Column(name = "by_law_exemption", length = 255)
     private String byLawExemption;
 
-    @Column(name = "reply_submission_id")
-    private Long replySubmissionId;
+
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "reply_submission_id")
+    private ReplySubmission replySubmission;
 
     @Column(name = "appeal_reference")
     private Long appealReference;
