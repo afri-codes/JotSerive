@@ -1,17 +1,18 @@
-package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 
 
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Adjournment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdjournmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdjournmentCallbackDto;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -32,6 +33,7 @@ public class AdjournmentConsumer {
             groupId = "stakeholder-service-group",
             containerFactory = "kafkaAdjournmentListenerContainerFactory" // make sure this is set
     )
+    @Transactional
     public void consumeAssignmentCase(AdjournmentCallbackDto message) {
         try {
             log.info("Received admitted case: referenceNumber={}, assignmentData={}",

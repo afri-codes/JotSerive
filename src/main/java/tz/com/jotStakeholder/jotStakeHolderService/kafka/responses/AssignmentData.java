@@ -1,11 +1,10 @@
-package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.responses;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.Getter;
 import lombok.Setter;
 
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 @Getter
 @Setter

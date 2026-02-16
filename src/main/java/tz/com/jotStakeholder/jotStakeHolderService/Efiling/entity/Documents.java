@@ -25,10 +25,16 @@ public class Documents extends BaseModel {
     @Column(nullable = false, name = "file")
     private String file;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    @ManyToOne
     @JsonIgnore
-    @JoinColumn(name = "admission_id", insertable = false, updatable = false)
+    @JoinColumn(name = "admission_id")
     private Admission admission;
+
+
+    @ManyToOne
+    @JsonIgnore
+    @JoinColumn(name = "reply_submission_id")
+    private ReplySubmission replySubmission;
 
 
 }

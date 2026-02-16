@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
 
+import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 
 @Getter
@@ -10,10 +11,9 @@ import lombok.*;
 @Builder
 public class ReplyDocumentDto {
 
-    private Long id;
+    @NotBlank(message = "Document name must be provided")
     private String name;
-    private String file;
-    private String path;
-    private Long admissionId;
-    private Long replyId;
+    @NotBlank(message = "File in base64 format must be provided")
+    private String fileBase64;
+
 }

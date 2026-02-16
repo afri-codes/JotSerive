@@ -8,7 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.AdmissionStatusCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Remark;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;

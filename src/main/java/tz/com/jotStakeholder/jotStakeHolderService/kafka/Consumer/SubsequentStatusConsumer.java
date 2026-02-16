@@ -1,4 +1,4 @@
-package tz.com.jotStakeholder.jotStakeHolderService.kafka;
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 
 
 import lombok.AllArgsConstructor;
@@ -9,6 +9,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Remark;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.SubsequentStatusCallbackDto;
 
 import java.time.LocalDate;
 import java.util.Optional;
@@ -17,17 +18,17 @@ import java.util.UUID;
 @Service
 @Slf4j
 @AllArgsConstructor
-public class AdmissionStatusConsumer {
+public class SubsequentStatusConsumer {
 
     private final AdmissionRepository admissionRepository;
     private final RemarkRepository remarkRepository;
 
     @KafkaListener(
-            topics = "case-admitted-topic",
+            topics = "subsequent-admission-topic",
             groupId = "stakeholder-service-group",
-            containerFactory = "kafkaListenerContainerFactory" // make sure this is set
+            containerFactory = "kafkaSubsequentListenerContainerFactory" // make sure this is set
     )
-    public void consumeAdmittedCase(AdmissionStatusCallbackDto message) {
+    public void consumeAdmittedCase(SubsequentStatusCallbackDto message) {
         try {
             log.info("Received admitted case: referenceNumber={}, caseReference={}, status={}, reason={}",
                     message.getReferenceNumber(),

@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils;
 
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.ReplySubmission;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
@@ -38,4 +39,22 @@ public class Utils {
         return timestamp + "_" + reference + "_" + shortUuid + ext;
     }
 
+
+
+    public static String generateSubUniqueFileNames(String ext, ReplySubmission replySubmission) {
+
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+
+        String reference = replySubmission != null && replySubmission.getCaseReference() != null
+                ? replySubmission.getCaseReference()
+                : "NOREF";
+
+        if (!ext.startsWith(".")) {
+            ext = "." + ext;
+        }
+
+        String shortUuid = UUID.randomUUID().toString().substring(0, 8);
+
+        return timestamp + "_" + reference + "_" + shortUuid + ext;
+    }
 }

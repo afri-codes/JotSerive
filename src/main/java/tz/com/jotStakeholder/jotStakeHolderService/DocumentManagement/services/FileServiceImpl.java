@@ -8,10 +8,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
-import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileDownload;
-import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileMetaData;
-import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileResponse;
-import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileUpload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
@@ -23,7 +20,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConf
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.CaseFiledProducer;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
 
 import java.io.*;
 import java.net.URLConnection;
@@ -65,46 +62,80 @@ public class FileServiceImpl implements FileService {
     @Override
     @Transactional
     public Upload uploadFileBase64(FileUpload fileUpload) {
-        Optional<Admission> admission = admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
-        if (admission.isEmpty()) {
+
+        Optional<Admission> admissionOpt =
+                admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
+
+        if (admissionOpt.isEmpty()) {
             throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " not found");
         }
-        if(admission.get().getLabel() != Labels.DRAFT){
-            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents has already been filed");
+
+        Admission admission = admissionOpt.get();
+
+//        if (admission.getLabel() != Labels.DRAFT) {
+//            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
+//        }
+
+        if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
+            throw new JotException("No files provided");
         }
-            byte[] data = Base64.getDecoder().decode(fileUpload.getBase64File());
-            String savedFileName = saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission.get());
+
+        Upload lastUpload = null;
+        List<FileResponse> uploadedFiles = new ArrayList<>();
+
+        for (FileUploadDto f : fileUpload.getFiles()) {
+
+            if (f.getBase64File() == null) {
+                continue;
+            }
+
+            byte[] data;
+            try {
+                data = Base64.getDecoder().decode(f.getBase64File());
+            } catch (IllegalArgumentException ex) {
+                throw new JotException("Invalid Base64 for file: " + f.getName());
+            }
+
+            String savedFileName =
+                    saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
 
             Upload upload = new Upload();
             upload.setFileName(savedFileName);
-            upload.setFileDescription(null);
             upload.setFileType(DocumentType.ADMISSION_DOCUMENT);
             upload.setCreatedBy("SYSTEM");
             upload.setCreatedAt(LocalDateTime.now());
-            var savedUpload=  uploadRepository.save(upload);
 
-        Documents documents = new Documents();
-        documents.setAdmission(admission.get());
-        documents.setName(fileUpload.getName());
-        documents.setPath("documents/" + savedFileName);
-        documents.setFile(savedFileName);
-        documents.setCreatedBy("SYSTEM");
-        admissionDocumentRepository.save(documents);
+            lastUpload = uploadRepository.save(upload);
 
-        FileResponse fileResponse = new FileResponse();
-        fileResponse.setFileName(fileUpload.getName());
-        fileResponse.setReferenceNumber(admission.get().getReferenceNumber());
-        fileResponse.setFilePath("documents/" + savedFileName);
-        fileResponse.setFile(savedFileName);
-        Admission admission1 = admission.get();
-        admission1.setLabel(Labels.NEW);
-        admissionRepository.save(admission1);
+            Documents documents = new Documents();
+            documents.setAdmission(admission);
+            documents.setName(f.getName());
+            documents.setPath("documents/" + savedFileName);
+            documents.setFile(savedFileName);
+            documents.setCreatedBy("SYSTEM");
 
-        caseFiledProducer.sendAdmissionDocuments(fileResponse);
+            admissionDocumentRepository.save(documents);
 
-        return savedUpload;
+            FileResponse fr = new FileResponse();
+            fr.setFileName(f.getName());
+            fr.setFile(savedFileName);
+            fr.setFilePath("documents/" + savedFileName);
 
+            uploadedFiles.add(fr);
+        }
+
+        admission.setLabel(Labels.NEW);
+        admissionRepository.save(admission);
+
+        FiledDocumentsResponse response = new FiledDocumentsResponse();
+        response.setReferenceNumber(admission.getReferenceNumber());
+        response.setFiles(uploadedFiles);
+        caseFiledProducer.sendAdmissionDocuments(response);
+
+        return lastUpload;
     }
+
+
 
     private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
         Tika tika = new Tika();
@@ -245,6 +276,7 @@ public class FileServiceImpl implements FileService {
         }else{
             String path = p.getOrDefault(documentType.name(),p.get("DEFAULT"));
             log.info("Resolved folder path: {}", path);
+            log.info("Path folder path: {}", p);
             return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
 
         }

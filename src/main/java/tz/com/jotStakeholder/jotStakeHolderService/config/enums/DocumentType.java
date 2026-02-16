@@ -1,8 +1,8 @@
 package tz.com.jotStakeholder.jotStakeHolderService.config.enums;
 
 public enum DocumentType {
-    ADMISSION_DOCUMENT("Admission Document"),
-   ;
+    ADMISSION_DOCUMENT("admission document"),
+    REPLY_SUBMISSION("reply submission");
 
     private final String displayName;
 
