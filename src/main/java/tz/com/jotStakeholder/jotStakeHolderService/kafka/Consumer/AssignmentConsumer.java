@@ -32,6 +32,7 @@ public class AssignmentConsumer {
     )
     @Transactional
     public void consumeAssignmentCase(AssignmentCallbackDto message) {
+
         try {
             log.info("Received admitted case: referenceNumber={}, assignmentData={}",
                     message.getReferenceNumber(),
@@ -39,7 +40,6 @@ public class AssignmentConsumer {
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
             if(admission.isPresent()){
-              //store data in assignment Table
                 CivilAssignment civilAssignment = new CivilAssignment();
                 civilAssignment.setUuid(UUID.randomUUID());
                 civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());

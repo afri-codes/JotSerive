@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.service;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -19,6 +20,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.repository.
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Slf4j
 @Service
@@ -62,8 +64,9 @@ public class CourtServiceImpl implements CourtService {
                     court.setActive(dto.getActive());
                     court.setUpdatedAt(now); // Update the timestamp
                 } else {
-                    // Create a new court if not found
-                    court = new Court(); // Create a new instance
+
+                    court = new Court();
+                    court.setUuid(UUID.randomUUID());
                     court.setId(dto.getId());
                     court.setName(dto.getName());
                     court.setCode(dto.getCode());
@@ -77,6 +80,7 @@ public class CourtServiceImpl implements CourtService {
                     court.setCreatedAt(now); // Set creation timestamp
                     court.setUpdatedAt(now); // Set update timestamp
                     court.setDeletedAt(null); // Initialize deletedAt to null
+                    court.setCreatedBy("System"); // Set createdBy to "System"
                 }
                 courtRepository.save(court);
             }
@@ -87,11 +91,19 @@ public class CourtServiceImpl implements CourtService {
         }
     }
 
-
     @Override
-    public Page<MasterDataResponseDto> getAllCourts(Pageable pageable) {
-        Page<Court> courts = courtRepository.findAll(pageable);
-        return courts.map(court -> new MasterDataResponseDto(court.getId(), court.getName()));
+    @Cacheable(value = "courts")
+    public List<MasterDataResponseDto> getAll() {
+        return courtRepository.findAll()
+                .stream()
+                .map(court -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(court.getUuid());
+                    dto.setName(court.getName());
+                    return dto;
+                })
+                .toList();
     }
+
 
 }

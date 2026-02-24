@@ -40,6 +40,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.repository.
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @RequiredArgsConstructor
 @Service
@@ -71,7 +72,7 @@ public class MasterDataUpdater {
 
     private final RestTemplate restTemplate;
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 27 11 * * ?")
     public void syncCaseSubType() {
 
         ResponseEntity<CaseSubTypeResponseDto> responseEntity = restTemplate.getForEntity(caseSubtypeUrl, CaseSubTypeResponseDto.class);
@@ -98,6 +99,7 @@ public class MasterDataUpdater {
                     caseSubType.setUpdatedAt(now);
                 } else {
                     caseSubType = new CaseSubType();
+                    caseSubType.setUuid(UUID.randomUUID());
                     caseSubType.setId(dto.getId());
                     caseSubType.setName(dto.getName());
                     caseSubType.setCaseRegisterId(dto.getCaseRegisterId());
@@ -117,7 +119,7 @@ public class MasterDataUpdater {
 
     }
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 27 11 * * ?")
     public void syncCourtExemption() {
 
         ResponseEntity<CourtExemptionResponseDto> responseEntity = restTemplate.getForEntity(courtExemptionUrl, CourtExemptionResponseDto.class);
@@ -140,6 +142,7 @@ public class MasterDataUpdater {
                     courtExemption.setUpdatedAt(now);
                 } else {
                     courtExemption = new CourtExemption();
+                    courtExemption.setUuid(UUID.randomUUID());
                     courtExemption.setId(dto.getId());
                     courtExemption.setName(dto.getName());
                     courtExemption.setCaseRegisterId(dto.getCaseRegisterId());
@@ -156,7 +159,7 @@ public class MasterDataUpdater {
     }
 
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 27 11 * * ?")
     public void syncCourtLevels() {
 
         ResponseEntity<CourtLevelResponseDto> responseEntity = restTemplate.getForEntity(courtLevelsUrl, CourtLevelResponseDto.class);
@@ -180,6 +183,7 @@ public class MasterDataUpdater {
                     log.info("Updated existing CourtLevel with ID: {}", dto.getId());
                 } else {
                     courtLevel = new CourtLevels();
+                    courtLevel.setUuid(UUID.randomUUID());
                     courtLevel.setId(dto.getId());
                     courtLevel.setName(dto.getName());
                     courtLevel.setCode(dto.getCode());
@@ -197,7 +201,7 @@ public class MasterDataUpdater {
     }
 
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 27 11 * * ?")
     public void syncCourts() {
 
 
@@ -230,6 +234,7 @@ public class MasterDataUpdater {
                 } else {
                     // Create a new court if not found
                     court = new Court(); // Create a new instance
+                    court.setUuid(UUID.randomUUID());
                     court.setId(dto.getId());
                     court.setName(dto.getName());
                     court.setCode(dto.getCode());
@@ -255,7 +260,7 @@ public class MasterDataUpdater {
     }
 
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 27 11 * * ?")
     public void syncCourtSubmission() {
 
 
@@ -279,6 +284,7 @@ public class MasterDataUpdater {
                     courtSubmission.setUpdatedAt(now);
                 } else {
                     courtSubmission = new CourtSubmission();
+                    courtSubmission.setUuid(UUID.randomUUID());
                     courtSubmission.setId(dto.getId());
                     courtSubmission.setName(dto.getName());
                     courtSubmission.setCaseRegisterId(dto.getCaseRegisterId());
@@ -294,13 +300,16 @@ public class MasterDataUpdater {
 
     }
 
-    @Scheduled(cron = "0 0 0 * * ?")
+    @Scheduled(cron = "0 18 16 * * ?", zone = "Africa/Dar_es_Salaam")
     public void syncCourtNature() {
+        log.info("Starting sync of court nature data at {}", LocalDateTime.now());
 
         ResponseEntity<NatureResponseDto> responseEntity = restTemplate.getForEntity(courtNatureUrl, NatureResponseDto.class);
+        log.info("Fetching court nature data from API: {}", courtNatureUrl);
 
         if (responseEntity.getStatusCode() == HttpStatus.OK && responseEntity.getBody() != null) {
             List<NatureDto> natureDtos = responseEntity.getBody().getCase_natures();
+            log.info("Court Nature Data Fetched: {}", natureDtos);
 
             LocalDateTime now = LocalDateTime.now();
 
@@ -317,6 +326,7 @@ public class MasterDataUpdater {
                     nature.setUpdatedAt(now);
                 } else {
                     nature = new Nature();
+                    nature.setUuid(UUID.randomUUID());
                     nature.setId(dto.getId());
                     nature.setName(dto.getName());
                     nature.setCaseRegisterId(dto.getCaseRegisterId());
@@ -324,6 +334,7 @@ public class MasterDataUpdater {
                     nature.setUpdatedAt(now);
                 }
                 natureRepository.save(nature);
+                log.info("Saved Nature with ID: {}, Name: {}", nature.getId(), nature.getName());
             }
         } else {
             throw new RuntimeException("Failed to fetch court nature from API. Status code: "
@@ -356,6 +367,7 @@ public class MasterDataUpdater {
                     submissionTypes1.setUpdatedAt(now);
                 } else {
                     submissionTypes1 = new SubmissionTypes();
+                    submissionTypes1.setUuid(UUID.randomUUID());
                     submissionTypes1.setId(dto.getId());
                     submissionTypes1.setName(dto.getName());
                     submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());

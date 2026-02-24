@@ -3,6 +3,8 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.serv
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,6 +20,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponse
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -34,6 +37,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
 
 
     @Override
+    @CacheEvict(value = "caseSubTypes", allEntries = true)
     public void fetchAndSaveCaseSubType() {
 
         ResponseEntity<CaseSubTypeResponseDto> responseEntity = restTemplate.getForEntity(caseSubtypeUrl, CaseSubTypeResponseDto.class);
@@ -60,6 +64,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
                     caseSubType.setUpdatedAt(now);
                 } else {
                     caseSubType = new CaseSubType();
+                    caseSubType.setUuid(UUID.randomUUID());
                     caseSubType.setId(dto.getId());
                     caseSubType.setName(dto.getName());
                     caseSubType.setCaseRegisterId(dto.getCaseRegisterId());
@@ -69,6 +74,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
                     caseSubType.setCaseTypeId(dto.getCaseTypeId());
                     caseSubType.setCreatedAt(now);
                     caseSubType.setUpdatedAt(now);
+                    caseSubType.setCreatedBy("System");
                 }
                 caseSubTypeRepository.save(caseSubType);
             }
@@ -77,9 +83,6 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
                     + responseEntity.getStatusCode() + ", Reason: " + responseEntity.getBody());
         }
     }
-
-
-
 
 
     @Override
@@ -93,18 +96,18 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
     }
 
 
-
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-
-        Page<CaseSubType> page = caseSubTypeRepository.findAll(pageable);
-
-        return page.map(caseSubType -> {
-            MasterDataResponseDto dto = new MasterDataResponseDto();
-            dto.setId(caseSubType.getId());
-            dto.setName(caseSubType.getName());
-            return dto;
-        });
+    @Cacheable(value = "caseSubTypes")
+    public List<MasterDataResponseDto> getAll() {
+        return caseSubTypeRepository.findAll()
+                .stream()
+                .map(caseSubType -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(caseSubType.getUuid());
+                    dto.setName(caseSubType.getName());
+                    return dto;
+                })
+                .toList();
     }
 
     @Override
@@ -121,8 +124,6 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
     public CaseSubType updateCourtLevel(Long courtLevelId, CaseSubtypeDto courtLevel) {
         return null;
     }
-
-
 
 
 }

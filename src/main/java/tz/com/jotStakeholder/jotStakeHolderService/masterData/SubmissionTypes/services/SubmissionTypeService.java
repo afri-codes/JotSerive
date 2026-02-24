@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public interface SubmissionTypeService {
     SubmissionTypes add(SubmissionTypeDto courtLevel);
-    Page<MasterDataResponseDto> getAll(Pageable pageable);
+    List<MasterDataResponseDto> getAll();
     Optional<SubmissionTypes> getCourtlevelById(Long courtLevelId);
     SubmissionTypes deleteById(Long courtLevelId);
     SubmissionTypes updateCourtLevel(Long courtLevelId, SubmissionTypeDto courtLevel);

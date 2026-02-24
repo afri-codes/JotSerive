@@ -10,6 +10,9 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseU
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.services.CaseSubTypeService;
 import org.springframework.data.domain.Pageable;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
+
+import java.util.List;
 
 
 @RequiredArgsConstructor
@@ -28,19 +31,11 @@ public class CaseSubTypeController {
         return apiResponseUtil.getResponse("case subType synced successfully", ResponseEnum.SUCCESS);
     }
 
-
-    @Operation(summary = "Get all case subType")
     @GetMapping("/case-subtypes")
-    public CustomApiResponse getAll(Pageable pageable){
-        var caseSubTypes = caseSubTypeService.getAll(pageable);
-        return CustomApiResponse.ok(
-                "Case SubType retrieved successfully",
-                caseSubTypes.getContent(),
-                caseSubTypes.getNumber(),
-                caseSubTypes.getSize(),
-                caseSubTypes.getTotalElements()
-        );
-    }
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = caseSubTypeService.getAll();
+        return apiResponseUtil.getResponse("case subType synced successfully", data,ResponseEnum.SUCCESS);
 
+    }
 }
 

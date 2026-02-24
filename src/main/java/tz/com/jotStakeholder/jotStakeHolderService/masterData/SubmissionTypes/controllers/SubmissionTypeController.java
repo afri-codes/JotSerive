@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.services.SubmissionTypeService;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -31,15 +34,10 @@ public class SubmissionTypeController {
 
     @Operation(summary = "Get all submission types")
     @GetMapping("/submission-types")
-    public CustomApiResponse getAll(Pageable pageable){
-            var submissionTypes = submissionTypeService.getAll(pageable);
-        return CustomApiResponse.ok(
-                "Submission Type retrieved successfully",
-                submissionTypes.getContent(),
-                submissionTypes.getNumber(),
-                submissionTypes.getSize(),
-                submissionTypes.getTotalElements()
-        );
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = submissionTypeService.getAll();
+        return apiResponseUtil.getResponse("submission types successfully", data,ResponseEnum.SUCCESS);
+
     }
 
 }
