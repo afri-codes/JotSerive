@@ -41,4 +41,10 @@ public class Remark extends BaseModel {
     private ReplySubmission replySubmission;
 
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "appeal_notice_id")
+    private AppealNotice appealNotice;
+
+
 }
