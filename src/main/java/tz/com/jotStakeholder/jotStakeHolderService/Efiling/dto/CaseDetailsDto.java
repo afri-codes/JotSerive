@@ -5,17 +5,22 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.List;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
 public class CaseDetailsDto {
-    private String filing_date;
-    private String case_reference;
-    private String case_no;
-    private String case_code;
+    private String filingDate;
+    private String caseReference;
+    private String caseNo;
+    private String caseCode;
     private String court;
-    private String court_level;
-    private String case_type;
-    private String case_subtype;
+    private String courtLevel;
+    private String caseType;
+    private String caseSubtype;
+    private List<PartiesResponseDto> complainants;
+    private List<PartiesResponseDto> respondents;
+
 }

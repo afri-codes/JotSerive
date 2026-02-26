@@ -10,7 +10,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.PartyDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.PartyDto;
 
 import java.time.LocalDate;
 import java.util.ArrayList;

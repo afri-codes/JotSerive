@@ -22,7 +22,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFei
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
-import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
@@ -37,6 +37,8 @@ import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.*;
+
+import static org.springframework.cloud.client.discovery.ManagementServerPortUtils.isSame;
 
 @Service
 @Slf4j
@@ -68,6 +70,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final ReplyDocumentRepository replyDocumentRepository;
     private final DocumentTypeFolderConfig documentTypeFolderConfig;
     private final EfilingFeignClient efilingFeignClient;
+    private final EcmsCaseRepository ecmsCaseRepository;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -112,7 +115,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 }
 
                 CaseDetailsDto details = fetchCaseDetailsByReference(applicationDto.getAppealCaseReference());
-                log.info("case details: " + details.getCase_reference());
+                log.info("case details: " + details.getCaseReference());
 
 //                Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getApplicationReference(), Labels.PENDING);
 //
@@ -130,7 +133,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 applicationDetail.setUuid(UUID.randomUUID());
                 applicationDetail.setAdmission(admission);
 //                applicationDetail.setCivilId(civilOptional.get().getId());
-                applicationDetail.setCaseReference(details.getCase_reference());
+                applicationDetail.setCaseReference(details.getCaseReference());
                 applicationDetail.setEnablingLaw(applicationDto.getEnablingLaw());
                 applicationDetail.setOathParticular(applicationDto.getOathParticular());
                 applicationDetail.setCreatedBy("SYSTEM");
@@ -311,14 +314,14 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         log.info("case reference number: " + dto.getCaseReference());
         CaseDetailsDto details = fetchCaseDetailsByReference(dto.getCaseReference());
-        log.info("case details: " + details.getCase_reference());
+        log.info("case details: " + details.getCaseReference());
         try {
 
             SubmissionTypes submissionType = submissionTypeRepository.findById(dto.getSubmissionTypeId()).orElseThrow(() -> new JotException("Invalid submission type"));
             ReplySubmission reply = new ReplySubmission();
             reply.setUuid(UUID.randomUUID());
             reply.setReplyDate(LocalDate.now());
-            reply.setCaseReference(details.getCase_reference());
+            reply.setCaseReference(details.getCaseReference());
             reply.setReplyContent(dto.getReplyContent());
             reply.setSubmissionType(submissionType);
             reply.setHasCourtFee(dto.getHasCourtFee());
@@ -348,7 +351,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             }
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
-            kafkaPayload.setReferenceNumber(details.getCase_reference());
+            kafkaPayload.setReferenceNumber(details.getCaseReference());
             kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
             kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeId());
             kafkaPayload.setReplyContent(dto.getReplyContent());
@@ -625,6 +628,99 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         return null;
     }
 
+    @Override
+    @Transactional
+    public CaseDetailsDto caseDetails(String caseReference) {
+
+        Optional<EcmsCases> cachedCase = ecmsCaseRepository.findByCaseReference(caseReference);
+
+        if (cachedCase.isPresent()) {
+            return mapEntityToDto(cachedCase.get());
+        }
+
+        CaseDetailsDto details = fetchCaseDetailsByReference(caseReference);
+
+        EcmsCases entity = mapDtoToEntity(details);
+        EcmsCases savedCase = ecmsCaseRepository.save(entity);
+
+        return mapEntityToDto(savedCase);
+    }
+
+    private CaseDetailsDto mapEntityToDto(EcmsCases entity) {
+
+        CaseDetailsDto dto = new CaseDetailsDto();
+
+        dto.setCaseReference(entity.getCaseReference());
+        dto.setFilingDate(entity.getFilingDate());
+        dto.setCaseNo(entity.getCaseNo());
+        dto.setCaseCode(entity.getCaseCode());
+        dto.setCourt(entity.getCourt());
+        dto.setCourtLevel(entity.getCourtLevel());
+        dto.setCaseType(entity.getCaseType());
+        dto.setCaseSubtype(entity.getCaseSubtype());
+
+        List<PartiesResponseDto> complainants = new ArrayList<>();
+        List<PartiesResponseDto> respondents = new ArrayList<>();
+
+        for (EcmsCaseParty party : entity.getParties()) {
+
+            PartiesResponseDto p = new PartiesResponseDto();
+            p.setUuid(party.getUuid());
+            p.setName(party.getName());
+
+            if (party.getRole() == PartyRole.complainant) {
+                complainants.add(p);
+            } else if (party.getRole() == PartyRole.respondent) {
+                respondents.add(p);
+            }
+        }
+
+        dto.setComplainants(complainants);
+        dto.setRespondents(respondents);
+
+        return dto;
+    }
+
+
+    private EcmsCases mapDtoToEntity(CaseDetailsDto dto) {
+
+        EcmsCases ecmsCase = new EcmsCases();
+
+        ecmsCase.setCaseReference(dto.getCaseReference());
+        ecmsCase.setFilingDate(dto.getFilingDate());
+        ecmsCase.setCaseNo(dto.getCaseNo());
+        ecmsCase.setCaseCode(dto.getCaseCode());
+        ecmsCase.setCourt(dto.getCourt());
+        ecmsCase.setCourtLevel(dto.getCourtLevel());
+        ecmsCase.setCaseType(dto.getCaseType());
+        ecmsCase.setCaseSubtype(dto.getCaseSubtype());
+        ecmsCase.setCreatedBy("System");
+        List<EcmsCaseParty> parties = new ArrayList<>();
+
+        for (PartiesResponseDto p : dto.getComplainants()) {
+            EcmsCaseParty party = new EcmsCaseParty();
+            party.setExternalId(p.getId());
+            party.setName(p.getName());
+            party.setRole(PartyRole.complainant);
+            party.setEcmsCase(ecmsCase);
+            party.setCreatedBy("System");
+            parties.add(party);
+        }
+
+        for (PartiesResponseDto p : dto.getRespondents()) {
+            EcmsCaseParty party = new EcmsCaseParty();
+            party.setExternalId(p.getId());
+            party.setName(p.getName());
+            party.setRole(PartyRole.respondent);
+            party.setEcmsCase(ecmsCase);
+            party.setCreatedBy("System");
+            parties.add(party);
+        }
+
+        ecmsCase.setParties(parties);
+
+        return ecmsCase;
+    }
 
     @Transactional
     public void addOrUpdateBillCost(List<BillCostDto> dtos, Admission admission) {
@@ -711,6 +807,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         if (body == null || body.getCaseDetails() == null) {
             throw new RuntimeException("No case details returned for reference " + caseReference);
         }
+
+        log.info("Case details response body: {}", body);
 
         CaseDetailsDto details = body.getCaseDetails();
 

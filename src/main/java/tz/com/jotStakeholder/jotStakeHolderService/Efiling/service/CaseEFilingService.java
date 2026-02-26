@@ -27,4 +27,6 @@ public interface CaseEFilingService {
     Admission plaintCase(PlaintDto applicationDto);
 
     Documents admissionDocument(DocumentDto documentDto);
+
+    CaseDetailsDto caseDetails(String caseReference);
 }

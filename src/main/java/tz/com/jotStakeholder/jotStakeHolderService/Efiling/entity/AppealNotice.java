@@ -6,7 +6,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "appeal_notices", uniqueConstraints = { @UniqueConstraint(columnNames = "notice_code"), @UniqueConstraint(columnNames = "notice_reference")})
+@Table(name = "stakeholder_appeal_notices", uniqueConstraints = { @UniqueConstraint(columnNames = "notice_code"), @UniqueConstraint(columnNames = "notice_reference")})
 @Getter
 @Setter
 @NoArgsConstructor

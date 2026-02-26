@@ -5,16 +5,17 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingService;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 
 @RequiredArgsConstructor
 @RestController
@@ -22,9 +23,15 @@ import java.util.Map;
 @RequestMapping("/api/case")
 public class CaseFileController {
 
-
     private final CaseEFilingService caseEFilingService;
+    private final ApiResponseUtil apiResponseUtil;
 
+    @Operation(summary = "Get case details by reference")
+    @GetMapping("/get-case-details/{caseReference}")
+    public ResponseEntity<?> civilCaseDetails(@PathVariable String caseReference) {
+        var caseDetails = caseEFilingService.caseDetails(caseReference);
+        return apiResponseUtil.getResponse(null, caseDetails, "Case Details Retrieved Successfully", ResponseEnum.SUCCESS);
+    }
 
     @Operation(summary = "File civil Plaint")
     @PostMapping("/civil-plaint")

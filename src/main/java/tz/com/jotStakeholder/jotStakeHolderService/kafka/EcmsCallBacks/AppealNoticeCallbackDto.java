@@ -8,9 +8,7 @@ import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.Getter;
 import lombok.Setter;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.AppealNoticeDTO;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ComplainantDto;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.RespondentDto;
-import tz.com.jotStakeholder.jotStakeHolderService.kafka.responses.AdjournmentData;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.PartyDto;
 
 import java.util.List;
 

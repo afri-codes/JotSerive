@@ -1,4 +1,4 @@
-package tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks;
+package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
 public class ComplainantWrapperDto {
 
