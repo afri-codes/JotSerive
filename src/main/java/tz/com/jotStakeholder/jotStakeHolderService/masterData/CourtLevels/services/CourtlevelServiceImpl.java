@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.servi
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -18,6 +19,7 @@ import org.springframework.data.domain.Pageable;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -60,11 +62,13 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                     log.info("Updated existing CourtLevel with ID: {}", dto.getId());
                 } else {
                     courtLevel = new CourtLevels();
+                    courtLevel.setUuid(UUID.randomUUID());
                     courtLevel.setId(dto.getId());
                     courtLevel.setName(dto.getName());
                     courtLevel.setCode(dto.getCode());
                     courtLevel.setCreatedAt(now);
                     courtLevel.setUpdatedAt(now);
+                    courtLevel.setCreatedBy("System");
                     log.info("Created new CourtLevel with ID: {}", dto.getId());
                 }
                 courtLevelRepository.save(courtLevel);
@@ -90,20 +94,22 @@ public class CourtlevelServiceImpl implements CourtLevelService {
         return courtLevel;
     }
 
-
-
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-
-        Page<CourtLevels> page = courtLevelRepository.findAll(pageable);
-
-        return page.map(courtLevel -> {
-            MasterDataResponseDto dto = new MasterDataResponseDto();
-            dto.setId(courtLevel.getId());
-            dto.setName(courtLevel.getName());
-            return dto;
-        });
+    @Cacheable(value = "courtLevels")
+    public List<MasterDataResponseDto> getAll() {
+        return courtLevelRepository.findAll()
+                .stream()
+                .map(courtLevels -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(courtLevels.getUuid());
+                    dto.setName(courtLevels.getName());
+                    return dto;
+                })
+                .toList();
     }
+
+
+
 
 
     @Override

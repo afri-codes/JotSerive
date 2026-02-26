@@ -4,6 +4,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.producer.ProducerConfig;
 import org.apache.kafka.common.serialization.StringDeserializer;
@@ -27,6 +28,7 @@ import java.util.Map;
 @Configuration
 @EnableKafka
 @RequiredArgsConstructor
+@Slf4j
 public class KafkaConfig {
 
     @Value("${spring.kafka.bootstrap-servers}")
@@ -86,12 +88,12 @@ public class KafkaConfig {
     }
 
 
-
     /** Consumer Factory */
     @Bean
     public ConsumerFactory<String, AssignmentCallbackDto> assignmentConsumerFactory() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
+        log.info("Setting up Assignment Consumer Factory with Kafka Bootstrap Servers: {}", kafkaBootstrapServers);
 
         JsonDeserializer<AssignmentCallbackDto> deserializer =
                 new JsonDeserializer<>(AssignmentCallbackDto.class, objectMapper);
@@ -146,8 +148,6 @@ public class KafkaConfig {
         factory.setConsumerFactory(adjournmentConsumerFactory());
         return factory;
     }
-
-
 
 
     /** Consumer Factory */

@@ -16,6 +16,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Service
@@ -58,11 +59,13 @@ public class AdmissionStatusConsumer {
             if (Labels.REGISTERED.equals(message.getStatus())) {
                 Civil civil = new Civil();
                 civil.setUuid(UUID.randomUUID());
+                civil.setFilingDate(LocalDate.now());
                 civil.setAdmission(admission);
                 civil.setCaseSubtypeId(admission.getCaseSubtypeId());
                 civil.setCaseYear(admission.getAdmissionYear());
                 civil.setCurrency(admission.getCurrency());
                 civil.setCourtId(admission.getCourtId());
+                civil.setDistrictId(admission.getDistrictId());
                 civil.setFacts(admission.getFacts());
                 civil.setFactsVerification(admission.getFactsVerification());
                 civil.setPrayers(admission.getPrayers());
@@ -72,8 +75,11 @@ public class AdmissionStatusConsumer {
                 civil.setValue(admission.getValue().toString());
                 civil.setIsGovernment(true);
                 civil.setReference(message.getCaseReference());
-                civil.setCaseCode(null);
-                civil.setCaseNo(null);
+                civil.setCaseCode(message.getCaseCode());
+                civil.setCaseNo(message.getCaseNo());
+                civil.setCreatedAt(LocalDateTime.now());
+                civil.setUpdatedAt(LocalDateTime.now());
+                civil.setCreatedBy("SYSTEM");
                 civilRepository.save(civil);
 
             }

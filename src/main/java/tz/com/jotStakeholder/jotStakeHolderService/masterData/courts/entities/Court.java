@@ -11,6 +11,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 import org.hibernate.annotations.Where;
+import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 
 import java.time.LocalDateTime;
 
@@ -21,7 +22,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @Table(name = "courts")
 @Where(clause = " deleted_at is null")
-public class Court  {
+public class Court extends BaseModel {
     @Id
     private Long id;
     @Column(name = "name",nullable = false)

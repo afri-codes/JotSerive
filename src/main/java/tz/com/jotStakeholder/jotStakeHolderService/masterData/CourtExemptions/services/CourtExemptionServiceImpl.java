@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.s
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponse
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -57,11 +59,13 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
                     courtExemption.setUpdatedAt(now);
                 } else {
                     courtExemption = new CourtExemption();
+                    courtExemption.setUuid(UUID.randomUUID());
                     courtExemption.setId(dto.getId());
                     courtExemption.setName(dto.getName());
                     courtExemption.setCaseRegisterId(dto.getCaseRegisterId());
                     courtExemption.setCreatedAt(now);
                     courtExemption.setUpdatedAt(now);
+                    courtExemption.setCreatedBy("System");
                 }
                 courtExemptionRepository.save(courtExemption);
             }
@@ -85,15 +89,18 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
         return courtSubmission;
     }
 
-
-
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-        Page<CourtExemption> courtExemptions = courtExemptionRepository.findAll(pageable);
-        return courtExemptions.map(courtExemption -> new MasterDataResponseDto(
-                courtExemption.getId(),
-                courtExemption.getName()
-        ));
+    @Cacheable(value = "courtExemptions")
+    public List<MasterDataResponseDto> getAll() {
+        return courtExemptionRepository.findAll()
+                .stream()
+                .map(courtExemption -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(courtExemption.getUuid());
+                    dto.setName(courtExemption.getName());
+                    return dto;
+                })
+                .toList();
     }
 
     @Override

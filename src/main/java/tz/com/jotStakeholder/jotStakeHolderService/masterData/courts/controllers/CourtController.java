@@ -12,7 +12,10 @@ import org.springframework.web.bind.annotation.RestController;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.service.CourtService;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -32,14 +35,9 @@ public class CourtController {
 
     @Operation(summary = "Get all courts list")
     @GetMapping("/courts")
-    public CustomApiResponse getAllCourtsList(Pageable pageable) {
-        var courts = courtService.getAllCourts(pageable);
-        return CustomApiResponse.ok(
-                "Courts retrieved successfully",
-                courts.getContent(),
-                courts.getNumber(),
-                courts.getSize(),
-                courts.getTotalElements()
-        );
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = courtService.getAll();
+        return apiResponseUtil.getResponse("courts retrieved successfully", data,ResponseEnum.SUCCESS);
+
     }
 }

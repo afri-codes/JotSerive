@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.s
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.re
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -59,12 +61,14 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
                     submissionTypes1.setUpdatedAt(now);
                 } else {
                     submissionTypes1 = new SubmissionTypes();
+                    submissionTypes1.setUuid(UUID.randomUUID());
                     submissionTypes1.setId(dto.getId());
                     submissionTypes1.setName(dto.getName());
                     submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());
                     submissionTypes1.setDescription(dto.getDescription());
                     submissionTypes1.setCreatedAt(now);
                     submissionTypes1.setUpdatedAt(now);
+                    submissionTypes1.setCreatedBy("System");
                 }
                 submissionTypeRepository.save(submissionTypes1);
             }
@@ -89,14 +93,18 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
     }
 
 
-
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-        Page<SubmissionTypes> submissionTypes = submissionTypeRepository.findAll(pageable);
-        return submissionTypes.map(submissionType -> new MasterDataResponseDto(
-                submissionType.getId(),
-                submissionType.getName()
-        ));
+    @Cacheable(value = "submissionTypes")
+    public List<MasterDataResponseDto> getAll() {
+        return submissionTypeRepository.findAll()
+                .stream()
+                .map(submissionTypes -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(submissionTypes.getUuid());
+                    dto.setName(submissionTypes.getName());
+                    return dto;
+                })
+                .toList();
     }
 
     @Override

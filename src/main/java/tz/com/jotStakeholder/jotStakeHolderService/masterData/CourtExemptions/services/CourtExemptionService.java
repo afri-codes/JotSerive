@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public interface CourtExemptionService {
     CourtExemption add(CourtExemptionDto courtExemptionDto);
-    Page<MasterDataResponseDto> getAll(Pageable pageable);
+    List<MasterDataResponseDto> getAll();
     Optional<CourtExemption> getCourtlevelById(Long courtLevelId);
     CourtExemption deleteById(Long courtLevelId);
     CourtExemption updateCourtLevel(Long courtLevelId, CourtExemptionDto courtLevel);

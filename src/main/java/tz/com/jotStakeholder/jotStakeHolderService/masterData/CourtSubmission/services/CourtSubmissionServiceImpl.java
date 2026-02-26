@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.s
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponse
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -58,11 +60,13 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
                     courtSubmission.setUpdatedAt(now);
                 } else {
                     courtSubmission = new CourtSubmission();
+                    courtSubmission.setUuid(UUID.randomUUID());
                     courtSubmission.setId(dto.getId());
                     courtSubmission.setName(dto.getName());
                     courtSubmission.setCaseRegisterId(dto.getCaseRegisterId());
                     courtSubmission.setCreatedAt(now);
                     courtSubmission.setUpdatedAt(now);
+                    courtSubmission.setCreatedBy("System");
                 }
                 courtSubmissionRepository.save(courtSubmission);
             }
@@ -87,11 +91,18 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
     }
 
 
-
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-        Page<CourtSubmission> courtSubmissions = courtSubmissionRepository.findAll(pageable);
-        return courtSubmissions.map(courtSubmission -> new MasterDataResponseDto(courtSubmission.getId(), courtSubmission.getName()));
+    @Cacheable(value = "courtSubmissions")
+    public List<MasterDataResponseDto> getAll() {
+        return courtSubmissionRepository.findAll()
+                .stream()
+                .map(courtSubmission -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(courtSubmission.getUuid());
+                    dto.setName(courtSubmission.getName());
+                    return dto;
+                })
+                .toList();
     }
 
     @Override

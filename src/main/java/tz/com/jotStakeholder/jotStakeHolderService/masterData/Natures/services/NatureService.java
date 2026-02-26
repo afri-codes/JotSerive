@@ -7,11 +7,12 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponse
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.dto.NatureDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.entities.Nature;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface NatureService {
     Nature add(NatureDto courtExemptionDto);
-    Page<MasterDataResponseDto> getAll(Pageable pageable);
+    List<MasterDataResponseDto> getAll();
     Optional<Nature> getCourtlevelById(Long courtLevelId);
     Nature deleteById(Long courtLevelId);
     Nature updateCourtLevel(Long courtLevelId, NatureDto courtLevel);

@@ -7,11 +7,12 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.dto.C
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 
+import java.util.List;
 import java.util.Optional;
 
 public interface CaseSubTypeService {
     CaseSubType add(CaseSubtypeDto courtSubmissionDto);
-    Page<MasterDataResponseDto> getAll(Pageable pageable);
+    List<MasterDataResponseDto> getAll();
     Optional<CaseSubType> getCourtlevelById(Long courtLevelId);
     CaseSubType deleteById(Long courtLevelId);
     CaseSubType updateCourtLevel(Long courtLevelId, CaseSubtypeDto courtLevel);

@@ -10,6 +10,9 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.services.CourtSubmissionService;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -31,15 +34,10 @@ public class CourtSubmissionController {
 
     @Operation(summary = "Get all submission types")
     @GetMapping("/court-submission")
-    public CustomApiResponse getAll(Pageable pageable){
-            var courtSubmissions = courtSubmissionService.getAll(pageable);
-        return CustomApiResponse.ok(
-                "Court Submission retrieved successfully",
-                courtSubmissions.getContent(),
-                courtSubmissions.getNumber(),
-                courtSubmissions.getSize(),
-                courtSubmissions.getTotalElements()
-        );
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = courtSubmissionService.getAll();
+        return apiResponseUtil.getResponse("court submission synced successfully", data,ResponseEnum.SUCCESS);
+
     }
 
 }

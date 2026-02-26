@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.services;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.repository
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 @Service
 @Slf4j
@@ -56,11 +58,13 @@ public class NatureServiceImpl implements NatureService {
                     nature.setUpdatedAt(now);
                 } else {
                     nature = new Nature();
+                    nature.setUuid(UUID.randomUUID());
                     nature.setId(dto.getId());
                     nature.setName(dto.getName());
                     nature.setCaseRegisterId(dto.getCaseRegisterId());
                     nature.setCreatedAt(now);
                     nature.setUpdatedAt(now);
+                    nature.setCreatedBy("System");
                 }
                 natureRepository.save(nature);
             }
@@ -81,12 +85,17 @@ public class NatureServiceImpl implements NatureService {
     }
 
     @Override
-    public Page<MasterDataResponseDto> getAll(Pageable pageable) {
-        Page<Nature> natures = natureRepository.findAll(pageable);
-        return natures.map(nature -> new MasterDataResponseDto(
-                nature.getId(),
-                nature.getName()
-        ));
+    @Cacheable(value = "naturesCache")
+    public List<MasterDataResponseDto> getAll() {
+        return natureRepository.findAll()
+                .stream()
+                .map(nature -> {
+                    MasterDataResponseDto dto = new MasterDataResponseDto();
+                    dto.setId(nature.getUuid());
+                    dto.setName(nature.getName());
+                    return dto;
+                })
+                .toList();
     }
 
     @Override

@@ -9,7 +9,10 @@ import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.services.NatureService;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -29,16 +32,11 @@ public class NatureController {
     }
 
     @Operation(summary = "Get all nature")
-    @GetMapping("/natures")
-    public CustomApiResponse getAll(Pageable pageable){
-            var natures = natureService.getAll(pageable);
-        return CustomApiResponse.ok(
-                "Nature retrieved successfully",
-                natures.getContent(),
-                natures.getNumber(),
-                natures.getSize(),
-                natures.getTotalElements()
-        );
+    @GetMapping("/case-natures")
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = natureService.getAll();
+        return apiResponseUtil.getResponse("case nature retrieved successfully", data,ResponseEnum.SUCCESS);
+
     }
 
 }

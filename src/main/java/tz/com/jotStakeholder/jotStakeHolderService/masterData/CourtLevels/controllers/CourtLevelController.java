@@ -11,6 +11,9 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiRes
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.services.CourtLevelService;
 
 import org.springframework.data.domain.Pageable;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
+
+import java.util.List;
 
 @RequiredArgsConstructor
 @RestController
@@ -30,15 +33,10 @@ public class CourtLevelController {
 
     @Operation(summary = "Get all court levels")
     @GetMapping("/court-levels")
-    public CustomApiResponse getAll(Pageable pageable){
-        var courtLevels = courtLevelService.getAll(pageable);
-        return CustomApiResponse.ok(
-                "Courts Level retrieved successfully",
-                courtLevels.getContent(),
-                courtLevels.getNumber(),
-                courtLevels.getSize(),
-                courtLevels.getTotalElements()
-        );
+    public ResponseEntity<?> getAll() {
+        List<MasterDataResponseDto> data = courtLevelService.getAll();
+        return apiResponseUtil.getResponse("CourtLevel retrieved successfully", data,ResponseEnum.SUCCESS);
+
     }
 
 }

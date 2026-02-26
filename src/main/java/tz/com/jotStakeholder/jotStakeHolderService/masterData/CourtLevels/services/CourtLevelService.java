@@ -12,7 +12,7 @@ import java.util.Optional;
 
 public interface CourtLevelService {
     CourtLevels add(CourtLevelDto courtLevel);
-    Page<MasterDataResponseDto> getAll(Pageable pageable);
+    List<MasterDataResponseDto> getAll();
     Optional<CourtLevels> getCourtlevelById(Long courtLevelId);
     CourtLevels deleteById(Long courtLevelId);
     CourtLevels updateCourtLevel(Long courtLevelId, CourtLevelDto courtLevel);
