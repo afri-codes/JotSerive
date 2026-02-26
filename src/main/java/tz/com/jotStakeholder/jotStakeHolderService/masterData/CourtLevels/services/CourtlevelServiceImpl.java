@@ -3,6 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.servi
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -38,6 +39,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
 
     @Override
+    @CacheEvict(value = "courtLevels", allEntries = true)
     public void fetchAndSaveCourtLevels() {
 
 

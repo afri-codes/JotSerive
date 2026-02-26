@@ -31,7 +31,7 @@ public class AdjournmentConsumer {
     @KafkaListener(
             topics = "case-adjournments-topic",
             groupId = "stakeholder-service-group",
-            containerFactory = "kafkaAdjournmentListenerContainerFactory" // make sure this is set
+            containerFactory = "kafkaAdjournmentListenerContainerFactory"
     )
     @Transactional
     public void consumeAssignmentCase(AdjournmentCallbackDto message) {
