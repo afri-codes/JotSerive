@@ -35,6 +35,5 @@ application-*.properties
 application-*.yml
 src/main/resources/application.properties
 
-
 ### VS Code ###
 .vscode/

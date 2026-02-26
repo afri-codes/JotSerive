@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.validation.Valid;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
@@ -15,7 +16,7 @@ public interface CaseEFilingService {
 
     Admission interlocutoryAppeal(@Valid AppealFinalDecisionDto applicationDto);
 
-    ReplySubmission subsequentDocument(@Valid ReplySubmissionDto applicationDto);
+    ReplySubmission subsequentDocument(@Valid ReplySubmissionDto applicationDto) throws JsonProcessingException;
 
     Admission firstInstance(@Valid FistInstanceDto applicationDto);
 
