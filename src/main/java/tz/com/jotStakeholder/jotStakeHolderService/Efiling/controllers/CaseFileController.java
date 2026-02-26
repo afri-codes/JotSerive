@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -93,8 +94,8 @@ public class CaseFileController {
 
     @Operation(summary = "File Subsequent Document")
     @PostMapping("/civil-subsequent-document")
-    public CustomApiResponse subsequentDocument(@Valid @RequestBody ReplySubmissionDto replySubmissionDto) {
-        var applicationCase = caseEFilingService.subsequentDocument(replySubmissionDto);
+    public CustomApiResponse subsequentDocument(@Valid @RequestBody ReplySubmissionDto replySubmissionDto) throws JsonProcessingException {
+       caseEFilingService.subsequentDocument(replySubmissionDto);
         Map<String, Object> responseData = new HashMap<>();
         return CustomApiResponse.ok("Subsequent Document successfully", responseData);
     }

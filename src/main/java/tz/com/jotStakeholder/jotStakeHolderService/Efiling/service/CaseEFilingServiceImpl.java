@@ -1,5 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,9 +18,11 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.AdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.CaseAdmissionEventPublisher;
+import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
@@ -46,6 +50,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final CasePartiesService casePartiesService;
     private final LagalPractitionerService lagalPractitionerService;
     private final CaseAdmissionEventPublisher eventPublisher;
+    private final ObjectMapper objectMapper;
     private AdmissionEventPublisher publisher;
     private final CaseFiledProducer caseFiledProducer;
     private final CivilRepository civilRepository;
@@ -62,6 +67,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final AdmissionDocumentRepository admissionDocumentRepository;
     private final ReplyDocumentRepository replyDocumentRepository;
     private final DocumentTypeFolderConfig documentTypeFolderConfig;
+    private final EfilingFeignClient efilingFeignClient;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -105,6 +111,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                     throw new JotException("At least one legal practitioner must be provided.");
                 }
 
+                CaseDetailsDto details = fetchCaseDetailsByReference(applicationDto.getAppealCaseReference());
+                log.info("case details: " + details.getCase_reference());
+
 //                Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getApplicationReference(), Labels.PENDING);
 //
 //                if(civilOptional.isEmpty()){
@@ -121,7 +130,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 applicationDetail.setUuid(UUID.randomUUID());
                 applicationDetail.setAdmission(admission);
 //                applicationDetail.setCivilId(civilOptional.get().getId());
-                applicationDetail.setCaseReference(applicationDto.getApplicationReference());
+                applicationDetail.setCaseReference(details.getCase_reference());
                 applicationDetail.setEnablingLaw(applicationDto.getEnablingLaw());
                 applicationDetail.setOathParticular(applicationDto.getOathParticular());
                 applicationDetail.setCreatedBy("SYSTEM");
@@ -294,23 +303,22 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
     @Override
     @Transactional
-    public ReplySubmission subsequentDocument(ReplySubmissionDto dto) {
+    public ReplySubmission subsequentDocument(ReplySubmissionDto dto) throws JsonProcessingException {
 
         if (dto.getCaseReference() == null) {
             throw new JotException("Case Reference Number cannot be null");
         }
-//
-//        Civil civil = civilRepository.findByReferenceAndLabel(dto.getCaseReference(), Labels.PENDING).orElseThrow(() -> new JotException(
-//                        "Civil case not found with reference: " + dto.getCaseReference()));
 
+        log.info("case reference number: " + dto.getCaseReference());
+        CaseDetailsDto details = fetchCaseDetailsByReference(dto.getCaseReference());
+        log.info("case details: " + details.getCase_reference());
         try {
 
             SubmissionTypes submissionType = submissionTypeRepository.findById(dto.getSubmissionTypeId()).orElseThrow(() -> new JotException("Invalid submission type"));
-
             ReplySubmission reply = new ReplySubmission();
             reply.setUuid(UUID.randomUUID());
             reply.setReplyDate(LocalDate.now());
-//            reply.setCaseReference(civil.getReference());
+            reply.setCaseReference(details.getCase_reference());
             reply.setReplyContent(dto.getReplyContent());
             reply.setSubmissionType(submissionType);
             reply.setHasCourtFee(dto.getHasCourtFee());
@@ -335,12 +343,12 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 caseExemption.setUuid(UUID.randomUUID());
                 caseExemption.setReplySubmission(savedReply);
                 caseExemption.setCourtExemption(exemption);
-
+                caseExemption.setCreatedBy("SYSTEM");
                 caseExemptionRepository.save(caseExemption);
             }
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
-            kafkaPayload.setReferenceNumber(null);
+            kafkaPayload.setReferenceNumber(details.getCase_reference());
             kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
             kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeId());
             kafkaPayload.setReplyContent(dto.getReplyContent());
@@ -689,9 +697,26 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
 
         }
-
-
     }
 
+    private CaseDetailsDto fetchCaseDetailsByReference(String caseReference) {
+
+        log.info("Fetching case details for reference: {}", caseReference);
+
+        CaseDetailsBody body = admissionService.extractEsbBody(
+                efilingFeignClient.getCaseDetailsByReference(caseReference),
+                "Failed to get case details for reference " + caseReference
+        );
+
+        if (body == null || body.getCaseDetails() == null) {
+            throw new RuntimeException("No case details returned for reference " + caseReference);
+        }
+
+        CaseDetailsDto details = body.getCaseDetails();
+
+        log.info("Received case details: {}", details);
+
+        return details;
+    }
 
 }

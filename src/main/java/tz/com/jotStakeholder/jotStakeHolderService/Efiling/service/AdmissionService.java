@@ -11,7 +11,9 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
+import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.repository.CaseSubTypeRepository;
@@ -48,6 +50,7 @@ public class AdmissionService {
     private final AppealDetailsRepository appealDetailRepository;
     private final CivilRepository civilRepository;
     private final ReplySubmissionRepository replySubmissionRepository;
+    private final EfilingFeignClient efilingFeignClient;
 
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
@@ -577,6 +580,19 @@ public class AdmissionService {
         String code = year + "-" + caseNumber + "-" + sequence;
         replySubmission.setDocumentNumber(code);
 
+    }
+
+    <T> T extractEsbBody(EsbResponse<T> response, String errorContext) {
+
+        if (response == null || response.getData() == null) {
+            throw new JotException("No response received from ESB");
+        }
+
+        if (!response.getData().isSuccess()) {
+            throw new JotException(errorContext + ": " + response.getData().getMessage());
+        }
+
+        return response.getData().getEsbBody();
     }
 
 }
