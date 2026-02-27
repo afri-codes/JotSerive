@@ -63,4 +63,11 @@ public class KafkaTopicConfigs {
                 .replicas(2)
                 .build();
     }
+
+    @Bean NewTopic gateWayOutBoxTopic() {
+        return TopicBuilder.name("outbox-gateway-events")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
 }
