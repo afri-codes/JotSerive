@@ -15,7 +15,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiRes
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 @RequiredArgsConstructor
 @RestController
@@ -31,6 +30,14 @@ public class CaseFileController {
     public ResponseEntity<?> civilCaseDetails(@PathVariable String caseReference) {
         var caseDetails = caseEFilingService.caseDetails(caseReference);
         return apiResponseUtil.getResponse(null, caseDetails, "Case Details Retrieved Successfully", ResponseEnum.SUCCESS);
+    }
+
+
+    @Operation(summary = "Get user details by nida number")
+    @GetMapping("/get-user-details/{nidaNumber}")
+    public ResponseEntity<?> UserDetails(@PathVariable String nidaNumber) {
+         var userDetails = caseEFilingService.userDetails(nidaNumber);
+        return apiResponseUtil.getResponse(null, userDetails, "User Details Retrieved Successfully", ResponseEnum.SUCCESS);
     }
 
     @Operation(summary = "File civil Plaint")

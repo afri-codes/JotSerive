@@ -4,10 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ArrayUuids;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ComplainantDto;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.RespondentDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Complainant;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.EcmsCaseParty;
@@ -16,6 +13,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionR
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.ComplainantRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.EcmsPartyRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RespondentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +30,8 @@ public class CasePartiesService {
     private final ComplainantRepository complainantRepository;
     private final RespondentRepository respondentRepository;
     private final EcmsPartyRepository ecmsCasePartyRepository;
+    private final EfilingFeignClient efilingFeignClient;
+    private final AdmissionService admissionService;
 
 
     @Transactional
@@ -246,5 +246,7 @@ public class CasePartiesService {
             );
         }
     }
+
+
 
 }

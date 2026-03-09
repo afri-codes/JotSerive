@@ -51,6 +51,7 @@ public class AdmissionService {
     private final CivilRepository civilRepository;
     private final ReplySubmissionRepository replySubmissionRepository;
     private final EfilingFeignClient efilingFeignClient;
+    private final AdmissionService admissionService;
 
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
@@ -78,6 +79,8 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
+        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
@@ -95,7 +98,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -161,6 +164,9 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
+        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
+
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
@@ -178,7 +184,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -252,6 +258,8 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
+        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
@@ -269,7 +277,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -333,6 +341,8 @@ public class AdmissionService {
                 applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
+        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
 
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
@@ -351,7 +361,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -416,6 +426,9 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
+        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
+
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
@@ -433,7 +446,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -498,7 +511,10 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-        Admission admission = new Admission();
+         var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
+
+         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
         admission.setSubmissionDate(LocalDate.now());
@@ -515,7 +531,7 @@ public class AdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
-        admission.setProfileId(null);
+        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
         generateUniqueCode(admission);
@@ -594,5 +610,25 @@ public class AdmissionService {
 
         return response.getData().getEsbBody();
     }
+
+
+    private Long getUserProfileId(String nidaNumber) {
+
+        if (nidaNumber == null || nidaNumber.isBlank()) {
+            return null;
+        }
+
+        UserDetailsBody userDetailsBody = admissionService.extractEsbBody(
+                efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
+                "Failed to get user details for nidaNumber " + nidaNumber
+        );
+
+        if (userDetailsBody == null || userDetailsBody.getUserDetails() == null) {
+            return null;
+        }
+
+        return userDetailsBody.getUserDetails().getProfileId();
+    }
+
 
 }

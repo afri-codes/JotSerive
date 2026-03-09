@@ -10,5 +10,6 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @Builder
 public class UserDetailsBody {
-    private UserProfileDto userProfile;
+    private UserProfileDto userDetails;
+
 }

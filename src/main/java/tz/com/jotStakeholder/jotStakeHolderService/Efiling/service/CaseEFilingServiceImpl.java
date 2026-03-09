@@ -656,6 +656,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         return mapEntityToDto(savedCase);
     }
 
+
+
     private CaseDetailsDto mapEntityToDto(EcmsCases entity) {
 
         CaseDetailsDto dto = new CaseDetailsDto();
@@ -826,5 +828,33 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         return details;
     }
+
+
+
+
+    @Override
+    public UserProfileDto userDetails(String nidaNumber) {
+
+        log.info("Fetching user details for reference: {}", nidaNumber);
+
+
+        UserDetailsBody body = admissionService.extractEsbBody(
+                efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
+                "Failed to get user details for nidaNumber " + nidaNumber
+        );
+
+        if (body == null || body.getUserDetails() == null) {
+            throw new JotException("No user details returned for nidaNUmber " + nidaNumber);
+        }
+
+        log.info("User details response body: {}", body);
+
+        UserProfileDto details = body.getUserDetails();
+
+        log.info("Received User details: {}", details);
+
+        return details;
+    }
+
 
 }

@@ -29,4 +29,7 @@ public interface CaseEFilingService {
     Documents admissionDocument(DocumentDto documentDto);
 
     CaseDetailsDto caseDetails(String caseReference);
+
+    UserProfileDto userDetails(String nidaNumber);
+
 }
