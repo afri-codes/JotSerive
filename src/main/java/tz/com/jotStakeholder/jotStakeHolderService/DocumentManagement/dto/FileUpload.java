@@ -14,13 +14,7 @@ import java.util.UUID;
 
 public class FileUpload {
 
-//    @NotBlank(message = "base64File Must be provided")
-//    private String base64File;
     @NotBlank
     private String caseCode;
-
-//    @NotBlank(message = "Document name must be provided")
-//    private String name;
-
     List<FileUploadDto> files;
 }

@@ -33,6 +33,14 @@ public class CaseFileController {
         return apiResponseUtil.getResponse(null, caseDetails, "Case Details Retrieved Successfully", ResponseEnum.SUCCESS);
     }
 
+
+    @Operation(summary = "Get user details by nida number")
+    @GetMapping("/get-user-details/{nidaNumber}")
+    public ResponseEntity<?> UserDetails(@PathVariable String nidaNumber) {
+         var userDetails = caseEFilingService.userDetails(nidaNumber);
+        return apiResponseUtil.getResponse(null, userDetails, "User Details Retrieved Successfully", ResponseEnum.SUCCESS);
+    }
+
     @Operation(summary = "File civil Plaint")
     @PostMapping("/civil-plaint")
     public CustomApiResponse civilPlaint(@Valid @RequestBody PlaintDto applicationDto) {

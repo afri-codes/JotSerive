@@ -22,6 +22,7 @@ public class BillOfCostDto {
         private CaseExemptionDto caseExemption;
         List<LegalPractitionerDto> legalPractitioner;
         List<AdmissionNatureDto> nature;
-
+        ExistingComplainantsDto existingComplainants;
+        ExistingRespondentsDto existingRespondent;
 
 }

@@ -117,26 +117,38 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                     throw new JotException("At least one legal practitioner must be provided.");
                 }
 
-                CaseDetailsDto details = fetchCaseDetailsByReference(applicationDto.getAppealCaseReference());
-                log.info("case details: " + details.getCaseReference());
 
-//                Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getApplicationReference(), Labels.PENDING);
-//
-//                if(civilOptional.isEmpty()){
-//                    throw new JotException("Civil Case with Reference {} does not exist: " + applicationDto.getApplicationReference());
-//                }
-
+                if(applicationDto.getCaseReference() != null) {
+                    Optional<EcmsCases> details = ecmsCaseRepository.findByCaseReference(applicationDto.getCaseReference());
+                    if(details.isEmpty()){
+                        throw new JotException("Case with reference number: " + applicationDto.getCaseReference() + " does not exist");
+                    }
+                }
 
                 admission = admissionService.admissionServiceMethod(applicationDto);
                 casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
                 casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+
+                boolean hasExistingComplainants =
+                        applicationDto.getExistingComplainants() != null
+                                && applicationDto.getExistingComplainants().getComplainantUuids().get(0).getUuid() != null
+                                && !applicationDto.getExistingComplainants().getComplainantUuids().isEmpty();
+
+                boolean hasExistingRespondents =
+                        applicationDto.getExistingRespondent() != null
+                                && applicationDto.getExistingRespondent().getRespondentUuids().get(0).getUuid() != null
+                                && !applicationDto.getExistingRespondent().getRespondentUuids().isEmpty();
+
+                if (hasExistingComplainants || hasExistingRespondents) {
+                    casePartiesService.saveExistingParties(applicationDto, admission);
+                }
+
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
                 ApplicationDetail applicationDetail = new ApplicationDetail();
                 applicationDetail.setUuid(UUID.randomUUID());
                 applicationDetail.setAdmission(admission);
-//                applicationDetail.setCivilId(civilOptional.get().getId());
-                applicationDetail.setCaseReference(details.getCaseReference());
+                applicationDetail.setCaseReference(applicationDto.getCaseReference() != null ? admission.getCaseReference() : null);
                 applicationDetail.setEnablingLaw(applicationDto.getEnablingLaw());
                 applicationDetail.setOathParticular(applicationDto.getOathParticular());
                 applicationDetail.setCreatedBy("SYSTEM");
@@ -676,6 +688,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         return memorandumAppealRepository.save(memorandumAppeal);
     }
 
+
+
     private CaseDetailsDto mapEntityToDto(EcmsCases entity) {
 
         CaseDetailsDto dto = new CaseDetailsDto();
@@ -846,5 +860,33 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         return details;
     }
+
+
+
+
+    @Override
+    public UserProfileDto userDetails(String nidaNumber) {
+
+        log.info("Fetching user details for reference: {}", nidaNumber);
+
+
+        UserDetailsBody body = admissionService.extractEsbBody(
+                efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
+                "Failed to get user details for nidaNumber " + nidaNumber
+        );
+
+        if (body == null || body.getUserDetails() == null) {
+            throw new JotException("No user details returned for nidaNUmber " + nidaNumber);
+        }
+
+        log.info("User details response body: {}", body);
+
+        UserProfileDto details = body.getUserDetails();
+
+        log.info("Received User details: {}", details);
+
+        return details;
+    }
+
 
 }

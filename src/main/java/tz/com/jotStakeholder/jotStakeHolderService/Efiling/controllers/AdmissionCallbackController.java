@@ -31,15 +31,14 @@ public class AdmissionCallbackController {
 
     @PostMapping("/admission-status")
     public CustomApiResponse callBackStatus(@Valid @RequestBody AdmissionStatusCallbackDto dto) {
+
      log.info("call back data:{}",dto.getCaseReference());
+
         if (dto.getReferenceNumber() == null) {
             throw new JotException("Reference number is required");
         }
-        Admission admission = admissionRepository
-                .findByReferenceNumber(dto.getReferenceNumber())
-                .orElseThrow(() -> new RuntimeException(
-                        "Admission not found with reference number: " + dto.getReferenceNumber()
-                ));
+        Admission admission = admissionRepository.findByReferenceNumber(dto.getReferenceNumber()).orElseThrow(() -> new JotException(
+                        "Admission not found with reference number: " + dto.getReferenceNumber() ));
 
         admission.setLabel(Labels.valueOf(dto.getStatus().toString().toUpperCase()));
         admission.setCaseReference(dto.getCaseReference());
@@ -54,5 +53,6 @@ public class AdmissionCallbackController {
 
         return CustomApiResponse.ok("Admission status updated successfully", admission);
     }
+
 
 }

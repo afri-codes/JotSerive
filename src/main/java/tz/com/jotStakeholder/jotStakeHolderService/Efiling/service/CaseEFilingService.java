@@ -32,4 +32,7 @@ public interface CaseEFilingService {
     CaseDetailsDto caseDetails(String caseReference);
 
     MemorandumAppeal fileMemorandumAppeal(MemorandumAppealDto applicationDto);
+
+    UserProfileDto userDetails(String nidaNumber);
+
 }

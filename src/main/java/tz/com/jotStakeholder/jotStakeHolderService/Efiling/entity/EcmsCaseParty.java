@@ -17,11 +17,11 @@ import java.util.UUID;
 @Builder
 public class EcmsCaseParty  extends BaseModel {
 
-    private Long externalId;
+    private Long externalId; // id from external system ecms
     private String name;
 
     @Enumerated(EnumType.STRING)
-    private PartyRole role;
+    private PartyRole role; // complainant, respondent
 
     @ManyToOne
     @JoinColumn(name = "case_id")
