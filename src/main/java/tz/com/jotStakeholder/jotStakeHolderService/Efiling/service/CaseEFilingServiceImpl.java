@@ -685,7 +685,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         appealAffidavit.setNoticeReference(applicationDto.getNoticeReference());
         appealAffidavitRepository.save(appealAffidavit);
 
-        return memorandumAppealRepository.save(memorandumAppeal);
+        return memorandumAppealRepository.save(memorandumAppealToSave);
     }
 
 
@@ -860,8 +860,6 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         return details;
     }
-
-
 
 
     @Override
