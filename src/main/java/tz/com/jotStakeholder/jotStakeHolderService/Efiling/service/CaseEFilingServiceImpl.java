@@ -71,6 +71,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final DocumentTypeFolderConfig documentTypeFolderConfig;
     private final EfilingFeignClient efilingFeignClient;
     private final EcmsCaseRepository ecmsCaseRepository;
+    private final MemorandumAppealRepository memorandumAppealRepository;
+    private final AppealNoticeRepository appealNoticeRepository;
+    private final AppealAffidavitRepository appealAffidavitRepository;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -644,6 +647,33 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         EcmsCases savedCase = ecmsCaseRepository.save(entity);
 
         return mapEntityToDto(savedCase);
+    }
+
+    @Override
+    public MemorandumAppeal fileMemorandumAppeal(MemorandumAppealDto applicationDto) {
+        AppealNotice appealNotice = appealNoticeRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Notice with this notice reference " + applicationDto.getNoticeReference() + " not found"));
+        MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Member with this notice reference " + applicationDto.getNoticeReference() + " already exist"));
+
+        MemorandumAppeal memorandumAppealToSave = new MemorandumAppeal();
+        memorandumAppeal.setNoticeReference(applicationDto.getNoticeReference());
+        memorandumAppeal.setGroundAppeal(applicationDto.getMemoAppealDetails().getGroundsAppeal());
+        memorandumAppeal.setPrayer(applicationDto.getMemoAppealDetails().getPrayer());
+        memorandumAppeal.setVerification(applicationDto.getMemoAppealDetails().getGroundVerification());
+        memorandumAppeal.setPublished(true);
+        memorandumAppeal.setCreatedBy("SYSTEM");
+        memorandumAppeal.setCaseRegisterId(1);
+        memorandumAppeal.setCourtId(appealNotice.getCourtId());
+
+        AppealAffidavit appealAffidavit = new AppealAffidavit();
+        appealAffidavit.setEnablingLaw(applicationDto.getMemoAppealDetails().getEnablingLaw());
+        appealAffidavit.setFacts(applicationDto.getMemoAppealDetails().getFacts());
+        appealAffidavit.setVerification(applicationDto.getMemoAppealDetails().getAffidavitVerification());
+        appealAffidavit.setPublished(true);
+        appealAffidavit.setCreatedBy("SYSTEM");
+        appealAffidavit.setNoticeReference(applicationDto.getNoticeReference());
+        appealAffidavitRepository.save(appealAffidavit);
+
+        return memorandumAppealRepository.save(memorandumAppeal);
     }
 
     private CaseDetailsDto mapEntityToDto(EcmsCases entity) {

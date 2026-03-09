@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.GateWay.entity.OutboxEvent;
 import tz.com.jotStakeholder.jotStakeHolderService.GateWay.repository.OutboxEventRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.GateWay.service.OutboxEventProcessor;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.OutBoxStatus;
 
 @Service
 @RequiredArgsConstructor
@@ -22,14 +23,14 @@ public class OutboxEventKafkaConsumer {
         try {
             boolean success = processor.process(event);
             if (success) {
-                event.setStatus("SENT");
+                event.setStatus(OutBoxStatus.SENT.getDisplayName());
             } else {
-                event.setStatus("FAILED");
+                event.setStatus(OutBoxStatus.FAILED.getDisplayName());
                 event.setRetryCount(event.getRetryCount() + 1);
                 event.setErrorMessage("Processor returned false without exception");
             }
         } catch (Exception e) {
-            event.setStatus("FAILED");
+            event.setStatus(OutBoxStatus.FAILED.getDisplayName());
             event.setRetryCount(event.getRetryCount() + 1);
             event.setErrorMessage(e.getMessage());
             log.error("Failed to process outbox event: " + event.getId(), e);

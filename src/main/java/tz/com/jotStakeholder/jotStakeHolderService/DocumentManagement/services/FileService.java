@@ -6,13 +6,14 @@ import org.springframework.web.multipart.MultipartFile;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileDownload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileMetaData;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileUpload;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.MemoFileUpload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 
 public interface FileService {
     Upload uploadMultipartFile(MultipartFile file, String fileDescription, DocumentType documentType);
     Upload uploadFileBase64(@Valid FileUpload upload);
-
+    Upload memoUploadFileBase64(@Valid MemoFileUpload upload);
     FileMetaData downloadFile(FileDownload fileDownload);
     FileMetaData downloadBase64File(String id);
 

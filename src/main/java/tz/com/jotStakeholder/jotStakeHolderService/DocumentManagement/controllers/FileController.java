@@ -56,6 +56,16 @@ public class FileController {
         }
     }
 
+    @PostMapping("/memo/uploads/base64")
+    public ResponseEntity<?> memoUploadFileBase64(@RequestBody  @Valid FileUpload fileUpload) {
+        try {
+            Upload uploadedFile = fileService.uploadFileBase64(fileUpload);
+            return apiResponseUtil.getResponse(uploadedFile, ResponseEnum.SUCCESS);
+        } catch (Exception e) {
+            throw new JotException(e.getMessage());
+        }
+    }
+
 //    @GetMapping("/download/file")
 //    public ResponseEntity<InputStreamResource> downloadFile(@RequestBody  @Valid FileDownload upload) {
 //        try {

@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.ReplySubmission;
 
 public interface CaseEFilingService {
@@ -29,4 +30,6 @@ public interface CaseEFilingService {
     Documents admissionDocument(DocumentDto documentDto);
 
     CaseDetailsDto caseDetails(String caseReference);
+
+    MemorandumAppeal fileMemorandumAppeal(MemorandumAppealDto applicationDto);
 }

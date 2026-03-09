@@ -36,5 +36,9 @@ public class Documents extends BaseModel {
     @JoinColumn(name = "reply_submission_id")
     private ReplySubmission replySubmission;
 
+    @ManyToOne
+    @JsonIgnore
+    @JoinColumn(name = "memorandum_id")
+    private MemorandumAppeal memorandumAppeal;
 
 }

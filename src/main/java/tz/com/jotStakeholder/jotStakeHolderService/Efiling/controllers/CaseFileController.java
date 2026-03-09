@@ -6,6 +6,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingService;
@@ -15,7 +16,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiRes
 
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 
 @RequiredArgsConstructor
 @RestController
@@ -114,6 +114,14 @@ public class CaseFileController {
         var admissionDocument = caseEFilingService.admissionDocument(documentDto);
         Map<String, Object> responseData = new HashMap<>();
         return CustomApiResponse.ok(" Documents filed successfully", responseData);
+    }
+
+    @Operation(summary = "File Memorandum Of Appeal")
+    @PostMapping("/civil-file-memorandum")
+    public CustomApiResponse fileMemorandumDetails(@Valid @RequestBody MemorandumAppealDto memorandumAppealDto) {
+        caseEFilingService.fileMemorandumAppeal(memorandumAppealDto);
+        Map<String, Object> responseData = new HashMap<>();
+        return CustomApiResponse.ok(" Memorandum filed successfully", responseData);
     }
 
 

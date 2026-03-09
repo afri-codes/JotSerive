@@ -14,8 +14,10 @@ import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositori
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionDocumentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.MemorandumAppealRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
@@ -45,6 +47,7 @@ public class FileServiceImpl implements FileService {
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
     private final AdmissionDocumentRepository admissionDocumentRepository;
     private final CaseFiledProducer caseFiledProducer;
+    private final MemorandumAppealRepository memorandumAppealRepository;
 
     static {
         mimeTypesMap.put("pdf", "application/pdf");
@@ -135,6 +138,81 @@ public class FileServiceImpl implements FileService {
         return lastUpload;
     }
 
+    @Override
+    public Upload memoUploadFileBase64(MemoFileUpload upload) {
+//
+//        Optional<MemorandumAppeal> admissionOpt =
+//                memorandumAppealRepository.findByNoticeReference(Long.valueOf(upload.getNoticeReference()));
+//
+//        if (admissionOpt.isEmpty()) {
+//            throw new JotException("Memorandum with Notice Reference " + upload.getNoticeReference() + " not found");
+//        }
+//
+//        MemorandumAppeal memoAppeal = admissionOpt.get();
+//
+////        if (admission.getLabel() != Labels.DRAFT) {
+////            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
+////        }
+//
+//        if (upload.getFiles() == null || upload.getFiles().isEmpty()) {
+//            throw new JotException("No files provided");
+//        }
+//
+//        Upload lastUpload = null;
+//        List<FileResponse> uploadedFiles = new ArrayList<>();
+//
+//        for (FileUploadDto f : upload.getFiles()) {
+//
+//            if (f.getBase64File() == null) {
+//                continue;
+//            }
+//
+//            byte[] data;
+//            try {
+//                data = Base64.getDecoder().decode(f.getBase64File());
+//            } catch (IllegalArgumentException ex) {
+//                throw new JotException("Invalid Base64 for file: " + f.getName());
+//            }
+//
+//            String savedFileName =
+//                    saveFileToDisks(data, DocumentType.MEMORANDUM_DOCUMENT, memoAppeal);
+//
+//            Upload memoUpload = new Upload();
+//            memoUpload.setFileName(savedFileName);
+//            memoUpload.setFileType(DocumentType.ADMISSION_DOCUMENT);
+//            memoUpload.setCreatedBy("SYSTEM");
+//            memoUpload.setCreatedAt(LocalDateTime.now());
+//
+//            lastUpload = uploadRepository.save(upload);
+//
+//            Documents documents = new Documents();
+//            documents.setMemorandumAppeal(memoAppeal);
+//            documents.setName(f.getName());
+//            documents.setPath("documents/" + savedFileName);
+//            documents.setFile(savedFileName);
+//            documents.setCreatedBy("SYSTEM");
+//
+//            admissionDocumentRepository.save(documents);
+//
+//            FileResponse fr = new FileResponse();
+//            fr.setFileName(f.getName());
+//            fr.setFile(savedFileName);
+//            fr.setFilePath("documents/" + savedFileName);
+//
+//            uploadedFiles.add(fr);
+//        }
+//
+////        admission.setLabel(Labels.NEW);
+////        admissionRepository.save(admission);
+//
+//        FiledDocumentsResponse response = new FiledDocumentsResponse();
+//        response.setReferenceNumber(upload.getNoticeReference());
+//        response.setFiles(uploadedFiles);
+//        caseFiledProducer.sendAdmissionDocuments(response);
+//
+//        return lastUpload;
+        return null;
+    }
 
 
     private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
