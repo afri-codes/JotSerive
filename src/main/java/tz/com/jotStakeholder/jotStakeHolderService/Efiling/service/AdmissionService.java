@@ -50,8 +50,7 @@ public class AdmissionService {
     private final AppealDetailsRepository appealDetailRepository;
     private final CivilRepository civilRepository;
     private final ReplySubmissionRepository replySubmissionRepository;
-    private final EfilingFeignClient efilingFeignClient;
-    private final AdmissionService admissionService;
+    private final UserProfileService userProfileService;
 
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
@@ -79,7 +78,9 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
+
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
@@ -164,7 +165,7 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
 
         Admission admission = new Admission();
@@ -258,7 +259,7 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
@@ -341,7 +342,7 @@ public class AdmissionService {
                 applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
-        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
 
         Admission admission = new Admission();
@@ -426,7 +427,7 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-        var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
 
         Admission admission = new Admission();
@@ -511,7 +512,7 @@ public class AdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-         var profileId = getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+         var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
 
 
          Admission admission = new Admission();
@@ -597,38 +598,5 @@ public class AdmissionService {
         replySubmission.setDocumentNumber(code);
 
     }
-
-    <T> T extractEsbBody(EsbResponse<T> response, String errorContext) {
-
-        if (response == null || response.getData() == null) {
-            throw new JotException("No response received from ESB");
-        }
-
-        if (!response.getData().isSuccess()) {
-            throw new JotException(errorContext + ": " + response.getData().getMessage());
-        }
-
-        return response.getData().getEsbBody();
-    }
-
-
-    private Long getUserProfileId(String nidaNumber) {
-
-        if (nidaNumber == null || nidaNumber.isBlank()) {
-            return null;
-        }
-
-        UserDetailsBody userDetailsBody = admissionService.extractEsbBody(
-                efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
-                "Failed to get user details for nidaNumber " + nidaNumber
-        );
-
-        if (userDetailsBody == null || userDetailsBody.getUserDetails() == null) {
-            return null;
-        }
-
-        return userDetailsBody.getUserDetails().getProfileId();
-    }
-
 
 }

@@ -27,6 +27,7 @@ public class LagalPractitionerService {
     private final AdmissionRepository admissionRepository;
     private final EfilingFeignClient efilingFeignClient;
     private final AdmissionService admissionService;
+    private final UserProfileService userProfileService;
 
     @Transactional
     public void addOrUpdateLegalRepresentatives(List<LegalPractitionerDto> dtos, Admission admission) {
@@ -52,7 +53,7 @@ public class LagalPractitionerService {
 
             if (dto.getNidaNumber() != null && !dto.getNidaNumber().isBlank()) {
 
-                UserDetailsBody userDetailsBody = admissionService.extractEsbBody(
+                UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
                         efilingFeignClient.getUserProfileByNidaNumber(dto.getNidaNumber()),
                         "Failed to get user details for nidaNumber " + dto.getNidaNumber()
                 );

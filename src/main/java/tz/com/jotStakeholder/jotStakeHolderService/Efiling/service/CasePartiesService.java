@@ -32,6 +32,7 @@ public class CasePartiesService {
     private final EcmsPartyRepository ecmsCasePartyRepository;
     private final EfilingFeignClient efilingFeignClient;
     private final AdmissionService admissionService;
+    private final UserProfileService userProfileService;
 
 
     @Transactional
@@ -245,6 +246,28 @@ public class CasePartiesService {
                             + entry.getUuid()
             );
         }
+    }
+
+
+
+
+
+    private Long getUserProfileId(String nidaNumber) {
+
+        if (nidaNumber == null || nidaNumber.isBlank()) {
+            return null;
+        }
+
+        UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
+                efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
+                "Failed to get user details for nidaNumber " + nidaNumber
+        );
+
+        if (userDetailsBody == null || userDetailsBody.getUserDetails() == null) {
+            return null;
+        }
+
+        return userDetailsBody.getUserDetails().getProfileId();
     }
 
 

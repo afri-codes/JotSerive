@@ -74,6 +74,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final MemorandumAppealRepository memorandumAppealRepository;
     private final AppealNoticeRepository appealNoticeRepository;
     private final AppealAffidavitRepository appealAffidavitRepository;
+    private final UserProfileService userProfileService;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -843,7 +844,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         log.info("Fetching case details for reference: {}", caseReference);
 
-        CaseDetailsBody body = admissionService.extractEsbBody(
+        CaseDetailsBody body = userProfileService.extractEsbBody(
                 efilingFeignClient.getCaseDetailsByReference(caseReference),
                 "Failed to get case details for reference " + caseReference
         );
@@ -870,7 +871,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         log.info("Fetching user details for reference: {}", nidaNumber);
 
 
-        UserDetailsBody body = admissionService.extractEsbBody(
+        UserDetailsBody body = userProfileService.extractEsbBody(
                 efilingFeignClient.getUserProfileByNidaNumber(nidaNumber),
                 "Failed to get user details for nidaNumber " + nidaNumber
         );
