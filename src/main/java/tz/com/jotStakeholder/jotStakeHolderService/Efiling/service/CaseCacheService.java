@@ -7,9 +7,11 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.CaseDetailsDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.PartiesResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.UserDetailsBody;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.EcmsCaseParty;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.EcmsCases;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.EcmsCaseRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
 
 import java.util.ArrayList;
@@ -20,6 +22,9 @@ import java.util.List;
 public class CaseCacheService {
 
     private final EcmsCaseRepository ecmsCaseRepository;
+    private final EfilingFeignClient efilingFeignClient;
+    private final AdmissionService admissionService;
+    private final CasePartiesService casePartiesService;
 
     @Async
     @Transactional
@@ -60,4 +65,5 @@ public class CaseCacheService {
         ecmsCase.setParties(parties);
         ecmsCaseRepository.save(ecmsCase);
     }
+
 }
