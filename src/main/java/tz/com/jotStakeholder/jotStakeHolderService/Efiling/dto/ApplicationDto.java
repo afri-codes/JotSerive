@@ -12,15 +12,16 @@ import java.util.List;
 @NoArgsConstructor
 public class ApplicationDto {
 
-    private String applicationReference;
+    private String caseReference;
     private String enablingLaw;
     private String oathParticular;
-    private String appealCaseReference;
+//    private String appealCaseReference;
     private AdmissionDto admission;
     List<ComplainantDto> complainant;
     List<RespondentDto> respondent;
     private CaseExemptionDto caseExemption;
     List<LegalPractitionerDto> legalPractitioner;
-
+    ExistingComplainantsDto existingComplainants;
+    ExistingRespondentsDto existingRespondent;
 
 }

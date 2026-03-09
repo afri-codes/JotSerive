@@ -15,16 +15,13 @@ import java.util.List;
 public class AppealFinalDecisionDto {
 
         private String appealReference;
-
         private String groundOfAppeal;
-
         private AdmissionDto admission;
         List<ComplainantDto> complainant;
         List<RespondentDto> respondent;
         private CaseExemptionDto caseExemption;
         List<LegalPractitionerDto> legalPractitioner;
-
         List<AdmissionNatureDto> nature;
-
-
+        ExistingComplainantsDto existingComplainants;
+        ExistingRespondentsDto existingRespondent;
 }
