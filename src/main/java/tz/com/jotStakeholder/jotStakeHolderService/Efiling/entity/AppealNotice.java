@@ -15,7 +15,7 @@ import java.time.LocalDate;
 public class AppealNotice extends BaseModel {
 
     @Column(name = "notice_reference", nullable = false)
-    private Long noticeReference;
+    private String noticeReference;
 
     @Column(name = "submission_date", nullable = false)
     private LocalDate submissionDate;

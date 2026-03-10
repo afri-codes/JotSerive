@@ -11,5 +11,5 @@ import java.util.UUID;
 @Repository
 public interface AppealNoticeRepository extends JpaRepository<AppealNotice, UUID> {
 
-    Optional<AppealNotice> findByNoticeReference(Long noticeReference);
+    Optional<AppealNotice> findByNoticeReference(String noticeReference);
 }

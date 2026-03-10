@@ -29,7 +29,7 @@ public class AppealAffidavit extends BaseModel {
     private Boolean published = true;
 
     @Column(name = "notice_reference", unique = true, nullable = false)
-    private Long noticeReference;
+    private String noticeReference;
 
     @Column(name = "sent_by")
     private String sent_by;

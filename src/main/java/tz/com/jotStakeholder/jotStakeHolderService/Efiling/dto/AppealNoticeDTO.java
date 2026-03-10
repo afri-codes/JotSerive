@@ -18,7 +18,7 @@ import java.time.LocalDate;
 public class AppealNoticeDTO {
 
     private Long id;
-    private Long noticeReference;
+    private String noticeReference;
     private LocalDate submissionDate;
     private String particularsNotice;
     private String feeExemption;

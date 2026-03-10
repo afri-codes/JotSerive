@@ -664,8 +664,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
     @Override
     public MemorandumAppeal fileMemorandumAppeal(MemorandumAppealDto applicationDto) {
-        AppealNotice appealNotice = appealNoticeRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Notice with this notice reference " + applicationDto.getNoticeReference() + " not found"));
-        MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Member with this notice reference " + applicationDto.getNoticeReference() + " already exist"));
+        AppealNotice appealNotice = appealNoticeRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new JotException("Notice with this notice reference " + applicationDto.getNoticeReference() + " not found"));
+        MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new JotException("Member with this notice reference " + applicationDto.getNoticeReference() + " already exist"));
 
         MemorandumAppeal memorandumAppealToSave = new MemorandumAppeal();
         memorandumAppeal.setNoticeReference(applicationDto.getNoticeReference());

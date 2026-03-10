@@ -7,5 +7,5 @@ import java.util.Optional;
 import java.util.UUID;
 
 public interface MemorandumAppealRepository extends JpaRepository<MemorandumAppeal, UUID> {
-    Optional<MemorandumAppeal> findByNoticeReference(Long noticeReference);
+    Optional<MemorandumAppeal> findByNoticeReference(String noticeReference);
 }

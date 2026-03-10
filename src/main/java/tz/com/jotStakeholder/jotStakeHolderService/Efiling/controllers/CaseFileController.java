@@ -6,7 +6,6 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
-import org.springframework.stereotype.Repository;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingService;

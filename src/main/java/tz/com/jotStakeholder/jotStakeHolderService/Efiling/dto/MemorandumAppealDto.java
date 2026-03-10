@@ -10,8 +10,8 @@ import java.util.List;
 @AllArgsConstructor
 @Builder
 public class MemorandumAppealDto {
-   private Long noticeReference;
+   private String noticeReference;
    private MemoAppealDetails memoAppealDetails;
    private CaseExemptionDto caseExemption;
-   List<LegalPractitionerDto> legalPractitioner;
+//   List<LegalPractitionerDto> legalPractitioner;
 }

@@ -16,7 +16,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 @Builder
 public class MemorandumAppeal extends BaseModel {
     @Column(name = "notice_reference", nullable = false)
-    private Long noticeReference;
+    private String noticeReference;
 
     @Column(name = "ground_appeal")
     private String groundAppeal;
