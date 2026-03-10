@@ -140,78 +140,78 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public Upload memoUploadFileBase64(MemoFileUpload upload) {
-//
-//        Optional<MemorandumAppeal> admissionOpt =
-//                memorandumAppealRepository.findByNoticeReference(Long.valueOf(upload.getNoticeReference()));
-//
-//        if (admissionOpt.isEmpty()) {
-//            throw new JotException("Memorandum with Notice Reference " + upload.getNoticeReference() + " not found");
-//        }
-//
-//        MemorandumAppeal memoAppeal = admissionOpt.get();
-//
-////        if (admission.getLabel() != Labels.DRAFT) {
-////            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
-////        }
-//
-//        if (upload.getFiles() == null || upload.getFiles().isEmpty()) {
-//            throw new JotException("No files provided");
-//        }
-//
-//        Upload lastUpload = null;
-//        List<FileResponse> uploadedFiles = new ArrayList<>();
-//
-//        for (FileUploadDto f : upload.getFiles()) {
-//
-//            if (f.getBase64File() == null) {
-//                continue;
-//            }
-//
-//            byte[] data;
-//            try {
-//                data = Base64.getDecoder().decode(f.getBase64File());
-//            } catch (IllegalArgumentException ex) {
-//                throw new JotException("Invalid Base64 for file: " + f.getName());
-//            }
-//
-//            String savedFileName =
-//                    saveFileToDisks(data, DocumentType.MEMORANDUM_DOCUMENT, memoAppeal);
-//
-//            Upload memoUpload = new Upload();
-//            memoUpload.setFileName(savedFileName);
-//            memoUpload.setFileType(DocumentType.ADMISSION_DOCUMENT);
-//            memoUpload.setCreatedBy("SYSTEM");
-//            memoUpload.setCreatedAt(LocalDateTime.now());
-//
-//            lastUpload = uploadRepository.save(upload);
-//
-//            Documents documents = new Documents();
-//            documents.setMemorandumAppeal(memoAppeal);
-//            documents.setName(f.getName());
-//            documents.setPath("documents/" + savedFileName);
-//            documents.setFile(savedFileName);
-//            documents.setCreatedBy("SYSTEM");
-//
-//            admissionDocumentRepository.save(documents);
-//
-//            FileResponse fr = new FileResponse();
-//            fr.setFileName(f.getName());
-//            fr.setFile(savedFileName);
-//            fr.setFilePath("documents/" + savedFileName);
-//
-//            uploadedFiles.add(fr);
-//        }
-//
-////        admission.setLabel(Labels.NEW);
-////        admissionRepository.save(admission);
-//
-//        FiledDocumentsResponse response = new FiledDocumentsResponse();
-//        response.setReferenceNumber(upload.getNoticeReference());
-//        response.setFiles(uploadedFiles);
-//        caseFiledProducer.sendAdmissionDocuments(response);
-//
-//        return lastUpload;
-        return null;
+
+        Optional<MemorandumAppeal> memorandumAppealOpt =
+                memorandumAppealRepository.findByNoticeReference(Long.valueOf(upload.getNoticeReference()));
+
+        if (memorandumAppealOpt.isEmpty()) {
+            throw new JotException("Memorandum with Notice Reference " + upload.getNoticeReference() + " not found");
+        }
+
+        MemorandumAppeal memoAppeal = memorandumAppealOpt.get();
+
+        if (memoAppeal.getLabel() != Labels.DRAFT) {
+            throw new JotException("Memorandum with notice reference " + upload.getNoticeReference() + " documents already filed");
+        }
+
+        if (upload.getFiles() == null || upload.getFiles().isEmpty()) {
+            throw new JotException("No files provided");
+        }
+
+        Upload lastUpload = null;
+        List<FileResponse> uploadedFiles = new ArrayList<>();
+
+        for (FileUploadDto f : upload.getFiles()) {
+
+            if (f.getBase64File() == null) {
+                continue;
+            }
+
+            byte[] data;
+            try {
+                data = Base64.getDecoder().decode(f.getBase64File());
+            } catch (IllegalArgumentException ex) {
+                throw new JotException("Invalid Base64 for file: " + f.getName());
+            }
+
+            String savedFileName =
+                    genericSaveFileToDisks(data, DocumentType.MEMORANDUM_DOCUMENT, upload.getNoticeReference());
+
+            Upload memoUpload = new Upload();
+            memoUpload.setFileName(savedFileName);
+            memoUpload.setFileType(DocumentType.MEMORANDUM_DOCUMENT);
+            memoUpload.setCreatedBy("SYSTEM");
+            memoUpload.setCreatedAt(LocalDateTime.now());
+
+            lastUpload = uploadRepository.save(memoUpload);
+
+            Documents documents = new Documents();
+            documents.setMemorandumAppeal(memoAppeal);
+            documents.setName(f.getName());
+            documents.setPath("documents/" + savedFileName);
+            documents.setFile(savedFileName);
+            documents.setCreatedBy("SYSTEM");
+
+            admissionDocumentRepository.save(documents);
+
+            FileResponse fr = new FileResponse();
+            fr.setFileName(f.getName());
+            fr.setFile(savedFileName);
+            fr.setFilePath("documents/" + savedFileName);
+
+            uploadedFiles.add(fr);
+        }
+
+        memoAppeal.setLabel(Labels.NEW);
+        memorandumAppealRepository.save(memoAppeal);
+
+        FiledDocumentsResponse response = new FiledDocumentsResponse();
+        response.setReferenceNumber(upload.getNoticeReference());
+        response.setFiles(uploadedFiles);
+        caseFiledProducer.sendMemorandumAppealDocuments(response);
+
+        return lastUpload;
+
     }
 
 
@@ -243,6 +243,42 @@ public class FileServiceImpl implements FileService {
         }
         log.info("File saved successfully: {}", savedFileName);
         return savedFileName;
+    }
+
+    private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) {
+
+        try {
+            Tika tika = new Tika();
+
+            String mimeType = tika.detect(data);
+            String extension = fileExtenstionsMap.getOrDefault(mimeType, "pdf");
+
+            // generate unique file name using reference
+            String savedFileName = Utils.genericGenerateUniqueFileNames(extension, reference);
+
+            String directoryPath = getFolder(documentType);
+            Path directory = Paths.get(directoryPath);
+
+            log.info("Directory Path: {}", directoryPath);
+
+            if (Files.notExists(directory)) {
+                Files.createDirectories(directory);
+            }
+
+            Path filePath = directory.resolve(savedFileName);
+
+            log.info("Saving file to path: {}", filePath);
+
+            Files.write(filePath, data);
+
+            log.info("File saved successfully: {}", savedFileName);
+
+            return savedFileName;
+
+        } catch (IOException e) {
+            log.error("Error saving file", e);
+            throw new RuntimeException("Failed to save file", e);
+        }
     }
 
 

@@ -11,6 +11,7 @@ import java.util.List;
 @Builder
 public class MemorandumAppealDto {
    private Long noticeReference;
+   private Boolean hasCourtFee = false;
    private MemoAppealDetails memoAppealDetails;
    private CaseExemptionDto caseExemption;
    private String nin;
