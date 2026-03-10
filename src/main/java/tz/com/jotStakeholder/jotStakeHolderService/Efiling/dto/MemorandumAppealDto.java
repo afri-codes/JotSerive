@@ -13,5 +13,5 @@ public class MemorandumAppealDto {
    private Long noticeReference;
    private MemoAppealDetails memoAppealDetails;
    private CaseExemptionDto caseExemption;
-   List<LegalPractitionerDto> legalPractitioner;
+   private Long nin;
 }
