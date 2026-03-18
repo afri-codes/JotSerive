@@ -1,11 +1,9 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.*;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 
 @Entity
 @Table(name = "stakeholder_memorandum_appeal", uniqueConstraints = { @UniqueConstraint(columnNames = "notice_reference")})
@@ -44,4 +42,8 @@ public class MemorandumAppeal extends BaseModel {
 
     @Column(name = "court_id")
     private Long courtId;
+
+    @Column(name = "label")
+    @Enumerated(EnumType.STRING)
+    private Labels label;
 }

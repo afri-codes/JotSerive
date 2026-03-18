@@ -39,7 +39,22 @@ public class Utils {
         return timestamp + "_" + reference + "_" + shortUuid + ext;
     }
 
+    public static String genericGenerateUniqueFileNames(String ext, String reference) {
 
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+
+        String ref = (reference != null && !reference.isBlank())
+                ? reference
+                : "NOREF";
+
+        if (!ext.startsWith(".")) {
+            ext = "." + ext;
+        }
+
+        String shortUuid = UUID.randomUUID().toString().substring(0, 8);
+
+        return timestamp + "_" + ref + "_" + shortUuid + ext;
+    }
 
     public static String generateSubUniqueFileNames(String ext, ReplySubmission replySubmission) {
 

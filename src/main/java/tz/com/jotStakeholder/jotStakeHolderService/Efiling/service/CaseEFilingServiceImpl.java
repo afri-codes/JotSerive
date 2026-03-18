@@ -664,29 +664,70 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
     @Override
     public MemorandumAppeal fileMemorandumAppeal(MemorandumAppealDto applicationDto) {
-        AppealNotice appealNotice = appealNoticeRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new JotException("Notice with this notice reference " + applicationDto.getNoticeReference() + " not found"));
-        MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new JotException("Member with this notice reference " + applicationDto.getNoticeReference() + " already exist"));
+        try {
+            AppealNotice appealNotice = appealNoticeRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Notice with this notice reference " + applicationDto.getNoticeReference() + " not found"));
+            MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(applicationDto.getNoticeReference()).orElseThrow(() -> new RuntimeException("Member with this notice reference " + applicationDto.getNoticeReference() + " already exist"));
+            String fullname = null;
+            Long profileId = null;
 
-        MemorandumAppeal memorandumAppealToSave = new MemorandumAppeal();
-        memorandumAppeal.setNoticeReference(applicationDto.getNoticeReference());
-        memorandumAppeal.setGroundAppeal(applicationDto.getMemoAppealDetails().getGroundsAppeal());
-        memorandumAppeal.setPrayer(applicationDto.getMemoAppealDetails().getPrayer());
-        memorandumAppeal.setVerification(applicationDto.getMemoAppealDetails().getGroundVerification());
-        memorandumAppeal.setPublished(true);
-        memorandumAppeal.setCreatedBy("SYSTEM");
-        memorandumAppeal.setCaseRegisterId(1);
-        memorandumAppeal.setCourtId(appealNotice.getCourtId());
+            if (applicationDto.getNin() != null && !applicationDto.getNin().isBlank()) { // Get fullname for the personal filed memorandum
 
-        AppealAffidavit appealAffidavit = new AppealAffidavit();
-        appealAffidavit.setEnablingLaw(applicationDto.getMemoAppealDetails().getEnablingLaw());
-        appealAffidavit.setFacts(applicationDto.getMemoAppealDetails().getFacts());
-        appealAffidavit.setVerification(applicationDto.getMemoAppealDetails().getAffidavitVerification());
-        appealAffidavit.setPublished(true);
-        appealAffidavit.setCreatedBy("SYSTEM");
-        appealAffidavit.setNoticeReference(applicationDto.getNoticeReference());
-        appealAffidavitRepository.save(appealAffidavit);
+                UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
+                        efilingFeignClient.getUserProfileByNidaNumber(applicationDto.getNin()),
+                        "Failed to get user details for nidaNumber " + applicationDto.getNin()
+                );
 
-        return memorandumAppealRepository.save(memorandumAppealToSave);
+                if (userDetailsBody != null && userDetailsBody.getUserDetails() != null) {
+
+                    UserProfileDto user = userDetailsBody.getUserDetails();
+
+                    fullname = user.getFirstname() + " " + user.getLastname();
+                    profileId = user.getProfileId();
+                }
+            }
+
+            if (Boolean.FALSE.equals(applicationDto.getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
+                Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+                if (courtExemption.isEmpty()) {
+                    throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                }
+
+                CaseExemption caseExemption = new CaseExemption();
+                caseExemption.setUuid(UUID.randomUUID());
+                caseExemption.setMemorandumAppeal(memorandumAppeal);
+                caseExemption.setCourtExemption(courtExemption.get());
+                caseExemption.setCreatedBy(fullname);
+                caseExemptionRepository.save(caseExemption);
+
+            }
+
+            MemorandumAppeal memorandumAppealToSave = new MemorandumAppeal();
+            memorandumAppealToSave.setNoticeReference(applicationDto.getNoticeReference());
+            memorandumAppealToSave.setGroundAppeal(applicationDto.getMemoAppealDetails().getGroundsAppeal());
+            memorandumAppealToSave.setPrayer(applicationDto.getMemoAppealDetails().getPrayer());
+            memorandumAppealToSave.setVerification(applicationDto.getMemoAppealDetails().getGroundVerification());
+            memorandumAppealToSave.setPublished(true);
+            memorandumAppealToSave.setCreatedBy(fullname);
+            memorandumAppealToSave.setCaseRegisterId(1);
+            memorandumAppealToSave.setLabel(Labels.DRAFT);
+            memorandumAppealToSave.setCourtId(appealNotice.getCourtId());
+            memorandumAppealToSave.setFeeExemption(applicationDto.getHasCourtFee());
+
+            AppealAffidavit appealAffidavit = new AppealAffidavit();
+            appealAffidavit.setEnablingLaw(applicationDto.getMemoAppealDetails().getEnablingLaw());
+            appealAffidavit.setFacts(applicationDto.getMemoAppealDetails().getFacts());
+            appealAffidavit.setVerification(applicationDto.getMemoAppealDetails().getAffidavitVerification());
+            appealAffidavit.setPublished(true);
+            appealAffidavit.setCreatedBy(fullname);
+            appealAffidavit.setNoticeReference(applicationDto.getNoticeReference());
+            appealAffidavitRepository.save(appealAffidavit);
+            // send to kafka
+            caseFiledProducer.sendFiledMemorandumDetails(applicationDto);
+
+            return memorandumAppealRepository.save(memorandumAppealToSave);
+        } catch (Exception e) {
+            throw new JotException("Error filing memorandum: " + e.getMessage());
+        }
     }
 
 

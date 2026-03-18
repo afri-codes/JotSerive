@@ -75,7 +75,7 @@ public class LagalPractitionerService {
             legalPractitioner.setRepresenting(dto.getRepresenting() != null ? dto.getRepresenting().toString() : null);
             legalPractitioner.setPosition("POSITION");
             legalPractitioner.setAdmission(persistedAdmission);
-            legalPractitioner.setCreatedBy("SYSTEM");
+            legalPractitioner.setCreatedBy(fullname);
 
             legalPractitionerRepository.save(legalPractitioner);
         }

@@ -55,4 +55,12 @@ public class CaseFiledProducer {
     public void sendAdmissionDocuments(FiledDocumentsResponse fileResponse) {
         kafkaTemplate.send("admission-documents-topic", fileResponse);
     }
+
+    public void sendMemorandumAppealDocuments(FiledDocumentsResponse fileResponse) {
+        kafkaTemplate.send("memorandum-appeal-documents-topic", fileResponse);
+    }
+
+    public void sendFiledMemorandumDetails(MemorandumAppealDto memorandumAppealDto) {
+        kafkaTemplate.send("memorandum-filed-details", memorandumAppealDto);
+    }
 }

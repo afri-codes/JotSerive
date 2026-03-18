@@ -39,6 +39,11 @@ public class CaseExemption extends BaseModel {
     @JoinColumn(name = "reply_submission_id")
     private ReplySubmission replySubmission;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JsonIgnore
+    @JoinColumn(name = "memorandum_appeal_id")
+    private MemorandumAppeal memorandumAppeal;
+
     @Column(name = "appeal_reference")
     private Long appealReference;
 

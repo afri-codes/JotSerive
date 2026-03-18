@@ -1,7 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
 import lombok.*;
-import org.apache.kafka.common.protocol.types.Field;
 
 import java.util.List;
 
@@ -12,6 +11,7 @@ import java.util.List;
 @Builder
 public class MemorandumAppealDto {
    private String noticeReference;
+   private Boolean hasCourtFee = false;
    private MemoAppealDetails memoAppealDetails;
    private CaseExemptionDto caseExemption;
    private String nin;
