@@ -19,6 +19,7 @@ public class ReplySubmissionDto {
     private Long exemptionTypeId;
     private String caseReference;
     private Boolean hasCourtFee;
+    private String nidaNumber;
     List<ReplyDocumentDto> replyDocuments;
 
 }
