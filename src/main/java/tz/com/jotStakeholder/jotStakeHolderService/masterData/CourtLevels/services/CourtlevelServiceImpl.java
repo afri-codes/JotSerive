@@ -39,7 +39,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
 
     @Override
-    @CacheEvict(value = "courtLevels", allEntries = true)
+//    @CacheEvict(value = "courtLevels", allEntries = true)
     public void fetchAndSaveCourtLevels() {
 
 
@@ -97,7 +97,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     }
 
     @Override
-    @Cacheable(value = "courtLevels")
+//    @Cacheable(value = "courtLevels")
     public List<MasterDataResponseDto> getAll() {
         return courtLevelRepository.findAll()
                 .stream()

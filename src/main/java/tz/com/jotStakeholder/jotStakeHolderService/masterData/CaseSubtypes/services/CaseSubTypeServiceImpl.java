@@ -37,7 +37,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
 
 
     @Override
-    @CacheEvict(value = "caseSubTypes", allEntries = true)
+//    @CacheEvict(value = "caseSubTypes", allEntries = true)
     public void fetchAndSaveCaseSubType() {
 
         ResponseEntity<CaseSubTypeResponseDto> responseEntity = restTemplate.getForEntity(caseSubtypeUrl, CaseSubTypeResponseDto.class);
@@ -97,7 +97,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
 
 
     @Override
-    @Cacheable(value = "caseSubTypes")
+//    @Cacheable(value = "caseSubTypes")
     public List<MasterDataResponseDto> getAll() {
         return caseSubTypeRepository.findAll()
                 .stream()

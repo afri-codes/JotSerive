@@ -38,7 +38,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
 
 
     @Override
-    @CacheEvict(value = "courtExemptions", allEntries = true)
+//    @CacheEvict(value = "courtExemptions", allEntries = true)
     public void fetchAndSaveCourtExemptions() {
 
         ResponseEntity<CourtExemptionResponseDto> responseEntity = restTemplate.getForEntity(courtExemptionUrl, CourtExemptionResponseDto.class);
@@ -92,7 +92,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
     }
 
     @Override
-    @Cacheable(value = "courtExemptions")
+//    @Cacheable(value = "courtExemptions")
     public List<MasterDataResponseDto> getAll() {
         return courtExemptionRepository.findAll()
                 .stream()

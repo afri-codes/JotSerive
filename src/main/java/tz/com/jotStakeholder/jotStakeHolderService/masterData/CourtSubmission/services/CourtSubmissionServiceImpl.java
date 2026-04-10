@@ -39,7 +39,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
 
 
     @Override
-    @CacheEvict(value = "courtSubmissions", allEntries = true)
+//    @CacheEvict(value = "courtSubmissions", allEntries = true)
     public void fetchAndSaveCourtSubmissions() {
 
         ResponseEntity<CourtSubmissionResponseDto> responseEntity = restTemplate.getForEntity(courtSubmissionUrl, CourtSubmissionResponseDto.class);
@@ -94,7 +94,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
 
 
     @Override
-    @Cacheable(value = "courtSubmissions")
+//    @Cacheable(value = "courtSubmissions")
     public List<MasterDataResponseDto> getAll() {
         return courtSubmissionRepository.findAll()
                 .stream()

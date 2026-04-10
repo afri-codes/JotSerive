@@ -37,7 +37,7 @@ public class NatureServiceImpl implements NatureService {
 
 
     @Override
-    @CacheEvict(value = "naturesCache", allEntries = true)
+//    @CacheEvict(value = "naturesCache", allEntries = true)
     public void fetchAndSaveNature() {
 
         ResponseEntity<NatureResponseDto> responseEntity = restTemplate.getForEntity(courtNatureUrl, NatureResponseDto.class);
@@ -87,7 +87,7 @@ public class NatureServiceImpl implements NatureService {
     }
 
     @Override
-    @Cacheable(value = "naturesCache")
+//    @Cacheable(value = "naturesCache")
     public List<MasterDataResponseDto> getAll() {
         return natureRepository.findAll()
                 .stream()

@@ -39,7 +39,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
 
 
     @Override
-    @CacheEvict(value = "submissionTypes", allEntries = true)
+//    @CacheEvict(value = "submissionTypes", allEntries = true)
     public void fetchAndSaveSubmissionTypes() {
 
         ResponseEntity<SubmissionTypeResponseDto> responseEntity = restTemplate.getForEntity(submissionTypeUrl, SubmissionTypeResponseDto.class);
@@ -96,7 +96,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
 
 
     @Override
-    @Cacheable(value = "submissionTypes")
+//    @Cacheable(value = "submissionTypes")
     public List<MasterDataResponseDto> getAll() {
         return submissionTypeRepository.findAll()
                 .stream()
