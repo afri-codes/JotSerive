@@ -14,7 +14,6 @@ public interface EfilingFeignClient {
         @GetMapping(AppConstants.API_PREFIX +"/get/case/byreference/{reference}")
         EsbResponse<CaseDetailsBody> getCaseDetailsByReference(@PathVariable("reference") String reference);
 
-
         @GetMapping(AppConstants.API_PREFIX +"/getUserProfile/{nidaNumber}")
         EsbResponse<UserDetailsBody> getUserProfileByNidaNumber(@PathVariable("nidaNumber") String nidaNumber);
 }

@@ -8,6 +8,7 @@ import org.apache.kafka.common.protocol.types.Field;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 
 @Data
@@ -34,11 +35,11 @@ public class AdmissionDto {
 
         private Double value;
 
-        private Long caseSubtypeId;
+        private UUID caseSubtypeId;
 
-        private Long courtSubmissionId;
+        private UUID courtSubmissionId;
 
-        private Long courtId;
+        private UUID courtId;
 
         private Boolean hasCourtFee;
 
