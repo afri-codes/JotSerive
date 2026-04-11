@@ -43,7 +43,7 @@ import static org.springframework.cloud.client.discovery.ManagementServerPortUti
 @Service
 @Slf4j
 @RequiredArgsConstructor
-
+@Transactional
 public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
@@ -167,7 +167,26 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             AdmissionDto admissionDto = applicationDto.getAdmission();
             admissionDto.setReferenceNumber(admission.getReferenceNumber());
+            admissionDto.setCourtSubmissionIdLong(admission.getCourtSubmissionId());
+            admissionDto.setCourtIdLong(admission.getCourtId());
+            admissionDto.setCaseSubtypeIdLong(admission.getCaseSubtypeId());
 
+            if (admission.getAdmissionNatures() != null) {
+                List<AdmissionNatureDto> natureDtos = admission.getAdmissionNatures().stream()
+                        .map(admissionNature -> {
+                            AdmissionNatureDto dto = new AdmissionNatureDto();
+
+                            if (admissionNature.getNature() != null) {
+                                dto.setNatureId(admissionNature.getNature().getUuid().toString());
+                                dto.setNatureIdLong(admissionNature.getNature().getId()); // optional
+                            }
+
+                            return dto;
+                        })
+                        .toList();
+
+                admissionDto.setNature(natureDtos);
+            }
             caseFiledProducer.sendApplicationCase(applicationDto);
 
             return admission;

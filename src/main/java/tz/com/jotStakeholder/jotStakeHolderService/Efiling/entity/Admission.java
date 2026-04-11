@@ -5,6 +5,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 
 import java.time.LocalDate;
+import java.util.List;
 
 
 @Entity
@@ -111,6 +112,9 @@ public class Admission extends BaseModel {
     @Column(name = "label")
     @Enumerated(EnumType.STRING)
     private Labels label;
+
+    @OneToMany(mappedBy = "admission", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<AdmissionNature> admissionNatures;
 
 }
 

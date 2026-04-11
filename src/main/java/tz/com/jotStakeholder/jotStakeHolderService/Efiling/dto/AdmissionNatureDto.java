@@ -11,5 +11,8 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class AdmissionNatureDto {
-    private UUID natureId;
+    private String natureId;
+
+    private Long natureIdLong;
+
 }
