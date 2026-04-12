@@ -75,6 +75,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final AppealNoticeRepository appealNoticeRepository;
     private final AppealAffidavitRepository appealAffidavitRepository;
     private final UserProfileService userProfileService;
+    private final AdmissionNatureRepository admissionNatureRepository;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -171,22 +172,18 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             admissionDto.setCourtIdLong(admission.getCourtId());
             admissionDto.setCaseSubtypeIdLong(admission.getCaseSubtypeId());
 
-            if (admission.getAdmissionNatures() != null) {
-                List<AdmissionNatureDto> natureDtos = admission.getAdmissionNatures().stream()
-                        .map(admissionNature -> {
-                            AdmissionNatureDto dto = new AdmissionNatureDto();
-
-                            if (admissionNature.getNature() != null) {
-                                dto.setNatureId(admissionNature.getNature().getUuid().toString());
-                                dto.setNatureIdLong(admissionNature.getNature().getId()); // optional
-                            }
-
-                            return dto;
-                        })
-                        .toList();
-
+            List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
+            List<AdmissionNatureDto> natureDtos = new ArrayList<>();
+            for (AdmissionNature nature : admissionNature) {
+                log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
+                AdmissionNatureDto natureDto = new AdmissionNatureDto();
+                natureDto.setNatureIdLong(nature.getNature().getId());
+                natureDto.setNatureId(nature.getNature().getUuid().toString());
+                natureDtos.add(natureDto);
                 admissionDto.setNature(natureDtos);
             }
+
+
             caseFiledProducer.sendApplicationCase(applicationDto);
 
             return admission;

@@ -113,8 +113,5 @@ public class Admission extends BaseModel {
     @Enumerated(EnumType.STRING)
     private Labels label;
 
-    @OneToMany(mappedBy = "admission", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<AdmissionNature> admissionNatures;
-
 }
 

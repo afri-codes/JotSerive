@@ -21,12 +21,14 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.en
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.repository.CourtExemptionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.entities.CourtSubmission;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.repository.CourtSubmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.entities.Nature;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.repository.NatureRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.entities.Court;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.repository.CourtRepository;
 
 import java.time.LocalDate;
 import java.time.Year;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -120,11 +122,13 @@ public class AdmissionService {
 //
 //        }
 
+
         if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
-            applicationDto.getAdmission().getNature().stream()
+
+            List<AdmissionNature> admissionNatures = applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
-                    .forEach(natureDto -> {
-                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
+                    .map(natureDto -> {
+                        Nature nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -132,8 +136,12 @@ public class AdmissionService {
                         admissionNature.setAdmission(savedAdmission);
                         admissionNature.setNature(nature);
                         admissionNature.setCreatedBy("SYSTEM");
-                        admissionNatureRepository.save(admissionNature);
-                    });
+
+                        return admissionNature;
+                    })
+                    .toList();
+
+            admissionNatureRepository.saveAll(admissionNatures);
         }
 
         return savedAdmission;
