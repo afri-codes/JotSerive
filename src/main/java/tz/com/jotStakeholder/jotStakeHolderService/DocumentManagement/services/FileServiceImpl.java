@@ -80,9 +80,9 @@ public class FileServiceImpl implements FileService {
 
         Admission admission = admissionOpt.get();
 
-//        if (admission.getLabel() != Labels.DRAFT) {
-//            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
-//        }
+        if (admission.getLabel() != Labels.DRAFT) {
+            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
+        }
 
         if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
             throw new JotException("No files provided");
