@@ -106,6 +106,7 @@ public class FileServiceImpl implements FileService {
 
             String savedFileName =
                     saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
+            log.info("Saved file name: {}", savedFileName);
 
             Upload upload = new Upload();
             upload.setFileName(savedFileName);
@@ -280,7 +281,9 @@ public class FileServiceImpl implements FileService {
 
             log.info("File uploaded successfully: {}", savedFileName);
 
-            return remoteFilePath; // ✅ store full path in DB
+//            return remoteFilePath; // ✅ store full path in DB
+            return savedFileName; // ✅ store full path in DB
+
 
         } catch (Exception e) {
             log.error("SFTP upload failed", e);
