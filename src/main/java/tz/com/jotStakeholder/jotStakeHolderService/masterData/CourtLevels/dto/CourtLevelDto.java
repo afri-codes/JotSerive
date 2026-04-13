@@ -13,7 +13,7 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 public class CourtLevelDto {
-    private Long id;
+    private Long Id;
     @JsonProperty("name")
     private String name;
     @JsonProperty("code")

@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface NatureRepository extends JpaRepository<Nature, Long> {
 
     Optional<Nature> findByUuid(UUID natureId);
+
+    Optional<Nature> findByNatureId(Long id);
 }

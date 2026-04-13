@@ -8,6 +8,8 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.entiti
 
 import org.springframework.data.domain.Pageable;
 
+import java.util.Optional;
+
 @Repository
 public interface CourtLevelRepository extends JpaRepository<CourtLevels, Long> {
 
@@ -15,4 +17,6 @@ public interface CourtLevelRepository extends JpaRepository<CourtLevels, Long> {
     SELECT a FROM CourtLevels a
 """)
     Page<CourtLevels> findAllCourtLevel(Pageable pageable);
+
+    Optional<CourtLevels> findByCourtLevelId(Long courtLevelId);
 }

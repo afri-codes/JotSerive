@@ -50,7 +50,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
             for (CaseSubtypeDto dto : caseSubtypeDtos) {
                 CaseSubType caseSubType;
 
-                Optional<CaseSubType> existingCaseSubtype = caseSubTypeRepository.findById(dto.getId());
+                Optional<CaseSubType> existingCaseSubtype = caseSubTypeRepository.findByCaseSubtypeId(dto.getId());
 
                 if (existingCaseSubtype.isPresent()) {
 
@@ -65,7 +65,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
                 } else {
                     caseSubType = new CaseSubType();
                     caseSubType.setUuid(UUID.randomUUID());
-                    caseSubType.setId(dto.getId());
+                    caseSubType.setCaseSubtypeId(dto.getId());
                     caseSubType.setName(dto.getName());
                     caseSubType.setCaseRegisterId(dto.getCaseRegisterId());
                     caseSubType.setCaseCategoryId(dto.getCaseCategoryId());
@@ -89,7 +89,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
     public CaseSubType add(CaseSubtypeDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        CaseSubType caseSubType = new CaseSubType(dto.getId(), dto.getName(),dto.getCaseRegisterId(),dto.getCaseTypeId(),dto.getCaseCategoryId(),dto.getCaseSubtypeRegisterId(), dto.getCode(),
+        CaseSubType caseSubType = new CaseSubType(null,dto.getId(), dto.getName(),dto.getCaseRegisterId(),dto.getCaseTypeId(),dto.getCaseCategoryId(),dto.getCaseSubtypeRegisterId(), dto.getCode(),
                 now, now, null);
         CaseSubType caseSubType1 = caseSubTypeRepository.save(caseSubType);
         return caseSubType1;

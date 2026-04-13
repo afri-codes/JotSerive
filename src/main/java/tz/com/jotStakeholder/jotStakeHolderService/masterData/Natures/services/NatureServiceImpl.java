@@ -50,7 +50,7 @@ public class NatureServiceImpl implements NatureService {
             for (NatureDto dto : natureDtos) {
                 Nature nature;
 
-                Optional<Nature> existingNature = natureRepository.findById(dto.getId());
+                Optional<Nature> existingNature = natureRepository.findByNatureId(dto.getId());
 
                 if (existingNature.isPresent()) {
 
@@ -61,7 +61,7 @@ public class NatureServiceImpl implements NatureService {
                 } else {
                     nature = new Nature();
                     nature.setUuid(UUID.randomUUID());
-                    nature.setId(dto.getId());
+                    nature.setNatureId(dto.getId());
                     nature.setName(dto.getName());
                     nature.setCaseRegisterId(dto.getCaseRegisterId());
                     nature.setCreatedAt(now);
@@ -80,7 +80,7 @@ public class NatureServiceImpl implements NatureService {
     @Override
     public Nature add(NatureDto dto) {
         LocalDateTime now = LocalDateTime.now();
-        Nature nature = new Nature(dto.getId(), dto.getName(), dto.getCaseRegisterId(),
+        Nature nature = new Nature(null,dto.getId(), dto.getName(), dto.getCaseRegisterId(),
                 now, now, null);
         Nature nature1 = natureRepository.save(nature);
         return nature1;

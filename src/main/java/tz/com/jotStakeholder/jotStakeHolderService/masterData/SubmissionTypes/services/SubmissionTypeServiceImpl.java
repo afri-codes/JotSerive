@@ -52,7 +52,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
             for (SubmissionTypeDto dto : submissionTypes) {
                 SubmissionTypes submissionTypes1;
 
-                Optional<SubmissionTypes> existingSubmissionType = submissionTypeRepository.findById(dto.getId());
+                Optional<SubmissionTypes> existingSubmissionType = submissionTypeRepository.findBySubmissionTypeId(dto.getId());
 
                 if (existingSubmissionType.isPresent()) {
 
@@ -64,7 +64,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
                 } else {
                     submissionTypes1 = new SubmissionTypes();
                     submissionTypes1.setUuid(UUID.randomUUID());
-                    submissionTypes1.setId(dto.getId());
+                    submissionTypes1.setSubmissionTypeId(dto.getId());
                     submissionTypes1.setName(dto.getName());
                     submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());
                     submissionTypes1.setDescription(dto.getDescription());
@@ -88,7 +88,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
     public SubmissionTypes add(SubmissionTypeDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        SubmissionTypes submissionTypes = new SubmissionTypes(dto.getId(), dto.getName(), dto.getDescription(), dto.getCaseRegisterId(),
+        SubmissionTypes submissionTypes = new SubmissionTypes(null,dto.getId(), dto.getName(), dto.getDescription(), dto.getCaseRegisterId(),
                 now, now, null);
         SubmissionTypes submissionTypes1 = submissionTypeRepository.save(submissionTypes);
         return submissionTypes1;

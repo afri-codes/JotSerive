@@ -25,6 +25,8 @@ import java.time.LocalDateTime;
 public class SubmissionTypes extends BaseModel {
     @Id
     private Long id;
+    @Column(name = "submission_type_id")
+    private Long submissionTypeId;
     @Column(name = "name")
     private String name;
     @Column(name = "description")

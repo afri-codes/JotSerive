@@ -172,7 +172,7 @@ public class MasterDataUpdater {
             for (CourtLevelDto dto : courtLevels) {
                 CourtLevels courtLevel;
 
-                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findById(dto.getId());
+                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findByCourtLevelId(dto.getId());
 
                 if (existingCourtLevel.isPresent()) {
 
@@ -316,7 +316,7 @@ public class MasterDataUpdater {
             for (NatureDto dto : natureDtos) {
                 Nature nature;
 
-                Optional<Nature> existingNature = natureRepository.findById(dto.getId());
+                Optional<Nature> existingNature = natureRepository.findByNatureId(dto.getId());
 
                 if (existingNature.isPresent()) {
 
@@ -327,7 +327,7 @@ public class MasterDataUpdater {
                 } else {
                     nature = new Nature();
                     nature.setUuid(UUID.randomUUID());
-                    nature.setId(dto.getId());
+                    nature.setNatureId(dto.getId());
                     nature.setName(dto.getName());
                     nature.setCaseRegisterId(dto.getCaseRegisterId());
                     nature.setCreatedAt(now);
@@ -356,7 +356,7 @@ public class MasterDataUpdater {
             for (SubmissionTypeDto dto : submissionTypes) {
                 SubmissionTypes submissionTypes1;
 
-                Optional<SubmissionTypes> existingSubmissionType = submissionTypeRepository.findById(dto.getId());
+                Optional<SubmissionTypes> existingSubmissionType = submissionTypeRepository.findBySubmissionTypeId(dto.getId());
 
                 if (existingSubmissionType.isPresent()) {
 
@@ -368,7 +368,7 @@ public class MasterDataUpdater {
                 } else {
                     submissionTypes1 = new SubmissionTypes();
                     submissionTypes1.setUuid(UUID.randomUUID());
-                    submissionTypes1.setId(dto.getId());
+                    submissionTypes1.setSubmissionTypeId(dto.getId());
                     submissionTypes1.setName(dto.getName());
                     submissionTypes1.setCaseRegisterId(dto.getCaseRegisterId());
                     submissionTypes1.setDescription(dto.getDescription());

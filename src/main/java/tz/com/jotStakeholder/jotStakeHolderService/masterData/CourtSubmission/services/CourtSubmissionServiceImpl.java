@@ -52,7 +52,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
             for (CourtSubmissionDto dto : courtSubmissions) {
                 CourtSubmission courtSubmission;
 
-                Optional<CourtSubmission> existingSubmissionType = courtSubmissionRepository.findById(dto.getId());
+                Optional<CourtSubmission> existingSubmissionType = courtSubmissionRepository.findByCourtSubmissionId(dto.getId());
 
                 if (existingSubmissionType.isPresent()) {
 
@@ -63,7 +63,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
                 } else {
                     courtSubmission = new CourtSubmission();
                     courtSubmission.setUuid(UUID.randomUUID());
-                    courtSubmission.setId(dto.getId());
+                    courtSubmission.setCourtSubmissionId(dto.getId());
                     courtSubmission.setName(dto.getName());
                     courtSubmission.setCaseRegisterId(dto.getCaseRegisterId());
                     courtSubmission.setCreatedAt(now);
@@ -86,7 +86,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
     public CourtSubmission add(CourtSubmissionDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        CourtSubmission submissionTypes = new CourtSubmission(dto.getId(), dto.getName(), dto.getCaseRegisterId(),
+        CourtSubmission submissionTypes = new CourtSubmission(null,dto.getId(), dto.getName(), dto.getCaseRegisterId(),
                 now, now, null);
         CourtSubmission courtSubmission = courtSubmissionRepository.save(submissionTypes);
         return courtSubmission;

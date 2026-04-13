@@ -8,4 +8,6 @@ import java.util.UUID;
 
 public interface CourtRepository extends JpaRepository<Court, Long> {
     Optional<Court> findByUuid(UUID courtId);
+
+    Optional<Court> findByCourtId(Long id);
 }

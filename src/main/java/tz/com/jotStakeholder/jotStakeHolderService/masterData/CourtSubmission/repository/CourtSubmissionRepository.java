@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface CourtSubmissionRepository extends JpaRepository<CourtSubmission, Long> {
 
     Optional<CourtSubmission> findByUuid(UUID courtSubmissionId);
+
+    Optional<CourtSubmission> findByCourtSubmissionId(Long id);
 }

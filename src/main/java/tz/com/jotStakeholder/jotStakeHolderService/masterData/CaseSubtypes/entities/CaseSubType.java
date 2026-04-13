@@ -25,6 +25,8 @@ import java.time.LocalDateTime;
 public class CaseSubType extends BaseModel {
     @Id
     private Long id;
+    @Column(name = "case_subtype_id")
+    private Long caseSubtypeId;
     @Column(name = "name")
     private String name;
     @Column(name = "case_register_id")

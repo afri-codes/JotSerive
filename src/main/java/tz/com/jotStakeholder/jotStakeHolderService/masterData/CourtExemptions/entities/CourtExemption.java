@@ -25,6 +25,8 @@ import java.time.LocalDateTime;
 public class CourtExemption extends BaseModel {
     @Id
     private Long id;
+    @Column(name = "court_exemption_id")
+    private Long courtExemptionId;
     @Column(name = "name")
     private String name;
     @Column(name = "case_register_id")

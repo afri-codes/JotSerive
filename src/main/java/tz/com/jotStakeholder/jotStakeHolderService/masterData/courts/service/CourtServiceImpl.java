@@ -50,7 +50,7 @@ public class CourtServiceImpl implements CourtService {
             for (CourtDto dto : courts) {
                 Court court; // Declare the court variable
 
-                Optional<Court> existingCourt = courtRepository.findById(dto.getId());
+                Optional<Court> existingCourt = courtRepository.findByCourtId(dto.getId());
 
                 if (existingCourt.isPresent()) {
                     // Update the existing court if found
@@ -69,7 +69,7 @@ public class CourtServiceImpl implements CourtService {
 
                     court = new Court();
                     court.setUuid(UUID.randomUUID());
-                    court.setId(dto.getId());
+                    court.setCourtId(dto.getId());
                     court.setName(dto.getName());
                     court.setCode(dto.getCode());
                     court.setCourtLevelId(dto.getCourtLevelId());

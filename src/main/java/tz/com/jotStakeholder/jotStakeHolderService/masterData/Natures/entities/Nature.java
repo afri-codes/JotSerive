@@ -25,6 +25,8 @@ import java.time.LocalDateTime;
 public class Nature extends BaseModel {
     @Id
     private Long id;
+    @Column(name = "nature_id")
+    private Long natureId;
     @Column(name = "name")
     private String name;
     @Column(name = "case_register_id")

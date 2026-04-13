@@ -177,7 +177,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             for (AdmissionNature nature : admissionNature) {
                 log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
                 AdmissionNatureDto natureDto = new AdmissionNatureDto();
-                natureDto.setNatureIdLong(nature.getNature().getId());
+                natureDto.setNatureIdLong(nature.getNature().getNatureId());
                 natureDto.setNatureId(nature.getNature().getUuid().toString());
                 natureDtos.add(natureDto);
                 admissionDto.setNature(natureDtos);
