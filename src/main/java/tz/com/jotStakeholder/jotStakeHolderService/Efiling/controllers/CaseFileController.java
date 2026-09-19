@@ -131,5 +131,14 @@ public class CaseFileController {
         return CustomApiResponse.ok(" Memorandum filed successfully", responseData);
     }
 
+    @Operation(summary = "File COA civil Appeal Application")
+    @PostMapping("/civil-appeal-application")
+    public CustomApiResponse civilCOAAppealApplication(@Valid @RequestBody AppealApplicationNoticeDto appealApplicationNoticeDto) {
+        var applicationCase = caseEFilingService.coaApplicationCase(appealApplicationNoticeDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("appealCode", applicationCase.getUuid());
+        return CustomApiResponse.ok(" Court of Appeal Application filed successfully Please Upload Documents", responseData);
+    }
+
 
 }

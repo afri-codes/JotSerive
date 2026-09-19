@@ -25,8 +25,12 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.repository.CaseSubTypeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.repository.CourtExemptionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.entities.CourtSubmission;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.repository.CourtSubmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.repository.SubmissionTypeRepository;
 
@@ -36,9 +40,9 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.*;
-
-import static org.springframework.cloud.client.discovery.ManagementServerPortUtils.isSame;
+import java.util.concurrent.ThreadLocalRandom;
 
 @Service
 @Slf4j
@@ -76,6 +80,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final AppealAffidavitRepository appealAffidavitRepository;
     private final UserProfileService userProfileService;
     private final AdmissionNatureRepository admissionNatureRepository;
+    private final CourtSubmissionRepository courtSubmissionRepository;
+    private final CaseSubTypeRepository caseSubTypeRepository;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -128,8 +134,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 }
 
                 admission = admissionService.admissionServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission,null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
 
                 boolean hasExistingComplainants =
                         applicationDto.getExistingComplainants() != null
@@ -140,6 +146,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                         applicationDto.getExistingRespondent() != null
                                 && applicationDto.getExistingRespondent().getRespondentUuids().get(0).getUuid() != null
                                 && !applicationDto.getExistingRespondent().getRespondentUuids().isEmpty();
+
 
                 if (hasExistingComplainants || hasExistingRespondents) {
                     casePartiesService.saveExistingParties(applicationDto, admission);
@@ -228,8 +235,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
                 admission = admissionService.admissionAppealsServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission,null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission,null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
                 AppealDetail appealDetail = new AppealDetail();
@@ -299,8 +306,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 //                }
 
                 admission = admissionService.admissionAppealsServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission, null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
                 AppealDetail appealDetail = new AppealDetail();
@@ -466,8 +473,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
                 admission = admissionService.admissionFirstInstanceServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission, null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
                 Remark remark = new Remark();
@@ -519,8 +526,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
                 admission = admissionService.admissionTribunalServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission,null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission,null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
 
@@ -578,8 +585,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
                 admission = admissionService.admissionBillCostServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission, null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
                 addOrUpdateBillCost(applicationDto.getBills(), admission);
                 Remark remark = new Remark();
@@ -628,8 +635,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
                 admission = admissionService.admissionPlainServiceMethod(applicationDto);
-                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission);
-                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission, null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
                 Remark remark = new Remark();
@@ -942,6 +949,49 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         log.info("Received User details: {}", details);
 
         return details;
+    }
+
+    @Override
+    public AppealNotice coaApplicationCase(@Valid AppealApplicationNoticeDto applicationDto) {
+
+        CourtSubmission courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getCourtSubmissionId())).orElseThrow(() ->
+                new JotException("Court submission with ID " + applicationDto.getCourtSubmissionId() + " not found"));
+        CaseSubType caseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getCaseSubtypeId())).orElseThrow(() -> new JotException("Case subtype with ID " + applicationDto.getCaseSubtypeId() + " not found"));
+
+        int reference = ThreadLocalRandom.current().nextInt(1000000, 5000000);
+        AppealNotice appealNotice = new AppealNotice();
+        appealNotice.setSubmissionDate(LocalDate.now());
+        appealNotice.setNoticeReference(LocalDate.now().format(DateTimeFormatter.ofPattern("yyyyMMdd")) + reference);
+        appealNotice.setNoticeNo(String.valueOf(reference));
+        appealNotice.setNoticeYear(String.valueOf(LocalDate.now().getYear()));
+        appealNotice.setCaseRegisterId(1);
+        appealNotice.setIsApplication(true);
+//        appealNotice.setFeeExemption();
+        appealNotice.setUrgency(applicationDto.getUrgency());
+        appealNotice.setUrgentReason(applicationDto.getUrgency().equals("urgent") ? applicationDto.getUrgentReason() : null);
+        appealNotice.setPublished(true);
+        appealNotice.setCaseSubtypeId(caseSubType.getId());
+//        appealNotice.setApplicationTypeId(applicationDto.getApplicationTypeId());
+//        if (applicationDto.getApplicationTypeId() == 2) {
+//            appealNotice.setIsStay(true);
+//            appealNotice.setUrgency("urgent");
+//            appealNotice.setUrgentReason("Applications for Stay of Execution.");
+//        }
+        appealNotice.setAppealReference(null);
+        appealNotice.setCourtSubmissionId(courtSubmission.getId());
+        appealNotice.setCourtId(50L);
+        appealNotice.setCreatedBy("System");
+        appealNotice.setProfileId(null);
+        appealNotice.setNoticeCode("AD/" + "CL" + "/" + "ZN" + "/" +
+                reference + "/" + LocalDate.now().getYear());
+
+        appealNoticeRepository.save(appealNotice);
+
+        casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(),null, appealNotice);
+        casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(),null, appealNotice);
+
+
+        return appealNotice;
     }
 
 

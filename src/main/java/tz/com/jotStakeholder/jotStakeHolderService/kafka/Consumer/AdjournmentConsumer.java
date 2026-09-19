@@ -42,7 +42,6 @@ public class AdjournmentConsumer {
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
             if(admission.isPresent()){
-              //store data in assignment Table
                 Adjournment adjournment = new Adjournment();
                 adjournment.setUuid(UUID.randomUUID());
                 adjournment.setCaseReference(message.getAdjournmentData().getCaseReference());

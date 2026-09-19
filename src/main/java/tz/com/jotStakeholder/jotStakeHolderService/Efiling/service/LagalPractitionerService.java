@@ -15,6 +15,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFei
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 
@@ -36,10 +37,9 @@ public class LagalPractitionerService {
             throw new JotException("Admission UUID cannot be null");
         }
 
-        Admission persistedAdmission = admissionRepository
-                .findByUuid(admission.getUuid())
-                .orElseThrow(() ->
-                        new JotException("Admission not found for UUID: " + admission.getUuid()));
+        Optional<Admission> persistedAdmission = admissionRepository
+                .findByUuid(admission.getUuid());
+
 
         if (dtos == null || dtos.isEmpty()) {
             return;
@@ -74,7 +74,7 @@ public class LagalPractitionerService {
             legalPractitioner.setQualification(dto.getQualification() != null ? dto.getQualification().toString() : null);
             legalPractitioner.setRepresenting(dto.getRepresenting() != null ? dto.getRepresenting().toString() : null);
             legalPractitioner.setPosition("POSITION");
-            legalPractitioner.setAdmission(persistedAdmission);
+            legalPractitioner.setAdmission(persistedAdmission.get());
             legalPractitioner.setCreatedBy(fullname);
 
             legalPractitionerRepository.save(legalPractitioner);

@@ -4,10 +4,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import jakarta.validation.Valid;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.ReplySubmission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 
 public interface CaseEFilingService {
 
@@ -35,4 +32,5 @@ public interface CaseEFilingService {
 
     UserProfileDto userDetails(String nidaNumber);
 
+    AppealNotice coaApplicationCase(@Valid AppealApplicationNoticeDto applicationDto);
 }

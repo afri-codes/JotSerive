@@ -1,0 +1,789 @@
+# Advanced Reusable Custom Validation Framework for Spring Boot
+
+## Overview
+
+This guide provides a production-grade reusable validation framework for Spring Boot applications.
+
+Features:
+
+* Generic database existence validation
+* Unique field validation
+* Enum validation
+* Conditional validation
+* Cross-field validation
+* Collection validation
+* Regex validation
+* Date range validation
+* Nested object validation
+* Dynamic message support
+* Reusable across all modules
+* Supports DTOs and entities
+* Clean architecture
+* Easy extension
+* Internationalization-ready
+* Reflection-based validation
+* Repository-independent
+* Works with Hibernate Validator
+
+---
+
+# Project Structure
+
+```text
+src/main/java/com/example/validation
+│
+├── annotations
+│   ├── LookExist.java
+│   ├── UniqueField.java
+│   ├── EnumValue.java
+│   ├── ConditionalNotNull.java
+│   ├── DateRange.java
+│   ├── StrongPassword.java
+│   └── ValidCollection.java
+│
+├── validators
+│   ├── LookExistValidator.java
+│   ├── UniqueFieldValidator.java
+│   ├── EnumValueValidator.java
+│   ├── ConditionalNotNullValidator.java
+│   ├── DateRangeValidator.java
+│   ├── StrongPasswordValidator.java
+│   └── ValidCollectionValidator.java
+│
+├── services
+│   └── ValidationLookupService.java
+│
+├── exception
+│   ├── ValidationExceptionHandler.java
+│   └── ApiValidationError.java
+│
+└── util
+    └── ReflectionUtil.java
+```
+
+---
+
+# 1. Generic LookExist Validation
+
+## Annotation
+
+```java
+package com.example.validation.annotations;
+
+import com.example.validation.validators.LookExistValidator;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+import java.lang.annotation.*;
+
+@Target({ElementType.FIELD})
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = LookExistValidator.class)
+@Documented
+public @interface LookExist {
+
+    String message() default "Referenced record does not exist";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+
+    Class<?> entity();
+
+    String fieldName() default "id";
+
+    boolean allowNull() default false;
+}
+```
+
+---
+
+## Validator
+
+```java
+package com.example.validation.validators;
+
+import com.example.validation.annotations.LookExist;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import org.springframework.stereotype.Component;
+
+@Component
+public class LookExistValidator
+        implements ConstraintValidator<LookExist, Object> {
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    private Class<?> entity;
+    private String fieldName;
+    private boolean allowNull;
+
+    @Override
+    public void initialize(LookExist annotation) {
+        this.entity = annotation.entity();
+        this.fieldName = annotation.fieldName();
+        this.allowNull = annotation.allowNull();
+    }
+
+    @Override
+    public boolean isValid(
+            Object value,
+            ConstraintValidatorContext context
+    ) {
+
+        if (value == null) {
+            return allowNull;
+        }
+
+        String jpql =
+                "SELECT COUNT(e) FROM "
+                        + entity.getSimpleName()
+                        + " e WHERE e."
+                        + fieldName
+                        + " = :value";
+
+        Long count = entityManager
+                .createQuery(jpql, Long.class)
+                .setParameter("value", value)
+                .getSingleResult();
+
+        return count > 0;
+    }
+}
+```
+
+---
+
+# Usage
+
+```java
+@NotNull
+@LookExist(
+    entity = User.class,
+    fieldName = "id",
+    message = "User does not exist"
+)
+private Long userId;
+```
+
+---
+
+# 2. Generic Unique Validation
+
+## Annotation
+
+```java
+package com.example.validation.annotations;
+
+import com.example.validation.validators.UniqueFieldValidator;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+import java.lang.annotation.*;
+
+@Target(ElementType.FIELD)
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = UniqueFieldValidator.class)
+@Documented
+public @interface UniqueField {
+
+    String message() default "Value already exists";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+
+    Class<?> entity();
+
+    String fieldName();
+}
+```
+
+---
+
+## Validator
+
+```java
+package com.example.validation.validators;
+
+import com.example.validation.annotations.UniqueField;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+import org.springframework.stereotype.Component;
+
+@Component
+public class UniqueFieldValidator
+        implements ConstraintValidator<UniqueField, Object> {
+
+    @PersistenceContext
+    private EntityManager entityManager;
+
+    private Class<?> entity;
+    private String fieldName;
+
+    @Override
+    public void initialize(UniqueField annotation) {
+        this.entity = annotation.entity();
+        this.fieldName = annotation.fieldName();
+    }
+
+    @Override
+    public boolean isValid(
+            Object value,
+            ConstraintValidatorContext context
+    ) {
+
+        if (value == null) {
+            return true;
+        }
+
+        String jpql =
+                "SELECT COUNT(e) FROM "
+                        + entity.getSimpleName()
+                        + " e WHERE e."
+                        + fieldName
+                        + " = :value";
+
+        Long count = entityManager
+                .createQuery(jpql, Long.class)
+                .setParameter("value", value)
+                .getSingleResult();
+
+        return count == 0;
+    }
+}
+```
+
+---
+
+# Usage
+
+```java
+@UniqueField(
+    entity = User.class,
+    fieldName = "email",
+    message = "Email already exists"
+)
+private String email;
+```
+
+---
+
+# 3. Strong Password Validation
+
+## Annotation
+
+```java
+package com.example.validation.annotations;
+
+import com.example.validation.validators.StrongPasswordValidator;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+import java.lang.annotation.*;
+
+@Target(ElementType.FIELD)
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = StrongPasswordValidator.class)
+@Documented
+public @interface StrongPassword {
+
+    String message() default
+            "Password must contain uppercase, lowercase, number and special character";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+
+    int min() default 8;
+}
+```
+
+---
+
+## Validator
+
+```java
+package com.example.validation.validators;
+
+import com.example.validation.annotations.StrongPassword;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+import java.util.regex.Pattern;
+
+public class StrongPasswordValidator
+        implements ConstraintValidator<StrongPassword, String> {
+
+    private int min;
+
+    @Override
+    public void initialize(StrongPassword annotation) {
+        this.min = annotation.min();
+    }
+
+    @Override
+    public boolean isValid(
+            String value,
+            ConstraintValidatorContext context
+    ) {
+
+        if (value == null) {
+            return false;
+        }
+
+        String regex =
+                "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&])[A-Za-z\\d@$!%*?&]{"
+                        + min
+                        + ",}$";
+
+        return Pattern.matches(regex, value);
+    }
+}
+```
+
+---
+
+# Usage
+
+```java
+@StrongPassword(min = 10)
+private String password;
+```
+
+---
+
+# 4. Enum Validation
+
+## Annotation
+
+```java
+package com.example.validation.annotations;
+
+import com.example.validation.validators.EnumValueValidator;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+import java.lang.annotation.*;
+
+@Target(ElementType.FIELD)
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = EnumValueValidator.class)
+@Documented
+public @interface EnumValue {
+
+    String message() default "Invalid enum value";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+
+    Class<? extends Enum<?>> enumClass();
+}
+```
+
+---
+
+## Validator
+
+```java
+package com.example.validation.validators;
+
+import com.example.validation.annotations.EnumValue;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+import java.util.Arrays;
+
+public class EnumValueValidator
+        implements ConstraintValidator<EnumValue, String> {
+
+    private EnumValue annotation;
+
+    @Override
+    public void initialize(EnumValue annotation) {
+        this.annotation = annotation;
+    }
+
+    @Override
+    public boolean isValid(
+            String value,
+            ConstraintValidatorContext context
+    ) {
+
+        if (value == null) {
+            return true;
+        }
+
+        return Arrays.stream(annotation.enumClass().getEnumConstants())
+                .anyMatch(e -> e.name().equalsIgnoreCase(value));
+    }
+}
+```
+
+---
+
+# Usage
+
+```java
+@EnumValue(enumClass = Gender.class)
+private String gender;
+```
+
+---
+
+# 5. Conditional Validation
+
+## Annotation
+
+```java
+package com.example.validation.annotations;
+
+import com.example.validation.validators.ConditionalNotNullValidator;
+import jakarta.validation.Constraint;
+import jakarta.validation.Payload;
+
+import java.lang.annotation.*;
+
+@Target(ElementType.TYPE)
+@Retention(RetentionPolicy.RUNTIME)
+@Constraint(validatedBy = ConditionalNotNullValidator.class)
+@Documented
+public @interface ConditionalNotNull {
+
+    String message() default "Conditional field is required";
+
+    Class<?>[] groups() default {};
+
+    Class<? extends Payload>[] payload() default {};
+
+    String fieldName();
+
+    String dependsOn();
+
+    String dependsOnValue();
+}
+```
+
+---
+
+## Validator
+
+```java
+package com.example.validation.validators;
+
+import com.example.validation.annotations.ConditionalNotNull;
+import com.example.validation.util.ReflectionUtil;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+public class ConditionalNotNullValidator
+        implements ConstraintValidator<ConditionalNotNull, Object> {
+
+    private String fieldName;
+    private String dependsOn;
+    private String dependsOnValue;
+
+    @Override
+    public void initialize(ConditionalNotNull annotation) {
+        this.fieldName = annotation.fieldName();
+        this.dependsOn = annotation.dependsOn();
+        this.dependsOnValue = annotation.dependsOnValue();
+    }
+
+    @Override
+    public boolean isValid(
+            Object value,
+            ConstraintValidatorContext context
+    ) {
+
+        Object dependentValue =
+                ReflectionUtil.getFieldValue(value, dependsOn);
+
+        Object actualValue =
+                ReflectionUtil.getFieldValue(value, fieldName);
+
+        if (
+                dependentValue != null
+                        && dependentValue.toString()
+                        .equals(dependsOnValue)
+        ) {
+            return actualValue != null;
+        }
+
+        return true;
+    }
+}
+```
+
+---
+
+# Reflection Utility
+
+```java
+package com.example.validation.util;
+
+import java.lang.reflect.Field;
+
+public class ReflectionUtil {
+
+    public static Object getFieldValue(
+            Object object,
+            String fieldName
+    ) {
+
+        try {
+
+            Field field = object.getClass()
+                    .getDeclaredField(fieldName);
+
+            field.setAccessible(true);
+
+            return field.get(object);
+
+        } catch (Exception e) {
+            return null;
+        }
+    }
+}
+```
+
+---
+
+# Usage
+
+```java
+@ConditionalNotNull(
+    fieldName = "reason",
+    dependsOn = "status",
+    dependsOnValue = "REJECTED",
+    message = "Reason is required when status is rejected"
+)
+public class ApprovalRequest {
+
+    private String status;
+
+    private String reason;
+}
+```
+
+---
+
+# 6. Global Validation Exception Handler
+
+```java
+package com.example.validation.exception;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import java.util.HashMap;
+import java.util.Map;
+
+@RestControllerAdvice
+public class ValidationExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidation(
+            MethodArgumentNotValidException ex
+    ) {
+
+        Map<String, String> errors = new HashMap<>();
+
+        ex.getBindingResult()
+                .getAllErrors()
+                .forEach(error -> {
+
+                    String fieldName =
+                            ((FieldError) error).getField();
+
+                    String message =
+                            error.getDefaultMessage();
+
+                    errors.put(fieldName, message);
+                });
+
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(errors);
+    }
+}
+```
+
+---
+
+# Example DTO
+
+```java
+package com.example.dto;
+
+import com.example.entity.User;
+import com.example.validation.annotations.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import lombok.Data;
+
+@Data
+@ConditionalNotNull(
+    fieldName = "reason",
+    dependsOn = "status",
+    dependsOnValue = "REJECTED"
+)
+public class UserRequest {
+
+    @NotBlank
+    private String fullName;
+
+    @Email
+    @UniqueField(
+        entity = User.class,
+        fieldName = "email"
+    )
+    private String email;
+
+    @StrongPassword(min = 8)
+    private String password;
+
+    @NotNull
+    @LookExist(
+        entity = User.class,
+        fieldName = "id"
+    )
+    private Long managerId;
+
+    @EnumValue(enumClass = Gender.class)
+    private String gender;
+
+    private String status;
+
+    private String reason;
+}
+```
+
+---
+
+# Controller Usage
+
+```java
+@PostMapping
+public ResponseEntity<?> create(
+        @Valid @RequestBody UserRequest request
+) {
+    return ResponseEntity.ok().build();
+}
+```
+
+---
+
+# Advanced Production Recommendations
+
+## Add Validation Groups
+
+```java
+public interface CreateValidation {}
+
+public interface UpdateValidation {}
+```
+
+---
+
+## Support Multi-Tenant Validation
+
+Add tenantId filtering in validators.
+
+---
+
+## Add Soft Delete Awareness
+
+Ignore deleted records:
+
+```java
+AND e.deleted = false
+```
+
+---
+
+## Add Cache Layer
+
+Use Redis or Caffeine cache for existence lookups.
+
+---
+
+## Add Async Validation
+
+For external systems.
+
+---
+
+## Add Internationalization
+
+Use messages.properties:
+
+```properties
+validation.user.notfound=User does not exist
+validation.email.exists=Email already exists
+```
+
+---
+
+## Add Auditable Validation Errors
+
+Store failed validation attempts.
+
+---
+
+## Add Validation Severity Levels
+
+* WARNING
+* ERROR
+* CRITICAL
+
+---
+
+## Add Composite Validation Engine
+
+Chain multiple validators dynamically.
+
+---
+
+# Recommended Dependencies
+
+```xml
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-validation</artifactId>
+</dependency>
+
+<dependency>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-data-jpa</artifactId>
+</dependency>
+```
+
+---
+
+# Final Result
+
+This framework provides:
+
+* Enterprise-grade reusable validation
+* Dynamic annotation-driven validation
+* Cross-module support
+* Clean architecture
+* Generic database lookup validation
+* Strong password validation
+* Enum validation
+* Conditional validation
+* Centralized error handling
+* Scalable structure for microservices and monoliths
+* Production-ready Spring Boot validation architecture

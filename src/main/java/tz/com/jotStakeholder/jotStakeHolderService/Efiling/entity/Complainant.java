@@ -1,8 +1,10 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.config.validationsFiles.annotations.LookExist;
 
 
 @Entity
@@ -78,6 +80,10 @@ public class Complainant extends BaseModel {
     private Boolean isLitigant = false;
 
     @Column(name = "appeal_notice_id")
+    @NotNull
+    @LookExist(entity = AppealNotice.class, fieldName = "id", message = "Appeal Notice with this ID does not exist")
     private Long appealNoticeId;
+
+
 
 }
