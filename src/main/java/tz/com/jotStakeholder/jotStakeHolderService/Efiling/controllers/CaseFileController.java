@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.AdmissionService;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
@@ -24,6 +25,8 @@ public class CaseFileController {
 
     private final CaseEFilingService caseEFilingService;
     private final ApiResponseUtil apiResponseUtil;
+    private final AdmissionService admissionService;
+
 
     @Operation(summary = "Get case details by reference")
     @GetMapping("/get-case-details/{caseReference}")
@@ -131,14 +134,19 @@ public class CaseFileController {
         return CustomApiResponse.ok(" Memorandum filed successfully", responseData);
     }
 
-    @Operation(summary = "File COA civil Appeal Application")
-    @PostMapping("/civil-appeal-application")
-    public CustomApiResponse civilCOAAppealApplication(@Valid @RequestBody AppealApplicationNoticeDto appealApplicationNoticeDto) {
-        var applicationCase = caseEFilingService.coaApplicationCase(appealApplicationNoticeDto);
-        Map<String, Object> responseData = new HashMap<>();
-        responseData.put("appealCode", applicationCase.getUuid());
-        return CustomApiResponse.ok(" Court of Appeal Application filed successfully Please Upload Documents", responseData);
-    }
+    @Operation(summary = "Push CaseSub Type")
+    @PostMapping("/push-casesub-type")
+    public CustomApiResponse pushCaseSubType() throws Exception {
 
+        String response = admissionService.pushAllCaseSubtypes();
+
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("gatewayResponse", response);
+
+        return CustomApiResponse.ok(
+                "Push case subtypes completed successfully",
+                responseData
+        );
+    }
 
 }

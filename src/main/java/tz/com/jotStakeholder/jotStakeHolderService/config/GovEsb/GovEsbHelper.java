@@ -19,13 +19,13 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.security.*;
 import java.security.spec.*;
+import java.time.Duration;
 import java.util.Base64;
 import java.util.HashMap;
 
 @Slf4j
 @Component
 public class GovEsbHelper {
-
     static {
         if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
             Security.addProvider(new BouncyCastleProvider());
@@ -58,6 +58,11 @@ public class GovEsbHelper {
     private String format = "json";
     private String accessToken;
 
+    // Simple configurable defaults (extract to @Value if needed)
+    private final int httpTimeoutSeconds = 30;
+    private final int maxRetries = 3;
+    private final long retryBaseDelayMillis = 500L;
+
     /* =========================================================
        ACCESS TOKEN
        ========================================================= */
@@ -75,10 +80,13 @@ public class GovEsbHelper {
                         "&client_secret=" + URLEncoder.encode(clientSecret, StandardCharsets.UTF_8) +
                         "&grant_type=client_credentials";
 
-        HttpClient client = HttpClient.newHttpClient();
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(httpTimeoutSeconds))
+                .build();
 
         HttpRequest request = HttpRequest.newBuilder()
                 .uri(URI.create(esbTokenUrl))
+                .timeout(Duration.ofSeconds(httpTimeoutSeconds))
                 .header("Authorization", "Basic " + basicAuth)
                 .header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formBody))
@@ -114,7 +122,7 @@ public class GovEsbHelper {
     }
 
     public String pushData(String apiCode, String body, String format) throws Exception {
-        return request(apiCode, body, format, true, null,
+        return request(apiCode, body, format, true, "JOT",
                 esbEngineUrl + "/push-request", null);
     }
 
@@ -133,41 +141,79 @@ public class GovEsbHelper {
         initializeRequest(apiCode, requestBody, format);
 
         String esbPayload = createEsbRequest(isPush, institutionUserId);
-        log.info("ESB REQUEST → {}", esbPayload);
+        // esbPayload carries the applicant's request data (e.g. exam index number) - log only
+        // that a request was built, never its contents.
+        log.info("Sending {} ESB request for apiCode {}", isPush ? "push" : "pull", apiCode);
 
         String response = sendEsbRequest(esbPayload, url, headers);
+        log.info("responsettt {}", response);
         return verifyThenReturnData(response, this.format);
     }
 
     /* =========================================================
-       HTTP SENDER
+       HTTP SENDER (with timeout + retries)
        ========================================================= */
 
     private String sendEsbRequest(String body, String url,
-                                  HashMap<String, String> headers) {
+                                  HashMap<String, String> headers) throws Exception {
 
-        try {
-            HttpClient client = HttpClient.newHttpClient();
+        HttpClient client = HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(httpTimeoutSeconds))
+                .build();
 
-            HttpRequest.Builder builder = HttpRequest.newBuilder()
-                    .uri(URI.create(url))
-                    .header("Authorization", "Bearer " + accessToken)
-                    .header("Content-Type", "application/" + format)
-                    .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+        int attempt = 0;
+        Exception lastException = null;
 
-            if (headers != null) {
-                headers.forEach(builder::header);
+        while (attempt < maxRetries) {
+            attempt++;
+            try {
+                HttpRequest.Builder builder = HttpRequest.newBuilder()
+                        .uri(URI.create(url))
+                        .timeout(Duration.ofSeconds(httpTimeoutSeconds))
+                        .header("Authorization", "Bearer " + accessToken)
+                        .header("Content-Type", "application/" + format)
+                        .POST(HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8));
+
+                if (headers != null) {
+                    headers.forEach(builder::header);
+                }
+
+                HttpRequest request = builder.build();
+
+                HttpResponse<String> response =
+                        client.send(request, HttpResponse.BodyHandlers.ofString());
+
+                int status = response.statusCode();
+                if (status >= 200 && status < 300) {
+                    return response.body();
+                }
+
+                // For server errors, retry; for client errors, fail fast
+                if (status >= 500) {
+                    log.warn("Attempt {} failed with status {}. Retrying...", attempt, status);
+                } else {
+                    throw new Exception("GovESB request failed with status " + status + ": " + response.body());
+                }
+
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new Exception("Request interrupted", ie);
+            } catch (Exception e) {
+                lastException = e;
+                log.warn("Attempt {} failed: {}", attempt, e.getMessage());
             }
 
-            HttpResponse<String> response =
-                    client.send(builder.build(), HttpResponse.BodyHandlers.ofString());
-
-            return response.body();
-
-        } catch (Exception e) {
-            log.error("GovESB request failed", e);
-            return null;
+            // exponential backoff
+            long backoff = retryBaseDelayMillis * (1L << (attempt - 1));
+            try {
+                Thread.sleep(backoff);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+                throw new Exception("Retry sleep interrupted", ie);
+            }
         }
+
+        throw new Exception("GovESB request failed after " + maxRetries + " attempts", lastException);
     }
 
     /* =========================================================
@@ -293,7 +339,7 @@ public class GovEsbHelper {
                 : root.get("data").toString();
 
         String signature = root.get("signature").asText();
-
+        log.info("Return data {}", signature);
         return verifyPayloadECC(data, signature) ? data : null;
     }
 
