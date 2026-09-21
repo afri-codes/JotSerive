@@ -1,20 +1,27 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.GovesPayload.CaseSubtypeData;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.GovesPayload.CaseSubtypeSyncPayload;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.dto.CaseSubtypeDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.repository.CaseSubTypeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
@@ -26,17 +33,21 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.entities.Co
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.repository.CourtRepository;
 
 import java.time.LocalDate;
+import java.time.OffsetDateTime;
 import java.time.Year;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
 @Service
-@AllArgsConstructor
+@RequiredArgsConstructor
 @Slf4j
 public class AdmissionService {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Value("${pushcode.jot-gateway-test}")
+    private String pushCodeTest;
 
     private final AdmissionRepository admissionRepository;
     private final CourtSubmissionRepository courtSubmissionRepository;
@@ -51,6 +62,8 @@ public class AdmissionService {
     private final CivilRepository civilRepository;
     private final ReplySubmissionRepository replySubmissionRepository;
     private final UserProfileService userProfileService;
+    private final GovEsbHelper govEsbHelper;
+    private final ObjectMapper objectMapper;
 
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
@@ -597,6 +610,50 @@ public class AdmissionService {
         String code = year + "-" + caseNumber + "-" + sequence;
         replySubmission.setDocumentNumber(code);
 
+    }
+
+    public String pushAllCaseSubtypes() throws Exception {
+
+        List<CaseSubType> caseSubTypes =
+                caseSubTypeRepository.findAll();
+
+        List<CaseSubtypeDto> data = caseSubTypes.stream()
+                .map(caseSubType -> new CaseSubtypeDto(
+                        caseSubType.getId(),
+                        caseSubType.getName(),
+                        caseSubType.getCode(),
+                        caseSubType.getCaseRegisterId(),
+                        caseSubType.getCaseSubtypeRegisterId(),
+                        caseSubType.getCaseTypeId(),
+                        caseSubType.getCaseCategoryId()
+                ))
+                .toList();
+
+        CaseSubtypeSyncPayload payload =
+                new CaseSubtypeSyncPayload(
+                        UUID.randomUUID().toString(),
+                        "CASE_SUBTYPES_SYNC",
+                        OffsetDateTime.now(),
+                        "ECMS",
+                        "EXTERNAL_GATEWAY",
+                        new CaseSubtypeData(
+                                data.size(),
+                                data
+                        )
+                );
+
+        String jsonPayload = objectMapper.writeValueAsString(payload);
+
+//        log.info("Sending case subtypes payload: {}", jsonPayload);
+        log.info("Push code {}", pushCodeTest);
+        String response = govEsbHelper.pushData(
+                pushCodeTest,
+                jsonPayload,
+                "JSON"
+        );
+
+        log.info("GovESB response: {}", response);
+        return jsonPayload;
     }
 
 }

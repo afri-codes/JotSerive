@@ -27,6 +27,6 @@ public class CaseSubtypeDto {
     private Long caseTypeId;
     @JsonProperty("case_category_id")
     private Long caseCategoryId;
-    private UUID createdBy;
+//    private UUID createdBy;
 
 }
