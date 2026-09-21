@@ -1,5 +1,8 @@
 package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.services;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -10,10 +13,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelResponseDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.entities.CourtLevels;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.repository.CourtLevelRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataListJsonResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 
 import org.springframework.data.domain.Pageable;
@@ -32,8 +38,9 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     private String courtLevelsUrl;
 
     private final CourtLevelRepository courtLevelRepository;
-
     private final RestTemplate restTemplate;
+    private final GovEsbHelper govEsbHelper;
+    private final ObjectMapper objectMapper;
 
 
 
@@ -110,8 +117,36 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 .toList();
     }
 
+    @Override
+    public MasterDataListJsonResponse getCourtLevelList(String esbBody) throws JsonProcessingException {
+        String verifyingBody =
+                govEsbHelper.verifyThenReturnData(esbBody, "JSON");
 
+        if (verifyingBody == null || verifyingBody.isBlank()) {
+            throw new JotException("Invalid payload signature");
+        }
 
+        JsonNode result = objectMapper.readTree(verifyingBody);
+
+        log.info("The verified body is {}", result);
+
+        List<MasterDataResponseDto> details =
+                courtLevelRepository.findAll()
+                        .stream()
+                        .map(this::mapToResponse)
+                        .toList();
+
+        return new MasterDataListJsonResponse(details);
+    }
+
+    private MasterDataResponseDto mapToResponse(
+            CourtLevels courtLevel
+    ) {
+        return new MasterDataResponseDto(
+                courtLevel.getUuid(),
+                courtLevel.getName()
+        );
+    }
 
 
     @Override
