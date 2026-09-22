@@ -120,8 +120,11 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
     @Override
     public String getCourtLevelList(String esbBody) throws Exception {
+        log.info("Request body: {}", esbBody);
         String verifyingBody =
                 govEsbHelper.verifyThenReturnData(esbBody, "JSON");
+
+        log.info("verification here : {}", verifyingBody);
 
         if (verifyingBody == null || verifyingBody.isBlank()) {
             return govEsbHelper.failureResponse(
