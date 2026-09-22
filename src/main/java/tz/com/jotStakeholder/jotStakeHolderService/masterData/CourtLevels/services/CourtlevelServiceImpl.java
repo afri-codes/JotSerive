@@ -111,7 +111,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 .stream()
                 .map(courtLevels -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(courtLevels.getUuid());
+                    dto.setUuid(courtLevels.getUuid());
                     dto.setName(courtLevels.getName());
                     return dto;
                 })

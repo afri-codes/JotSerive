@@ -100,7 +100,7 @@ public class CourtSubmissionServiceImpl implements CourtSubmissionService {
                 .stream()
                 .map(courtSubmission -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(courtSubmission.getUuid());
+                    dto.setUuid(courtSubmission.getUuid());
                     dto.setName(courtSubmission.getName());
                     return dto;
                 })

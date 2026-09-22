@@ -100,7 +100,7 @@ public class CourtServiceImpl implements CourtService {
                 .stream()
                 .map(court -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(court.getUuid());
+                    dto.setUuid(court.getUuid());
                     dto.setName(court.getName());
                     return dto;
                 })
