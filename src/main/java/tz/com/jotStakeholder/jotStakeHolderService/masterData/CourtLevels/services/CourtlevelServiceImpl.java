@@ -124,7 +124,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 govEsbHelper.verifyThenReturnData(esbBody, "JSON");
 
         if (verifyingBody == null || verifyingBody.isBlank()) {
-            return govEsbHelper.asyncFailureResponse(
+            return govEsbHelper.failureResponse(
                     esbBody,
                     "Invalid payload signature",
                     "JSON"
@@ -148,7 +148,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
         log.info("The payload after write: {}", jsonData);
 
         String response1 =
-                govEsbHelper.asyncSuccessResponse(
+                govEsbHelper.successResponse(
                         jsonData,
                         "JSON"
                 );
