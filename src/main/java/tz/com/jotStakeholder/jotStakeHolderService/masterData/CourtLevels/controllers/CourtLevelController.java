@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.controllers;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -11,6 +12,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiRes
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.services.CourtLevelService;
 
 import org.springframework.data.domain.Pageable;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataListJsonResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 
 import java.util.List;
@@ -35,6 +37,14 @@ public class CourtLevelController {
     @GetMapping("/court-levels")
     public ResponseEntity<?> getAll() {
         List<MasterDataResponseDto> data = courtLevelService.getAll();
+        return apiResponseUtil.getResponse("CourtLevel retrieved successfully", data,ResponseEnum.SUCCESS);
+
+    }
+
+    @Operation(summary = "Get all court levels")
+    @PostMapping("/court-levels/list")
+    public ResponseEntity<?> getCourtLevelList(@RequestBody String esbBody) throws JsonProcessingException {
+        MasterDataListJsonResponse data = courtLevelService.getCourtLevelList(esbBody);
         return apiResponseUtil.getResponse("CourtLevel retrieved successfully", data,ResponseEnum.SUCCESS);
 
     }

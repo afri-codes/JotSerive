@@ -660,7 +660,7 @@ public class AdmissionService {
         );
 
         log.info("GovESB response: {}", response);
-        return jsonPayload;
+        return response;
     }
 
 }
