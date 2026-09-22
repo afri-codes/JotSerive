@@ -48,19 +48,19 @@ public class CourtLevelController {
     @Operation(summary = "Get all court levels")
     @PostMapping("/court-levels/list")
     public String getCourtLevelList(@RequestBody String esbBody) throws Exception {
-        String data = courtLevelService.getCourtLevelList(esbBody);
-        String jsonData = objectMapper.writeValueAsString(data);
-        log.info("CourtLevel response: {}", jsonData);
+        String data =
+                courtLevelService.getCourtLevelList(esbBody);
 
-        log.info("To govesb: {}", govEsbHelper5.asyncSuccessResponse(
-                jsonData,
-                "JSON"
-        ));
+        log.info("CourtLevel response: {}", data);
 
-        return govEsbHelper5.asyncSuccessResponse(
-                jsonData,
+        String response = govEsbHelper5.asyncSuccessResponse(
+                data,
                 "JSON"
         );
+
+        log.info("To GovESB: {}", response);
+
+        return response;
     }
 
 }
