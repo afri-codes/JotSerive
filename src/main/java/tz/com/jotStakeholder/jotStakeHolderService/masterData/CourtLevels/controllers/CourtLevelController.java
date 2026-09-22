@@ -50,17 +50,8 @@ public class CourtLevelController {
     public String getCourtLevelList(@RequestBody String esbBody) throws Exception {
         String data =
                 courtLevelService.getCourtLevelList(esbBody);
-
-        log.info("CourtLevel response: {}", data);
-
-        String response = govEsbHelper5.asyncSuccessResponse(
-                data,
-                "JSON"
-        );
-
-        log.info("To GovESB: {}", response);
-
-        return response;
+        log.info("CourtLevel response two: {}", data);
+        return data;
     }
 
 }

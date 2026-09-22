@@ -120,14 +120,18 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
     @Override
     public String getCourtLevelList(String esbBody) throws Exception {
-        String verifyingBody = govEsbHelper.verifyThenReturnData(esbBody, "JSON");
+        String verifyingBody =
+                govEsbHelper.verifyThenReturnData(esbBody, "JSON");
 
         if (verifyingBody == null || verifyingBody.isBlank()) {
-            return govEsbHelper.asyncFailureResponse(esbBody, "Invalid payload signature", "JSON");
+            return govEsbHelper.asyncFailureResponse(
+                    esbBody,
+                    "Invalid payload signature",
+                    "JSON"
+            );
         }
 
-        JsonNode result = objectMapper.readTree(verifyingBody);
-        log.info("The verified body is {}", result);
+        log.info("The verified body is {}", verifyingBody);
 
         List<MasterDataResponseDto> details =
                 courtLevelRepository.findAll()
@@ -138,7 +142,20 @@ public class CourtlevelServiceImpl implements CourtLevelService {
         MasterDataListJsonResponse response =
                 new MasterDataListJsonResponse(details);
 
-        return objectMapper.writeValueAsString(response);
+        String jsonData =
+                objectMapper.writeValueAsString(response);
+
+        log.info("The payload after write: {}", jsonData);
+
+        String response1 =
+                govEsbHelper.asyncSuccessResponse(
+                        jsonData,
+                        "JSON"
+                );
+
+        log.info("To GovESB: {}", response1);
+
+        return response1;
     }
 
     private MasterDataResponseDto mapToResponse(
