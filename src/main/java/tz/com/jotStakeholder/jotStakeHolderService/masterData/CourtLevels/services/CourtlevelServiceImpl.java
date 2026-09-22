@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelResponseDto;
@@ -39,7 +40,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
     private final CourtLevelRepository courtLevelRepository;
     private final RestTemplate restTemplate;
-    private final GovEsbHelper govEsbHelper;
+    private final GovEsbHelper5 govEsbHelper;
     private final ObjectMapper objectMapper;
 
 

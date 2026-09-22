@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
@@ -27,6 +28,7 @@ public class CourtLevelController {
     private final CourtLevelService courtLevelService;
     private final ApiResponseUtil apiResponseUtil;
     private final ObjectMapper objectMapper;
+    private final GovEsbHelper5 govEsbHelper5;
 
     @Operation(summary = "Sync court levels from external API")
     @GetMapping("/sync-court-levels")
@@ -45,14 +47,14 @@ public class CourtLevelController {
 
     @Operation(summary = "Get all court levels")
     @PostMapping("/court-levels/list")
-    public ResponseEntity<?> getCourtLevelList(@RequestBody String esbBody) throws JsonProcessingException {
+    public String getCourtLevelList(@RequestBody String esbBody) throws Exception {
         MasterDataListJsonResponse data = courtLevelService.getCourtLevelList(esbBody);
-        log.info(
-                "CourtLevel response: {}",
-                objectMapper.writeValueAsString(data)
+        String jsonData = objectMapper.writeValueAsString(data);
+        log.info("CourtLevel response: {}", jsonData);
+        return govEsbHelper5.asyncSuccessResponse(
+                jsonData,
+                "JSON"
         );
-        return apiResponseUtil.getResponse("CourtLevel retrieved successfully", data,ResponseEnum.SUCCESS);
-
     }
 
 }
