@@ -224,6 +224,8 @@ public class GovEsbHelper5 {
         } else {
             data = mapper.writer().withRootName("data").writeValueAsString(node.get("data"));
         }
+        log.info("verfiy payload: {}", data);
+        log.info("verfiy payload signature: {}", signature);
         boolean isValid = verifyPayloadECC(data, signature);
         if (!isValid) {
             System.out.println("Signature verification failed!");
