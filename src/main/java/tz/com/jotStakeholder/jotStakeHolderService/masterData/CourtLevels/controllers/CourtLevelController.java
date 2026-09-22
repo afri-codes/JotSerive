@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.controllers;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,7 @@ import java.util.List;
 public class CourtLevelController {
     private final CourtLevelService courtLevelService;
     private final ApiResponseUtil apiResponseUtil;
+    private final ObjectMapper objectMapper;
 
     @Operation(summary = "Sync court levels from external API")
     @GetMapping("/sync-court-levels")
@@ -45,6 +47,10 @@ public class CourtLevelController {
     @PostMapping("/court-levels/list")
     public ResponseEntity<?> getCourtLevelList(@RequestBody String esbBody) throws JsonProcessingException {
         MasterDataListJsonResponse data = courtLevelService.getCourtLevelList(esbBody);
+        log.info(
+                "CourtLevel response: {}",
+                objectMapper.writeValueAsString(data)
+        );
         return apiResponseUtil.getResponse("CourtLevel retrieved successfully", data,ResponseEnum.SUCCESS);
 
     }
