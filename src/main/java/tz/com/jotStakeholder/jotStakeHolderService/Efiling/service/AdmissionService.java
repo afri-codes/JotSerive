@@ -643,7 +643,8 @@ public class AdmissionService {
 
         String jsonPayload = objectMapper.writeValueAsString(payload);
 
-//        log.info("Sending case subtypes payload: {}", jsonPayload);
+        log.info("Sending case subtypes payload: {}", jsonPayload);
+
         log.info("Push code {}", pushCodeTest);
         String response = govEsbHelper.pushData(
                 pushCodeTest,
