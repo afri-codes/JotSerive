@@ -15,7 +15,7 @@ import java.util.Optional;
 public interface CourtLevelService {
     CourtLevels add(CourtLevelDto courtLevel);
     List<MasterDataResponseDto> getAll();
-    MasterDataListJsonResponse getCourtLevelList(String esbBody) throws JsonProcessingException;
+    String getCourtLevelList(String esbBody) throws Exception;
     Optional<CourtLevels> getCourtlevelById(Long courtLevelId);
     CourtLevels deleteById(Long courtLevelId);
     CourtLevels updateCourtLevel(Long courtLevelId, CourtLevelDto courtLevel);

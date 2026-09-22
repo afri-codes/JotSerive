@@ -16,10 +16,9 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.GovesPayload.CaseSubt
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
-import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
-import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.dto.CaseSubtypeDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
@@ -62,7 +61,7 @@ public class AdmissionService {
     private final CivilRepository civilRepository;
     private final ReplySubmissionRepository replySubmissionRepository;
     private final UserProfileService userProfileService;
-    private final GovEsbHelper govEsbHelper;
+    private final GovEsbHelper5 govEsbHelper;
     private final ObjectMapper objectMapper;
 
     @Transactional
