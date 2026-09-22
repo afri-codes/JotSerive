@@ -14,6 +14,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelDto;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.dto.CourtLevelResponseDto;
@@ -39,7 +40,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
     private final CourtLevelRepository courtLevelRepository;
     private final RestTemplate restTemplate;
-    private final GovEsbHelper govEsbHelper;
+    private final GovEsbHelper5 govEsbHelper;
     private final ObjectMapper objectMapper;
 
 
@@ -118,16 +119,14 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     }
 
     @Override
-    public MasterDataListJsonResponse getCourtLevelList(String esbBody) throws JsonProcessingException {
-        String verifyingBody =
-                govEsbHelper.verifyThenReturnData(esbBody, "JSON");
+    public String getCourtLevelList(String esbBody) throws Exception {
+        String verifyingBody = govEsbHelper.verifyThenReturnData(esbBody, "JSON");
 
         if (verifyingBody == null || verifyingBody.isBlank()) {
-            throw new JotException("Invalid payload signature");
+            return govEsbHelper.asyncFailureResponse(esbBody, "Invalid payload signature", "JSON");
         }
 
         JsonNode result = objectMapper.readTree(verifyingBody);
-
         log.info("The verified body is {}", result);
 
         List<MasterDataResponseDto> details =
@@ -136,7 +135,10 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                         .map(this::mapToResponse)
                         .toList();
 
-        return new MasterDataListJsonResponse(details);
+        MasterDataListJsonResponse response =
+                new MasterDataListJsonResponse(details);
+
+        return objectMapper.writeValueAsString(response);
     }
 
     private MasterDataResponseDto mapToResponse(

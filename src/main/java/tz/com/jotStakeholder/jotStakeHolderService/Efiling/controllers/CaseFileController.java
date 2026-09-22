@@ -137,12 +137,9 @@ public class CaseFileController {
     @Operation(summary = "Push CaseSub Type")
     @PostMapping("/push-casesub-type")
     public CustomApiResponse pushCaseSubType() throws Exception {
-
         String response = admissionService.pushAllCaseSubtypes();
-
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("gatewayResponse", response);
-
         return CustomApiResponse.ok(
                 "Push case subtypes completed successfully",
                 responseData
