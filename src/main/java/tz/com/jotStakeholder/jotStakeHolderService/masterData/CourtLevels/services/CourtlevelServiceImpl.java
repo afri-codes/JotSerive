@@ -134,7 +134,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
             );
         }
 
-        log.info("The verified body is {}", verifyingBody);
+        log.info("The verified body is JSON to json {}", verifyingBody);
 
         List<MasterDataResponseDto> details =
                 courtLevelRepository.findAll()
@@ -156,7 +156,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                         "json"
                 );
 
-        log.info("To GovESB: {}", response1);
+        log.info("To GovESB JSON to json: {}", response1);
 
         return response1;
     }
