@@ -655,7 +655,7 @@ public class AdmissionService {
         String response = govEsbHelper.pushData(
                 pushCodeTest,
                 jsonPayload,
-                "JSON"
+                "json"
         );
 
         log.info("GovESB response: {}", response);
