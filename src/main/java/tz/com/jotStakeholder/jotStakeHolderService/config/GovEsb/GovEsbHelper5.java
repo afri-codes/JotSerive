@@ -115,6 +115,7 @@ public class GovEsbHelper5 {
 
     // Pushing data to GovESB
     public String pushData(String apiCode, String requestBody, String format) throws Exception {
+        log.info("Request Body: {}", requestBody);
         return request(apiCode, requestBody, format, true, null, this.esbEngineUrl + "/push-request", null);
     }
 
@@ -122,10 +123,12 @@ public class GovEsbHelper5 {
                            String esbRequestUrl, HashMap<String, String> headers) throws Exception {
         initializeRequest(apiCode, requestBody, format);
         String esbRequestBody = createEsbRequest(isPushRequest, nidaUserId);
-        log.info("Complete GovESB request. apiCode={}, push={}, bodyPresent={}", apiCode, isPushRequest,
+        log.info("Complete GovESB request y. apiCode={}, push={}, bodyPresent={}", apiCode, isPushRequest,
                 esbRequestBody != null && !esbRequestBody.isBlank());
+        log.info("Headers hapa: {}",headers);
+        log.info("Headers and request body: {}",esbRequestBody);
         String esbResponse = sendEsbRequest(esbRequestBody, esbRequestUrl, headers);
-        log.info("GovESB response received. apiCode={}, empty={}", apiCode,
+        log.info("GovESB response received r. apiCode={}, empty={}", apiCode,
                 esbResponse == null || esbResponse.isBlank());
         return this.verifyThenReturnData(esbResponse, this.format);
     }
@@ -248,15 +251,18 @@ public class GovEsbHelper5 {
             HttpPost request = new HttpPost(esbRequestUrl);
             request.addHeader("Authorization", "Bearer " + this.accessToken);
             request.addHeader("Content-Type", "application/" + this.format);
+            log.info("heade hapa : {}", request);
 
             if (headers != null && !headers.isEmpty()) {
                 for (Map.Entry<String, String> header : headers.entrySet()) {
                     request.addHeader(header.getKey(), header.getValue());
                 }
             }
-
+            log.info("HH :{}", headers);
+            log.info("Request Body: {}", requestBody);
             StringEntity requestEntity = new StringEntity(requestBody);
             request.setEntity(requestEntity);
+            log.info("Received raw GovESB response.");
             HttpResponse response = httpClient.execute(request);
             esbResponse = EntityUtils.toString(response.getEntity(), "UTF-8");
             log.debug("Received raw GovESB response.");
@@ -268,6 +274,7 @@ public class GovEsbHelper5 {
 
     private String createEsbRequest(boolean isPushRequest, String userId) throws Exception {
         if (this.format.equals("json")) {
+            log.info("isPushing={}, userId={}", isPushRequest,userId);
             return this.createJsonRequest(isPushRequest, userId);
         }
         return null;
