@@ -45,7 +45,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
 
 
     @Override
-    @CacheEvict(value = "courtExemptions", allEntries = true)
+//    @CacheEvict(value = "courtExemptions", allEntries = true)
     public void fetchAndSaveCourtExemptions() {
 
         ResponseEntity<CourtExemptionResponseDto> responseEntity = restTemplate.getForEntity(courtExemptionUrl, CourtExemptionResponseDto.class);
@@ -58,7 +58,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
             for (CourtExemptionDto dto : courtExemptions) {
                 CourtExemption courtExemption;
 
-                Optional<CourtExemption> existingCourtExemption = courtExemptionRepository.findById(dto.getId());
+                Optional<CourtExemption> existingCourtExemption = courtExemptionRepository.findByCourtExemptionId(dto.getId());
 
                 if (existingCourtExemption.isPresent()) {
 
@@ -69,7 +69,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
                 } else {
                     courtExemption = new CourtExemption();
                     courtExemption.setUuid(UUID.randomUUID());
-                    courtExemption.setId(dto.getId());
+                    courtExemption.setCourtExemptionId(dto.getId());
                     courtExemption.setName(dto.getName());
                     courtExemption.setCaseRegisterId(dto.getCaseRegisterId());
                     courtExemption.setCreatedAt(now);
@@ -156,14 +156,14 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
     public CourtExemption add(CourtExemptionDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        CourtExemption courtExemption = new CourtExemption(dto.getId(), dto.getName(), dto.getCaseRegisterId(),
+        CourtExemption courtExemption = new CourtExemption(null,dto.getId(), dto.getName(), dto.getCaseRegisterId(),
                 now, now, null);
         CourtExemption courtSubmission = courtExemptionRepository.save(courtExemption);
         return courtSubmission;
     }
 
     @Override
-    @Cacheable(value = "courtExemptions")
+//    @Cacheable(value = "courtExemptions")
     public List<MasterDataResponseDto> getAll() {
         return courtExemptionRepository.findAll()
                 .stream()

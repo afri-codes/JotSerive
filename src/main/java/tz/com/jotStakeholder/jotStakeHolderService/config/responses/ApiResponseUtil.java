@@ -18,7 +18,6 @@ import java.util.Map;
 public class ApiResponseUtil {
 
 
-
     public <T> ApiResponseEntity<T> getResponse(T data) {
         return this.createResponse(null, null, data, ResponseEnum.SUCCESS);
     }

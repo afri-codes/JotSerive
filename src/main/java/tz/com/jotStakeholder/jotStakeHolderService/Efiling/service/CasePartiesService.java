@@ -5,20 +5,14 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Complainant;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.EcmsCaseParty;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Respondent;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.ComplainantRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.EcmsPartyRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RespondentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 
 @Service
@@ -33,17 +27,20 @@ public class CasePartiesService {
     private final EfilingFeignClient efilingFeignClient;
     private final AdmissionService admissionService;
     private final UserProfileService userProfileService;
+    private final AppealNoticeRepository appealNoticeRepository;
 
 
     @Transactional
-    public void addOrUpdateComplainants(List<ComplainantDto> dtos, Admission admission) {
+    public void addOrUpdateComplainants(List<ComplainantDto> dtos, Admission admission, AppealNotice appealNotice) {
 
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");
         }
 
 
-        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
+        Optional<Admission> existingAdmission = admissionRepository.findByUuid(admission.getUuid());
+
+        Optional<AppealNotice> persistedAppealNotice = appealNoticeRepository.findByUuid(appealNotice.getUuid());
 
         if (dtos == null || dtos.isEmpty()) {
             return;
@@ -55,7 +52,7 @@ public class CasePartiesService {
             ComplainantDto dto = dtos.get(i);
             Complainant complainant = new Complainant();
             complainant.setUuid(UUID.randomUUID());
-            complainant.setAdmission(persistedAdmission);
+            complainant.setAdmission(existingAdmission.get());
             complainant.setName(dto.getInstitutionName());
             complainant.setMobile(dto.getMobile());
             complainant.setPostcode(dto.getPostcode());
@@ -70,21 +67,24 @@ public class CasePartiesService {
         }
         log.info("First Complainant ID: {}", firstComplainantId);
         if (firstComplainantId != null) {
-            persistedAdmission.setComplainantId(firstComplainantId);
-            admissionRepository.save(persistedAdmission);
+            existingAdmission.get().setComplainantId(firstComplainantId);
+
+            admissionRepository.save(existingAdmission.get());
         }
     }
 
 
     @Transactional
-    public void addOrUpdateRespondents(List<RespondentDto> dtos, Admission admission) {
+    public void addOrUpdateRespondents(List<RespondentDto> dtos, Admission admission, AppealNotice appealNotice) {
 
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");
         }
 
-        Admission existingAdmission = admissionRepository.findByUuid(admission.getUuid())
-                .orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
+        Optional<Admission> existingAdmission = admissionRepository.findByUuid(admission.getUuid());
+
+        Optional<AppealNotice> persistedAppealNotice = appealNoticeRepository.findByUuid(appealNotice.getUuid());
+
 
         List<Respondent> savedRespondents = new ArrayList<>();
 
@@ -108,7 +108,8 @@ public class CasePartiesService {
             respondent.setEmail(dto.getEmail());
             respondent.setAppearedAs(dto.getAppearedAs().toString());
             respondent.setAddress(dto.getAddress());
-            respondent.setAdmission(existingAdmission);
+            respondent.setAdmission(existingAdmission.get());
+            respondent.setAppealNoticeId(persistedAppealNotice.orElseThrow(() -> new JotException("Appeal Notice not found for UUID: " + appealNotice.getUuid())).getId());
             respondent.setCreatedBy("SYSTEM");
             Respondent saved = respondentRepository.save(respondent);
             if (i == 0) {
@@ -116,8 +117,8 @@ public class CasePartiesService {
             }
         }
         if (firstRespondentd != null) {
-            existingAdmission.setRespondentId(firstRespondentd);
-            admissionRepository.save(existingAdmission);
+            existingAdmission.get().setRespondentId(firstRespondentd);
+            admissionRepository.save(existingAdmission.get());
         }
     }
 
@@ -128,8 +129,7 @@ public class CasePartiesService {
             throw new JotException("Admission must be saved before adding existing parties.");
         }
 
-        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid())
-                .orElseThrow(() -> new JotException("Admission not found."));
+        Optional<Admission> persistedAdmission = admissionRepository.findByUuid(admission.getUuid());
 
         Long firstComplainantId = null;
         Long firstRespondentId = null;
@@ -140,7 +140,7 @@ public class CasePartiesService {
 
             PartyIds ids = processExistingEntries(
                     dto.getExistingComplainants().getComplainantUuids(),
-                    persistedAdmission
+                    persistedAdmission.get()
             );
 
             if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
@@ -153,7 +153,7 @@ public class CasePartiesService {
 
             PartyIds ids = processExistingEntries(
                     dto.getExistingRespondent().getRespondentUuids(),
-                    persistedAdmission
+                    persistedAdmission.get()
             );
 
             if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
@@ -162,14 +162,14 @@ public class CasePartiesService {
 
         // Update admission with first IDs
         if (firstComplainantId != null) {
-            persistedAdmission.setComplainantId(firstComplainantId);
+            persistedAdmission.get().setComplainantId(firstComplainantId);
         }
 
         if (firstRespondentId != null) {
-            persistedAdmission.setRespondentId(firstRespondentId);
+            persistedAdmission.get().setRespondentId(firstRespondentId);
         }
 
-        admissionRepository.save(persistedAdmission);
+        admissionRepository.save(persistedAdmission.get());
     }
 
 

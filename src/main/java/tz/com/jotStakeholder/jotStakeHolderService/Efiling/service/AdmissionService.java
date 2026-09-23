@@ -27,6 +27,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.en
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.repository.CourtExemptionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.entities.CourtSubmission;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtSubmission.repository.CourtSubmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.entities.Nature;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Natures.repository.NatureRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.entities.Court;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.repository.CourtRepository;
@@ -67,9 +68,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 
 
 
@@ -85,10 +86,10 @@ public class AdmissionService {
             throw new JotException("Court Submission ID cannot be null");
         }
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                        applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
-            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
-        }
+//        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
+//                        applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+//            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+//        }
 
 
 
@@ -107,9 +108,9 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
-        admission.setCourtId(court.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
@@ -117,26 +118,28 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
-            if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
-            }
+//        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
+//            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+//            if(courtExemption.isEmpty()){
+//                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+//            }
+//
+//            CaseExemption caseExemption = new CaseExemption();
+//            caseExemption.setUuid(UUID.randomUUID());
+//            caseExemption.setAdmission(savedAdmission);
+//            caseExemption.setCourtExemption(courtExemption.get());
+//            caseExemption.setCreatedBy("SYSTEM");
+//            caseExemptionRepository.save(caseExemption);
+//
+//        }
 
-            CaseExemption caseExemption = new CaseExemption();
-            caseExemption.setUuid(UUID.randomUUID());
-            caseExemption.setAdmission(savedAdmission);
-            caseExemption.setCourtExemption(courtExemption.get());
-            caseExemption.setCreatedBy("SYSTEM");
-            caseExemptionRepository.save(caseExemption);
-
-        }
 
         if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
-            applicationDto.getAdmission().getNature().stream()
+
+            List<AdmissionNature> admissionNatures = applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
-                    .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                    .map(natureDto -> {
+                        Nature nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -144,8 +147,12 @@ public class AdmissionService {
                         admissionNature.setAdmission(savedAdmission);
                         admissionNature.setNature(nature);
                         admissionNature.setCreatedBy("SYSTEM");
-                        admissionNatureRepository.save(admissionNature);
-                    });
+
+                        return admissionNature;
+                    })
+                    .toList();
+
+            admissionNatureRepository.saveAll(admissionNatures);
         }
 
         return savedAdmission;
@@ -155,9 +162,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionPlainServiceMethod(PlaintDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 
 
         if (court.isEmpty()) {
@@ -193,9 +200,9 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
-        admission.setCourtId(court.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
@@ -222,7 +229,7 @@ public class AdmissionService {
             applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
                     .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -241,9 +248,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionAppealsServiceMethod(AppealFinalDecisionDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 //        Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getAppealReference(), Labels.DECIDED);
 //
 //        if(civilOptional.isEmpty()){
@@ -286,8 +293,8 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
         admission.setCourtId(court.get().getId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
@@ -315,7 +322,7 @@ public class AdmissionService {
             applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
                     .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -333,9 +340,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionFirstInstanceServiceMethod(FistInstanceDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 
 
         if (court.isEmpty()) {
@@ -370,9 +377,9 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
-        admission.setCourtId(court.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
@@ -399,7 +406,7 @@ public class AdmissionService {
             applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
                     .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -417,9 +424,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionBillCostServiceMethod(@Valid BillOfCostDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 
 
         if (court.isEmpty()) {
@@ -455,9 +462,9 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
-        admission.setCourtId(court.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
@@ -484,7 +491,7 @@ public class AdmissionService {
             applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
                     .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();
@@ -502,9 +509,9 @@ public class AdmissionService {
      @Transactional
     public Admission admissionTribunalServiceMethod(AppealTribunalDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findById(applicationDto.getAdmission().getCaseSubtypeId());
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findById(applicationDto.getAdmission().getCourtSubmissionId());
-        Optional<Court> court = courtRepository.findById(applicationDto.getAdmission().getCourtId());
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
 
 
         if (court.isEmpty()) {
@@ -540,9 +547,9 @@ public class AdmissionService {
         admission.setAdmissionNo(null);
         admission.setAdmissionCode(null);
         admission.setReference(null);
-        admission.setCaseSubtypeId(optionalCaseSubType.get().getId());
-        admission.setCourtSubmissionId(courtSubmission.get().getId());
-        admission.setCourtId(court.get().getId());
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
         admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
@@ -569,7 +576,7 @@ public class AdmissionService {
             applicationDto.getAdmission().getNature().stream()
                     .filter(dto -> dto.getNatureId() != null)
                     .forEach(natureDto -> {
-                        var nature = natureRepository.findById(natureDto.getNatureId())
+                        var nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
                                 .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
 
                         AdmissionNature admissionNature = new AdmissionNature();

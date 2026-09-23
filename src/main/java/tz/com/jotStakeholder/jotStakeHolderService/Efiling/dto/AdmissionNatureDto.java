@@ -2,6 +2,8 @@ package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
 import lombok.*;
 
+import java.util.UUID;
+
 
 @Getter
 @Setter
@@ -9,5 +11,8 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class AdmissionNatureDto {
-    private Long natureId;
+    private String natureId;
+
+    private Long natureIdLong;
+
 }

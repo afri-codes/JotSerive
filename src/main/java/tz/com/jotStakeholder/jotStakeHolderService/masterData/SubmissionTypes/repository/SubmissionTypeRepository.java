@@ -6,8 +6,12 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 
+import java.util.Optional;
+
 @Repository
 public interface SubmissionTypeRepository extends JpaRepository<SubmissionTypes, Long> {
 
     Page<SubmissionTypes> findAllByCaseRegisterId(long l, Pageable pageable);
+
+    Optional<SubmissionTypes> findBySubmissionTypeId(Long id);
 }

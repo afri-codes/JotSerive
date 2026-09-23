@@ -47,7 +47,7 @@ public class CourtServiceImpl implements CourtService {
 
     @Transactional
     @Override
-    @CacheEvict(value = "courts", allEntries = true)
+//    @CacheEvict(value = "courts", allEntries = true)
     public void addCourt() {
         ResponseEntity<CourtResponseDto> responseEntity = restTemplate.getForEntity(courtsUrl, CourtResponseDto.class);
 
@@ -60,7 +60,7 @@ public class CourtServiceImpl implements CourtService {
             for (CourtDto dto : courts) {
                 Court court; // Declare the court variable
 
-                Optional<Court> existingCourt = courtRepository.findById(dto.getId());
+                Optional<Court> existingCourt = courtRepository.findByCourtId(dto.getId());
 
                 if (existingCourt.isPresent()) {
                     // Update the existing court if found
@@ -79,7 +79,7 @@ public class CourtServiceImpl implements CourtService {
 
                     court = new Court();
                     court.setUuid(UUID.randomUUID());
-                    court.setId(dto.getId());
+                    court.setCourtId(dto.getId());
                     court.setName(dto.getName());
                     court.setCode(dto.getCode());
                     court.setCourtLevelId(dto.getCourtLevelId());
@@ -104,7 +104,7 @@ public class CourtServiceImpl implements CourtService {
     }
 
     @Override
-    @Cacheable(value = "courts")
+//    @Cacheable(value = "courts")
     public List<MasterDataResponseDto> getAll() {
         return courtRepository.findAll()
                 .stream()

@@ -7,6 +7,8 @@ import org.springframework.data.jpa.repository.Query;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.courts.entities.Court;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 public interface CourtRepository extends JpaRepository<Court, Long> {
     @Query("""
@@ -16,4 +18,8 @@ public interface CourtRepository extends JpaRepository<Court, Long> {
     """)
     Page<Court> findAllExcludingCourtLevel6(Pageable pageable);
     Page<Court> findByCourtLevelIdIn(List<Long> courtLevelIds, Pageable pageable);
+
+    Optional<Court> findByCourtId(Long id);
+
+    Optional<Court> findByUuid(UUID uuid);
 }

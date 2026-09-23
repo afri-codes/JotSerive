@@ -51,7 +51,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
 
     @Override
-    @CacheEvict(value = "courtLevels", allEntries = true)
+//    @CacheEvict(value = "courtLevels", allEntries = true)
     public void fetchAndSaveCourtLevels() {
 
 
@@ -65,7 +65,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
             for (CourtLevelDto dto : courtLevels) {
                 CourtLevels courtLevel;
 
-                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findById(dto.getId());
+                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findByCourtLevelId(dto.getId());
 
                 if (existingCourtLevel.isPresent()) {
 
@@ -77,7 +77,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 } else {
                     courtLevel = new CourtLevels();
                     courtLevel.setUuid(UUID.randomUUID());
-                    courtLevel.setId(dto.getId());
+                    courtLevel.setCourtLevelId(dto.getId());
                     courtLevel.setName(dto.getName());
                     courtLevel.setCode(dto.getCode());
                     courtLevel.setCreatedAt(now);
@@ -101,7 +101,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     public CourtLevels add(CourtLevelDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        CourtLevels court = new CourtLevels(dto.getId(), dto.getName(), dto.getCode(),
+        CourtLevels court = new CourtLevels(null,dto.getId(), dto.getName(), dto.getCode(),
                 now, now, null);
         CourtLevels courtLevel = courtLevelRepository.save(court);
         log.info("SAVED :{}", courtLevel.toString());
@@ -109,7 +109,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     }
 
     @Override
-    @Cacheable(value = "courtLevels")
+//    @Cacheable(value = "courtLevels")
     public List<MasterDataResponseDto> getAll() {
         return courtLevelRepository.findAll()
                 .stream()

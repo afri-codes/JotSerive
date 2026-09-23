@@ -5,6 +5,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 
 import java.time.LocalDate;
+import java.util.List;
 
 
 @Entity
