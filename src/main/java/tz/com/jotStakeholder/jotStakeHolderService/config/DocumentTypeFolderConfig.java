@@ -12,5 +12,6 @@ import java.util.Map;
 @Configuration
 @ConfigurationProperties(prefix = "file.upload")
 public class DocumentTypeFolderConfig {
+    private String baseDir;
     private Map<String, String> paths;
 }

@@ -17,4 +17,5 @@ public interface CourtExemptionService {
     CourtExemption deleteById(Long courtLevelId);
     CourtExemption updateCourtLevel(Long courtLevelId, CourtExemptionDto courtLevel);
     void fetchAndSaveCourtExemptions();
+    String getCourtExemptionList(String esbBody) throws Exception;
 }

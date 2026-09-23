@@ -1,5 +1,9 @@
 package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
 
+import com.jcraft.jsch.Channel;
+import com.jcraft.jsch.ChannelSftp;
+import com.jcraft.jsch.JSch;
+import com.jcraft.jsch.Session;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -48,6 +52,7 @@ public class FileServiceImpl implements FileService {
     private final AdmissionDocumentRepository admissionDocumentRepository;
     private final CaseFiledProducer caseFiledProducer;
     private final MemorandumAppealRepository memorandumAppealRepository;
+    private final SftpProperties sftpProperties;
 
     static {
         mimeTypesMap.put("pdf", "application/pdf");
@@ -75,9 +80,9 @@ public class FileServiceImpl implements FileService {
 
         Admission admission = admissionOpt.get();
 
-//        if (admission.getLabel() != Labels.DRAFT) {
-//            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
-//        }
+        if (admission.getLabel() != Labels.DRAFT) {
+            throw new JotException("Admission with Code " + fileUpload.getCaseCode() + " documents already filed");
+        }
 
         if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
             throw new JotException("No files provided");
@@ -101,6 +106,7 @@ public class FileServiceImpl implements FileService {
 
             String savedFileName =
                     saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
+            log.info("Saved file name: {}", savedFileName);
 
             Upload upload = new Upload();
             upload.setFileName(savedFileName);
@@ -215,34 +221,74 @@ public class FileServiceImpl implements FileService {
     }
 
 
+//    private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
+//        Tika tika = new Tika();
+//        String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
+//
+//        String savedFileName = Utils.generateUniqueFileNames(extension, admission);
+//
+//        String directoryPath = getFolder(documentType) ;
+//        log.info("Directory Path: {}", directoryPath);
+//        File directory = new File(directoryPath);
+//        if (!directory.exists()) {
+//            boolean created = directory.mkdirs(); // create all parent directories
+//            if (!created) {
+//                throw new RuntimeException("Failed to create directory: " + directoryPath);
+//            }
+//        }
+//
+//        String filePath = directoryPath + "/" + savedFileName;
+//
+//        try (FileOutputStream fos = new FileOutputStream(filePath)) {
+//            log.info("Saving file to path: {}", filePath);
+//            fos.write(data);
+//        } catch (FileNotFoundException e) {
+//            throw new RuntimeException(e);
+//        } catch (IOException e) {
+//            throw new RuntimeException(e);
+//        }
+//        log.info("File saved successfully: {}", savedFileName);
+//        return savedFileName;
+//    }
+
+
     private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
-        Tika tika = new Tika();
-        String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
 
-        String savedFileName = Utils.generateUniqueFileNames(extension, admission);
+        try {
+            Tika tika = new Tika();
+            String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
 
-        String directoryPath = getFolder(documentType) ;
-        log.info("Directory Path: {}", directoryPath);
-        File directory = new File(directoryPath);
-        if (!directory.exists()) {
-            boolean created = directory.mkdirs(); // create all parent directories
-            if (!created) {
-                throw new RuntimeException("Failed to create directory: " + directoryPath);
+            String savedFileName = Utils.generateUniqueFileNames(extension, admission);
+
+            String directoryPath = getFolder(documentType); // e.g /attachments/admission-documents
+
+            log.info("Remote Directory Path: {}", directoryPath);
+
+            ChannelSftp sftp = connect(); // your SFTP connection
+
+            // ✅ Create directories if not exist
+            createDirectories(sftp, directoryPath);
+
+            String remoteFilePath = directoryPath + "/" + savedFileName;
+
+            // ✅ Convert byte[] → InputStream
+            try (InputStream inputStream = new ByteArrayInputStream(data)) {
+
+                log.info("Uploading file to: {}", remoteFilePath);
+
+                sftp.put(inputStream, remoteFilePath);
             }
-        }
 
-        String filePath = directoryPath + "/" + savedFileName;
+            log.info("File uploaded successfully: {}", savedFileName);
 
-        try (FileOutputStream fos = new FileOutputStream(filePath)) {
-            log.info("Saving file to path: {}", filePath);
-            fos.write(data);
-        } catch (FileNotFoundException e) {
-            throw new RuntimeException(e);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+//            return remoteFilePath; // ✅ store full path in DB
+            return savedFileName; // ✅ store full path in DB
+
+
+        } catch (Exception e) {
+            log.error("SFTP upload failed", e);
+            throw new RuntimeException("File upload failed", e);
         }
-        log.info("File saved successfully: {}", savedFileName);
-        return savedFileName;
     }
 
     private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) {
@@ -382,20 +428,77 @@ public class FileServiceImpl implements FileService {
         return savedFileName;
     }
 
+//    private String getFolder(DocumentType documentType) {
+//        log.info("Getting folder for document type: {}", documentType.name());
+//        var p = documentTypeFolderConfig.getPaths();
+//        if(p == null){
+//            throw new JotException("Destination folder for " + documentType.name() + " is not properly configured");
+//        }else{
+//            String path = p.getOrDefault(documentType.name(),p.get("DEFAULT"));
+//            log.info("Resolved folder path: {}", path);
+//            log.info("Path folder path: {}", p);
+//            return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
+//
+//        }
+//
+//
+//    }
+
     private String getFolder(DocumentType documentType) {
         log.info("Getting folder for document type: {}", documentType.name());
         var p = documentTypeFolderConfig.getPaths();
-        if(p == null){
-            throw new JotException("Destination folder for " + documentType.name() + " is not properly configured");
-        }else{
-            String path = p.getOrDefault(documentType.name(),p.get("DEFAULT"));
-            log.info("Resolved folder path: {}", path);
-            log.info("Path folder path: {}", p);
-            return Objects.requireNonNull( path, "Destination folder for " + documentType.name() + " is not properly configured");
-
+        if (p == null || p.isEmpty()) {
+            throw new JotException("Upload paths not configured");
+        }
+        String path = p.getOrDefault(documentType.name(), p.get("DEFAULT"));
+        if (path == null) {
+            throw new JotException("Destination folder for " + documentType.name() + " is not configured");
         }
 
+        log.info("Resolved folder path: {}", path);
 
+        // combine with base dir (REMOTE server path)
+        return documentTypeFolderConfig.getBaseDir() + path;
+    }
+
+
+
+    private ChannelSftp connect() throws Exception {
+
+        JSch jsch = new JSch();
+        Session session = jsch.getSession(
+                sftpProperties.getUsername(),
+                sftpProperties.getHost(),
+                sftpProperties.getPort()
+        );
+
+        session.setPassword(sftpProperties.getPassword());
+        session.setConfig("StrictHostKeyChecking", "no");
+
+        session.connect();
+
+        Channel channel = session.openChannel("sftp");
+        channel.connect();
+
+        return (ChannelSftp) channel;
+    }
+
+    private void createDirectories(ChannelSftp sftp, String path) throws Exception {
+
+        String[] folders = path.split("/");
+        String current = "";
+
+        for (String folder : folders) {
+            if (folder.isEmpty()) continue;
+
+            current += "/" + folder;
+
+            try {
+                sftp.cd(current);
+            } catch (Exception e) {
+                sftp.mkdir(current);
+            }
+        }
     }
 
     private void checkOrCreateFolder(String folderPath) {

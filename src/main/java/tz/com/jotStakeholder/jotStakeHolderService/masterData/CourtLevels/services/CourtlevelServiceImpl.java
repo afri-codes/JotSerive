@@ -3,12 +3,14 @@ package tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtLevels.servi
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
@@ -24,6 +26,8 @@ import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataListJson
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 
 import org.springframework.data.domain.Pageable;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.PaginationMeta;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
@@ -47,7 +51,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
 
     @Override
-    @CacheEvict(value = "courtLevels", allEntries = true)
+//    @CacheEvict(value = "courtLevels", allEntries = true)
     public void fetchAndSaveCourtLevels() {
 
 
@@ -61,7 +65,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
             for (CourtLevelDto dto : courtLevels) {
                 CourtLevels courtLevel;
 
-                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findById(dto.getId());
+                Optional<CourtLevels> existingCourtLevel = courtLevelRepository.findByCourtLevelId(dto.getId());
 
                 if (existingCourtLevel.isPresent()) {
 
@@ -73,7 +77,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 } else {
                     courtLevel = new CourtLevels();
                     courtLevel.setUuid(UUID.randomUUID());
-                    courtLevel.setId(dto.getId());
+                    courtLevel.setCourtLevelId(dto.getId());
                     courtLevel.setName(dto.getName());
                     courtLevel.setCode(dto.getCode());
                     courtLevel.setCreatedAt(now);
@@ -97,7 +101,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     public CourtLevels add(CourtLevelDto dto) {
 
         LocalDateTime now = LocalDateTime.now();
-        CourtLevels court = new CourtLevels(dto.getId(), dto.getName(), dto.getCode(),
+        CourtLevels court = new CourtLevels(null,dto.getId(), dto.getName(), dto.getCode(),
                 now, now, null);
         CourtLevels courtLevel = courtLevelRepository.save(court);
         log.info("SAVED :{}", courtLevel.toString());
@@ -105,7 +109,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
     }
 
     @Override
-    @Cacheable(value = "courtLevels")
+//    @Cacheable(value = "courtLevels")
     public List<MasterDataResponseDto> getAll() {
         return courtLevelRepository.findAll()
                 .stream()
@@ -128,36 +132,58 @@ public class CourtlevelServiceImpl implements CourtLevelService {
 
         if (verifyingBody == null || verifyingBody.isBlank()) {
             return govEsbHelper.failureResponse(
-                    esbBody,
-                    "Invalid payload signature",
+                    null,
+                    "Signature verification has failed!!",
                     "json"
             );
         }
 
         log.info("The verified body is JSON to json {}", verifyingBody);
+        JsonMapper jsonMapper = new JsonMapper();
+        JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+        String govEsbRequestId = esbDataNode.get("requestId").asText();
+        JsonNode esbBodyNode = esbDataNode.get("esbBody");
 
+        int pageNumber = esbBodyNode.get("pageNumber").asInt(1);
+        int perPage = esbBodyNode.get("perPage").asInt(10);
+
+        log.info(
+                "Pagination - page: {}, perPage: {}",
+                pageNumber,
+                perPage
+        );
+
+        List<Long> courtLevelIds = List.of(2L,3L,4L,5L); //Court level allowed
+        Pageable pageable = PageRequest.of(pageNumber - 1, perPage);
+        Page<CourtLevels> courtLevels = courtLevelRepository.findByIdIn(courtLevelIds,pageable);
         List<MasterDataResponseDto> details =
-                courtLevelRepository.findAll()
+                courtLevels.getContent()
                         .stream()
                         .map(this::mapToResponse)
                         .toList();
 
-        MasterDataListJsonResponse response =
-                new MasterDataListJsonResponse(details);
+        int currentPage = courtLevels.getNumber() + 1;
+        Integer from = courtLevels.getNumberOfElements() == 0
+                ? null
+                : (courtLevels.getNumber()
+                * courtLevels.getSize()) + 1;
 
-        String jsonData =
-                objectMapper.writeValueAsString(response);
+        Integer to = courtLevels.getNumberOfElements() == 0
+                ? null
+                : from + courtLevels.getNumberOfElements() - 1;
+
+        PaginationMeta meta = new PaginationMeta(currentPage, from, courtLevels.getTotalPages(), courtLevels.hasNext() ? currentPage + 1 : null, courtLevels.getSize(), to,
+                courtLevels.getTotalElements()
+        );
+
+        MasterDataListJsonResponse response = new MasterDataListJsonResponse(details, meta);
+
+        String jsonData = objectMapper.writeValueAsString(response);
 
         log.info("The payload after write: {}", jsonData);
 
-        String response1 =
-                govEsbHelper.successResponse(
-                        jsonData,
-                        "json"
-                );
-
-        log.info("To GovESB JSON to json: {}", response1);
-
+        String response1 = govEsbHelper.successResponse(jsonData, "json");
+        log.info("To GovESB JSON: {}", response1);
         return response1;
     }
 

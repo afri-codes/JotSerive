@@ -1,12 +1,14 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import lombok.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
+import tz.com.jotStakeholder.jotStakeHolderService.config.validationsFiles.annotations.LookExist;
 
 @Entity
 @Table(name = "stakeholder_respondents")
@@ -94,7 +96,9 @@ public class Respondent extends BaseModel {
     @Column(name = "is_third_party")
     private Boolean isThirdParty = false;
 
+    @NotNull
     @Column(name = "appeal_notice_id")
+    @LookExist(entity = AppealNotice.class, fieldName = "id", message = "Appeal Notice with this ID does not exist")
     private Long appealNoticeId;
 
 }
