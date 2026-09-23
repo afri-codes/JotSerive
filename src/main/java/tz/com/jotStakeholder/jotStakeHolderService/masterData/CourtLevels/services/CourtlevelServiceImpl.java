@@ -153,7 +153,7 @@ public class CourtlevelServiceImpl implements CourtLevelService {
                 perPage
         );
 
-        List<Long> courtLevelIds = List.of(2L,3L,4L,5L); //Court level allowed
+        List<Long> courtLevelIds = List.of(16L,17L,18L,19L); //Court level allowed
         Pageable pageable = PageRequest.of(pageNumber - 1, perPage);
         Page<CourtLevels> courtLevels = courtLevelRepository.findByIdIn(courtLevelIds,pageable);
         List<MasterDataResponseDto> details =
