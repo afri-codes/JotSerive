@@ -144,8 +144,8 @@ public class CourtlevelServiceImpl implements CourtLevelService {
         String govEsbRequestId = esbDataNode.get("requestId").asText();
         JsonNode esbBodyNode = esbDataNode.get("esbBody");
 
-        Integer pageNumber = esbBodyNode.get("pageNumber").asInt(1);
-        Integer perPage = esbBodyNode.get("perPage").asInt(10);
+        int pageNumber = esbBodyNode.get("pageNumber").asInt(1);
+        int perPage = esbBodyNode.get("perPage").asInt(10);
 
         log.info(
                 "Pagination - page: {}, perPage: {}",
