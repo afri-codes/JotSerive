@@ -27,7 +27,7 @@ public class CourtLevels extends BaseModel {
     private Long id;
     @Column(name = "court_level_id")
     private Long courtLevelId;
-    @Column(name = "name")
+    @Column(name = "name", unique = true)
     private String name;
     @Column(name = "code")
     private String code;

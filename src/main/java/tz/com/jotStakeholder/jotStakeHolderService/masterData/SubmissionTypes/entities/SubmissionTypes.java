@@ -27,7 +27,7 @@ public class SubmissionTypes extends BaseModel {
     private Long id;
     @Column(name = "submission_type_id")
     private Long submissionTypeId;
-    @Column(name = "name")
+    @Column(name = "name", unique = true)
     private String name;
     @Column(name = "description")
     private String description;

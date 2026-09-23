@@ -27,7 +27,7 @@ public class CourtSubmission extends BaseModel {
     private Long id;
     @Column(name = "court_submission_id")
     private Long courtSubmissionId;
-    @Column(name = "name")
+    @Column(name = "name", unique = true)
     private String name;
     @Column(name = "case_register_id")
     private Long caseRegisterId;

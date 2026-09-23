@@ -27,7 +27,7 @@ public class CaseSubType extends BaseModel {
     private Long id;
     @Column(name = "case_subtype_id")
     private Long caseSubtypeId;
-    @Column(name = "name")
+    @Column(name = "name", unique = true)
     private String name;
     @Column(name = "case_register_id")
     private Long caseRegisterId;
