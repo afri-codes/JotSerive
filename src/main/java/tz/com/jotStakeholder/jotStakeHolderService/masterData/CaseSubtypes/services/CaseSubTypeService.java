@@ -17,4 +17,5 @@ public interface CaseSubTypeService {
     CaseSubType deleteById(Long courtLevelId);
     CaseSubType updateCourtLevel(Long courtLevelId, CaseSubtypeDto courtLevel);
     void fetchAndSaveCaseSubType();
+    String getCaseSubTypeList(String esbBody) throws Exception;
 }

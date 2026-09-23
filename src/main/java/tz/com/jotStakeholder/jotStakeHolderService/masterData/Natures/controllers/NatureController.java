@@ -39,5 +39,14 @@ public class NatureController {
 
     }
 
+    @Operation(summary = "Get all case nature")
+    @PostMapping("/case-natures/list")
+    public String getCaseNatureList(@RequestBody String esbBody) throws Exception {
+        String data =
+                natureService.getAllCaseNature(esbBody);
+        log.info("Case nature response two: {}", data);
+        return data;
+    }
+
 }
 

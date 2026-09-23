@@ -40,5 +40,14 @@ public class SubmissionTypeController {
 
     }
 
+    @Operation(summary = "Get all submission type list")
+    @PostMapping("/submission-types/list")
+    public String getAllSubmissionList(@RequestBody String esbBody) throws Exception {
+        String data =
+                submissionTypeService.getAllSubmissionTypes(esbBody);
+        log.info("Submission types response two: {}", data);
+        return data;
+    }
+
 }
 

@@ -45,7 +45,7 @@ public class CourtLevelController {
 
     }
 
-    @Operation(summary = "Get all court levels")
+    @Operation(summary = "Get all court levels list")
     @PostMapping("/court-levels/list")
     public String getCourtLevelList(@RequestBody String esbBody) throws Exception {
         String data =

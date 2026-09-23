@@ -7,4 +7,6 @@ import java.util.List;
 public interface CourtService {
     void addCourt();
     List<MasterDataResponseDto> getAll();
+
+    String getCourtList(String esbBody) throws Exception;
 }

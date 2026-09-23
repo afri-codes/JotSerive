@@ -1,9 +1,8 @@
 package tz.com.jotStakeholder.jotStakeHolderService.masterData;
 
 
-import lombok.AllArgsConstructor;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+import lombok.*;
+import org.apache.kafka.common.Uuid;
 
 import java.util.UUID;
 
@@ -13,4 +12,5 @@ import java.util.UUID;
 public class MasterDataResponseDto {
     private UUID uuid;
     private String name;
+
 }
