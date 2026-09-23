@@ -19,7 +19,9 @@ public interface CaseSubTypeRepository extends JpaRepository<CaseSubType, Long> 
 """)
     Page<CaseSubType> findAllCaseSubType(Pageable pageable);
 
-    Optional<CaseSubType> findByUuid(UUID caseSubtypeId);
+    Page<CaseSubType> findAllByCaseRegisterId(long l, Pageable pageable);
 
     Optional<CaseSubType> findByCaseSubtypeId(Long id);
+
+    Optional<CaseSubType> findByUuid(UUID uuid);
 }

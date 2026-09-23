@@ -17,4 +17,6 @@ public interface SubmissionTypeService {
     SubmissionTypes deleteById(Long courtLevelId);
     SubmissionTypes updateCourtLevel(Long courtLevelId, SubmissionTypeDto courtLevel);
     void fetchAndSaveSubmissionTypes();
+
+    String getAllSubmissionTypes(String esbBody) throws Exception;
 }

@@ -32,7 +32,6 @@ public class CourtExemptionController {
     }
 
 
-
     @Operation(summary = "Get all court exemptions")
     @GetMapping("/court-exemptions")
     public ResponseEntity<?> getAll() {
@@ -41,6 +40,14 @@ public class CourtExemptionController {
 
     }
 
+    @Operation(summary = "Get all court exemptions list")
+    @PostMapping("/court-exemption/list")
+    public String getCourtExemptionList(@RequestBody String esbBody) throws Exception {
+        String data =
+                courtExemptionService.getCourtExemptionList(esbBody);
+        log.info("Court exemption response two: {}", data);
+        return data;
+    }
 
 }
 

@@ -17,4 +17,5 @@ public interface NatureService {
     Nature deleteById(Long courtLevelId);
     Nature updateCourtLevel(Long courtLevelId, NatureDto courtLevel);
     void fetchAndSaveNature();
+    String getAllCaseNature(String esbBody) throws Exception;
 }

@@ -37,5 +37,14 @@ public class CaseSubTypeController {
         return apiResponseUtil.getResponse("case subType synced successfully", data,ResponseEnum.SUCCESS);
 
     }
+
+    @Operation(summary = "Get all case subTypes list")
+    @PostMapping("/case-subtypes/list")
+    public String getCaseSubtypeList(@RequestBody String esbBody) throws Exception {
+        String data =
+                caseSubTypeService.getCaseSubTypeList(esbBody);
+        log.info("Case subtype response two: {}", data);
+        return data;
+    }
 }
 

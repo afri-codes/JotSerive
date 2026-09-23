@@ -6,9 +6,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
@@ -39,5 +37,14 @@ public class CourtController {
         List<MasterDataResponseDto> data = courtService.getAll();
         return apiResponseUtil.getResponse("courts retrieved successfully", data,ResponseEnum.SUCCESS);
 
+    }
+
+    @Operation(summary = "Get all court list")
+    @PostMapping("/court/list")
+    public String getCourtList(@RequestBody String esbBody) throws Exception {
+        String data =
+                courtService.getCourtList(esbBody);
+        log.info("Courts response two: {}", data);
+        return data;
     }
 }

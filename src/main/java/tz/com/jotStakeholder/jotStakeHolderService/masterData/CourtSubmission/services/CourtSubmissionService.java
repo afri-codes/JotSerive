@@ -17,4 +17,5 @@ public interface CourtSubmissionService {
     CourtSubmission deleteById(Long courtLevelId);
     CourtSubmission updateCourtLevel(Long courtLevelId, CourtSubmissionDto courtLevel);
     void fetchAndSaveCourtSubmissions();
+    String getAllCourtSubmission(String esbBody) throws Exception;
 }
