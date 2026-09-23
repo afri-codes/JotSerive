@@ -103,7 +103,7 @@ public class CaseSubTypeServiceImpl implements CaseSubTypeService {
                 .stream()
                 .map(caseSubType -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(caseSubType.getUuid());
+                    dto.setUuid(caseSubType.getUuid());
                     dto.setName(caseSubType.getName());
                     return dto;
                 })

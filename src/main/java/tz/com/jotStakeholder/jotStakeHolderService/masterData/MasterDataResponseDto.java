@@ -11,6 +11,6 @@ import java.util.UUID;
 @AllArgsConstructor
 @NoArgsConstructor
 public class MasterDataResponseDto {
-    private UUID id;
+    private UUID uuid;
     private String name;
 }

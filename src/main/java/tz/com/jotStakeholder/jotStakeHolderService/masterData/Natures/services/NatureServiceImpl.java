@@ -93,7 +93,7 @@ public class NatureServiceImpl implements NatureService {
                 .stream()
                 .map(nature -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(nature.getUuid());
+                    dto.setUuid(nature.getUuid());
                     dto.setName(nature.getName());
                     return dto;
                 })

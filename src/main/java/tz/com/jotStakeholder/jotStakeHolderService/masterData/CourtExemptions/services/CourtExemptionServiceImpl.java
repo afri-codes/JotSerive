@@ -98,7 +98,7 @@ public class CourtExemptionServiceImpl implements CourtExemptionService {
                 .stream()
                 .map(courtExemption -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(courtExemption.getUuid());
+                    dto.setUuid(courtExemption.getUuid());
                     dto.setName(courtExemption.getName());
                     return dto;
                 })

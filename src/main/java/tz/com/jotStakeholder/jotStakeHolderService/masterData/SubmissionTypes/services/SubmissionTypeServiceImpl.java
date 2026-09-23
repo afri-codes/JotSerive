@@ -102,7 +102,7 @@ public class SubmissionTypeServiceImpl implements SubmissionTypeService {
                 .stream()
                 .map(submissionTypes -> {
                     MasterDataResponseDto dto = new MasterDataResponseDto();
-                    dto.setId(submissionTypes.getUuid());
+                    dto.setUuid(submissionTypes.getUuid());
                     dto.setName(submissionTypes.getName());
                     return dto;
                 })
