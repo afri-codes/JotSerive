@@ -25,7 +25,7 @@ import java.time.LocalDateTime;
 public class CourtLevels extends BaseModel {
     @Id
     private Long id;
-    @Column(name = "name")
+    @Column(name = "name", unique = true,nullable = false)
     private String name;
     @Column(name = "code")
     private String code;
