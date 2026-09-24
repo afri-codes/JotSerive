@@ -16,7 +16,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
