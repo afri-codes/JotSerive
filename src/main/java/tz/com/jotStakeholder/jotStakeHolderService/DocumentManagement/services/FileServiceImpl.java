@@ -340,135 +340,140 @@ public class FileServiceImpl implements FileService {
         if (upload == null) throw new JotException("Could find specified file for download");
         return doDownLoad(upload, fileDownload);
     }
+
     @Override
     public FileMetaData downloadFileByName(String fileName) {
         Upload upload = getFileByName(fileName);
         if (upload == null) throw new JotException("Could find specified file for download");
-        return doDownLoad(upload,null);
+        return doDownLoad(upload, null);
     }
 
     @Override
     public String uploadCivilAttBase64(String esbBody) throws Exception {
-        log.info("Request body: {}", esbBody);
-        String verifyingBody =
-                govEsbHelper.verifyThenReturnData(esbBody, "json");
+        try {
+            log.info("Request body: {}", esbBody);
+            String verifyingBody =
+                    govEsbHelper.verifyThenReturnData(esbBody, "json");
 
-        log.info("verification here : {}", verifyingBody);
+            log.info("verification here : {}", verifyingBody);
 
-        if (verifyingBody == null || verifyingBody.isBlank()) {
-            return govEsbHelper.failureResponse(
-                    null,
-                    "Signature verification has failed!!",
-                    "json"
-            );
-        }
-
-        log.info("The verified body is JSON to json {}", verifyingBody);
-        JsonMapper jsonMapper = new JsonMapper();
-        JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
-        JsonNode esbBodyNode = esbDataNode.get("esbBody");
-        // Mapping FileUpload with esbBody to get details
-        FileUpload fileUpload =
-                jsonMapper.treeToValue(
-                        esbBodyNode,
-                        FileUpload.class
-                );
-
-        Optional<Admission> admissionOpt =
-                admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
-
-        if (admissionOpt.isEmpty()) {
-            return govEsbHelper.failureResponse(
-                    null,
-                    "Admission with Code " + fileUpload.getCaseCode() + " not found",
-                    "json"
-            );
-        }
-
-        Admission admission = admissionOpt.get();
-
-        if (admission.getLabel() != Labels.DRAFT) {
-            return govEsbHelper.failureResponse(
-                    null,
-                    "Admission with Code " + fileUpload.getCaseCode() + " documents already filed",
-                    "json"
-            );
-        }
-
-        if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
-            return govEsbHelper.failureResponse(
-                    null,
-                    "No files provided",
-                    "json"
-            );
-        }
-
-        Upload lastUpload = null;
-        List<FileResponse> uploadedFiles = new ArrayList<>();
-        for (FileUploadDto f : fileUpload.getFiles()) {
-
-            if (f.getBase64File() == null) {
-                continue;
-            }
-
-            byte[] data;
-            try {
-                data = Base64.getDecoder().decode(f.getBase64File());
-            } catch (IllegalArgumentException ex) {
+            if (verifyingBody == null || verifyingBody.isBlank()) {
                 return govEsbHelper.failureResponse(
                         null,
-                        "Invalid Base64 for file: " + f.getName(),
+                        "Signature verification has failed!!",
                         "json"
                 );
             }
 
-            String savedFileName =
-                    saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
-            log.info("Saved file name: {}", savedFileName);
+            log.info("The verified body is JSON to json {}", verifyingBody);
+            JsonMapper jsonMapper = new JsonMapper();
+            JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            JsonNode esbBodyNode = esbDataNode.get("esbBody");
+            // Mapping FileUpload with esbBody to get details
+            FileUpload fileUpload =
+                    jsonMapper.treeToValue(
+                            esbBodyNode,
+                            FileUpload.class
+                    );
 
-            Upload upload = new Upload();
-            upload.setFileName(savedFileName);
-            upload.setFileType(DocumentType.ADMISSION_DOCUMENT);
-            upload.setCreatedBy("SYSTEM");
-            upload.setCreatedAt(LocalDateTime.now());
+            Optional<Admission> admissionOpt =
+                    admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
 
-            lastUpload = uploadRepository.save(upload);
+            if (admissionOpt.isEmpty()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Admission with Code " + fileUpload.getCaseCode() + " not found",
+                        "json"
+                );
+            }
 
-            Documents documents = new Documents();
-            documents.setAdmission(admission);
-            documents.setName(f.getName());
-            documents.setPath("documents/" + savedFileName);
-            documents.setFile(savedFileName);
-            documents.setCreatedBy("SYSTEM");
+            Admission admission = admissionOpt.get();
 
-            admissionDocumentRepository.save(documents);
+            if (admission.getLabel() != Labels.DRAFT) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Admission with Code " + fileUpload.getCaseCode() + " documents already filed",
+                        "json"
+                );
+            }
 
-            FileResponse fr = new FileResponse();
-            fr.setFileName(f.getName());
-            fr.setFile(savedFileName);
-            fr.setFilePath("documents/" + savedFileName);
+            if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "No files provided",
+                        "json"
+                );
+            }
 
-            uploadedFiles.add(fr);
+            Upload lastUpload = null;
+            List<FileResponse> uploadedFiles = new ArrayList<>();
+            for (FileUploadDto f : fileUpload.getFiles()) {
+
+                if (f.getBase64File() == null) {
+                    continue;
+                }
+
+                byte[] data;
+                try {
+                    data = Base64.getDecoder().decode(f.getBase64File());
+                } catch (IllegalArgumentException ex) {
+                    return govEsbHelper.failureResponse(
+                            null,
+                            "Invalid Base64 for file: " + f.getName(),
+                            "json"
+                    );
+                }
+
+                String savedFileName =
+                        saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
+                log.info("Saved file name: {}", savedFileName);
+
+                Upload upload = new Upload();
+                upload.setFileName(savedFileName);
+                upload.setFileType(DocumentType.ADMISSION_DOCUMENT);
+                upload.setCreatedBy("SYSTEM");
+                upload.setCreatedAt(LocalDateTime.now());
+
+                lastUpload = uploadRepository.save(upload);
+
+                Documents documents = new Documents();
+                documents.setAdmission(admission);
+                documents.setName(f.getName());
+                documents.setPath("documents/" + savedFileName);
+                documents.setFile(savedFileName);
+                documents.setCreatedBy("SYSTEM");
+
+                admissionDocumentRepository.save(documents);
+
+                FileResponse fr = new FileResponse();
+                fr.setFileName(f.getName());
+                fr.setFile(savedFileName);
+                fr.setFilePath("documents/" + savedFileName);
+
+                uploadedFiles.add(fr);
+            }
+
+            admission.setReferenceNumber(fileUpload.getReferenceNumber());
+            admission.setLabel(Labels.NEW);
+            admissionRepository.save(admission);
+
+            FiledDocumentsResponse response = new FiledDocumentsResponse();
+            response.setReferenceNumber(admission.getReferenceNumber());
+            response.setFiles(uploadedFiles);
+
+            caseFiledProducer.sendAdmissionDocuments(response);
+
+            // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("caseCode", fileUpload.getCaseCode());
+            data.put("message", "Success");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
+        } catch (Exception e) {
+            return govEsbHelper.failureResponse(null, "Error filing civil attachment: " + e.getMessage(), "json");
         }
-
-        admission.setReferenceNumber(fileUpload.getReferenceNumber());
-        admission.setLabel(Labels.NEW);
-        admissionRepository.save(admission);
-
-        FiledDocumentsResponse response = new FiledDocumentsResponse();
-        response.setReferenceNumber(admission.getReferenceNumber());
-        response.setFiles(uploadedFiles);
-
-        caseFiledProducer.sendAdmissionDocuments(response);
-
-        // create a response body to send to producer
-        ObjectNode data = jsonMapper.createObjectNode();
-        data.put("caseCode", fileUpload.getCaseCode());
-        data.put("message", "Success");
-        ObjectNode body = jsonMapper.createObjectNode();
-        body.set("data", data);
-        String esbResponse = jsonMapper.writeValueAsString(body);
-        return govEsbHelper.successResponse(esbResponse, "json");
     }
 
 
@@ -480,7 +485,7 @@ public class FileServiceImpl implements FileService {
     public FileMetaData downloadBase64File(String id) {
         Upload upload = getFileById(id);
         if (upload == null) throw new JotException("Could not find specified file for download");
-        return doDownLoad(upload,null);
+        return doDownLoad(upload, null);
     }
 
     @Override
@@ -592,7 +597,6 @@ public class FileServiceImpl implements FileService {
     }
 
 
-
     private ChannelSftp connect() throws Exception {
 
         JSch jsch = new JSch();
@@ -644,18 +648,17 @@ public class FileServiceImpl implements FileService {
                 throw new JotException("Admission with code " + fileDownload.getCaseCode() + " not found");
             }
 
-            String filePath = getFolder(upload.getFileType())+ "/" + upload.getFileName();
-            log.info("Going to find to {}",filePath);
+            String filePath = getFolder(upload.getFileType()) + "/" + upload.getFileName();
+            log.info("Going to find to {}", filePath);
             var contentType = getContentType(filePath);
             var bts = Files.readAllBytes(Paths.get(filePath));
             var downloadable = new FileMetaData(convertBytesToBase64(bts), contentType, upload.getFileName());
             downloadable.setFileDescription(upload.getFileDescription());
             downloadable.setBytes(bts);
             return downloadable;
-        } catch (NoSuchFileException e){
+        } catch (NoSuchFileException e) {
             throw new JotException("No Such File");
-        }
-        catch (IOException e) {
+        } catch (IOException e) {
             throw new RuntimeException(e);
         }
     }
