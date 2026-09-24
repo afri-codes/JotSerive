@@ -148,11 +148,11 @@ public class CasePartiesService {
         }
 
         // Process existing respondents wrapper
-        if (dto.getExistingRespondent() != null &&
-                dto.getExistingRespondent().getRespondentUuids() != null) {
+        if (dto.getExistingRespondents() != null &&
+                dto.getExistingRespondents().getRespondentUuids() != null) {
 
             PartyIds ids = processExistingEntries(
-                    dto.getExistingRespondent().getRespondentUuids(),
+                    dto.getExistingRespondents().getRespondentUuids(),
                     persistedAdmission.get()
             );
 

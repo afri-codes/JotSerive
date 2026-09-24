@@ -21,6 +21,6 @@ public class ApplicationDto {
     private CaseExemptionDto caseExemption;
     List<LegalPractitionerDto> legalPractitioner;
     ExistingComplainantsDto existingComplainants;
-    ExistingRespondentsDto existingRespondent;
+    ExistingRespondentsDto existingRespondents;
 
 }
