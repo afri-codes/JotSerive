@@ -57,6 +57,15 @@ public class FileController {
         }
     }
 
+    @PostMapping("/civil/attachments/base64")
+    public String uploadCivilAttachmentFileBase64(@RequestBody  String esbBody) {
+        try {
+            return fileService.uploadCivilAttBase64(esbBody);
+        } catch (Exception e) {
+            throw new JotException(e.getMessage());
+        }
+    }
+
     @PostMapping("/memorandum/uploads/base64")
     public ResponseEntity<?> memoUploadFileBase64(@RequestBody  @Valid MemoFileUpload memoFileUpload) {
         try {

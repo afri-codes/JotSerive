@@ -315,9 +315,11 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             caseFiledProducer.sendApplicationCase(applicationDto);
             // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("caseCode", admission.getUuid().toString());
+            data.put("message", "Case filed successfully Please Upload Documents");
             ObjectNode body = jsonMapper.createObjectNode();
-            body.put("CaseCode", String.valueOf(admission.getUuid()));
-            body.put("Message","Case filed successfully Please Upload Documents");
+            body.set("data", data);
             String esbResponse = jsonMapper.writeValueAsString(body);
             return govEsbHelper.successResponse(esbResponse,"json");
 

@@ -16,5 +16,6 @@ public class FileUpload {
 
     @NotBlank
     private String caseCode;
+    private String referenceNumber;
     List<FileUploadDto> files;
 }
