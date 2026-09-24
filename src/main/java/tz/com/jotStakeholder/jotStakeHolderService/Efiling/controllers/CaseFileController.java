@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.kafka.common.protocol.types.Field;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
@@ -52,13 +53,19 @@ public class CaseFileController {
         return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
     }
 
-    @Operation(summary = "File civil Application")
+    @Operation(summary = "File attached civil Application")
     @PostMapping("/attached-application")
-    public CustomApiResponse civilApplication(@Valid @RequestBody ApplicationDto applicationDto) {
+    public CustomApiResponse civilAttachedApplication(@Valid @RequestBody ApplicationDto applicationDto) {
         var applicationCase = caseEFilingService.applicationCase(applicationDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", applicationCase.getUuid());
         return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
+    }
+
+    @Operation(summary = "File civil Application")
+    @PostMapping("/civil-application")
+    public String civilApplication(@Valid @RequestBody String esbBody) throws Exception {
+        return caseEFilingService.civilApplication(esbBody);
     }
 
     @Operation(summary = "File civil Appeal against final decision")

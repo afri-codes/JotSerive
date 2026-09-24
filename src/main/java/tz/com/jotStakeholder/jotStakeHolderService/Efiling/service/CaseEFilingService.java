@@ -10,6 +10,8 @@ public interface CaseEFilingService {
 
     Admission applicationCase(ApplicationDto applicationDto);
 
+    String civilApplication(String esbBody) throws Exception;
+
     Admission finalDecisionAppeal(@Valid AppealFinalDecisionDto applicationDto);
 
     Admission interlocutoryAppeal(@Valid AppealFinalDecisionDto applicationDto);

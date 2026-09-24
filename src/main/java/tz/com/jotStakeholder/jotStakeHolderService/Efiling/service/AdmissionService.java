@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
@@ -158,6 +159,75 @@ public class AdmissionService {
         return savedAdmission;
     }
 
+    @Transactional
+    public Admission admissionEsbServiceMethod(JsonNode esbBody) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
+        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(applicationDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(applicationDto.getAdmission().getUrgency());
+        admission.setUrgentReason(applicationDto.getAdmission().getUrgentReason());
+        admission.setCurrency(applicationDto.getAdmission().getCurrency());
+        admission.setValue(applicationDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(profileId);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (applicationDto.getAdmission().getNature() != null && !applicationDto.getAdmission().getNature().isEmpty()) {
+
+            List<AdmissionNature> admissionNatures = applicationDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureId() != null)
+                    .map(natureDto -> {
+                        Nature nature = natureRepository.findByUuid(UUID.fromString(natureDto.getNatureId()))
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature ID: " + natureDto.getNatureId()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+
+                        return admissionNature;
+                    })
+                    .toList();
+
+            admissionNatureRepository.saveAll(admissionNatures);
+        }
+
+        return savedAdmission;
+    }
 
     @Transactional
     public Admission admissionPlainServiceMethod(PlaintDto applicationDto) {
