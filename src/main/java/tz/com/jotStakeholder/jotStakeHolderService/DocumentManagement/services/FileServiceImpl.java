@@ -3,10 +3,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.jcraft.jsch.Channel;
-import com.jcraft.jsch.ChannelSftp;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
+import com.jcraft.jsch.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -620,17 +617,23 @@ public class FileServiceImpl implements FileService {
     private void createDirectories(ChannelSftp sftp, String path) throws Exception {
 
         String[] folders = path.split("/");
-        String current = "";
 
         for (String folder : folders) {
-            if (folder.isEmpty()) continue;
 
-            current += "/" + folder;
+            if (folder == null || folder.isBlank()) {
+                continue;
+            }
 
             try {
-                sftp.cd(current);
-            } catch (Exception e) {
-                sftp.mkdir(current);
+                sftp.cd(folder);
+            } catch (SftpException e) {
+
+                if (e.id == ChannelSftp.SSH_FX_NO_SUCH_FILE) {
+                    sftp.mkdir(folder);
+                    sftp.cd(folder);
+                } else {
+                    throw e;
+                }
             }
         }
     }
