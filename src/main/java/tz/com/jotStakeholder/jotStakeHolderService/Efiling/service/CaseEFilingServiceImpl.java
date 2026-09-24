@@ -322,7 +322,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             return govEsbHelper.successResponse(esbResponse,"json");
 
         } catch (Exception e) {
-            throw new JotException("Error filing case: " + e.getMessage());
+            return govEsbHelper.failureResponse(null,"Error filing case: " + e.getMessage(),"json");
         }
     }
 
