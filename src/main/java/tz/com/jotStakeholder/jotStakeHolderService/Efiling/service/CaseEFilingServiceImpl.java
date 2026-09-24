@@ -148,9 +148,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                                 && !applicationDto.getExistingComplainants().getComplainantUuids().isEmpty();
 
                 boolean hasExistingRespondents =
-                        applicationDto.getExistingRespondent() != null
-                                && applicationDto.getExistingRespondent().getRespondentUuids().get(0).getUuid() != null
-                                && !applicationDto.getExistingRespondent().getRespondentUuids().isEmpty();
+                        applicationDto.getExistingRespondents() != null
+                                && applicationDto.getExistingRespondents().getRespondentUuids().get(0).getUuid() != null
+                                && !applicationDto.getExistingRespondents().getRespondentUuids().isEmpty();
 
 
                 if (hasExistingComplainants || hasExistingRespondents) {
@@ -268,7 +268,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                         applicationDto.getExistingComplainants() != null && applicationDto.getExistingComplainants().getComplainantUuids().get(0).getUuid() != null;
 
                 boolean hasExistingRespondents =
-                        applicationDto.getExistingRespondent() != null && applicationDto.getExistingRespondent().getRespondentUuids().get(0).getUuid() != null;
+                        applicationDto.getExistingRespondents() != null && applicationDto.getExistingRespondents().getRespondentUuids().get(0).getUuid() != null;
 
 
                 if (hasExistingComplainants || hasExistingRespondents) {
