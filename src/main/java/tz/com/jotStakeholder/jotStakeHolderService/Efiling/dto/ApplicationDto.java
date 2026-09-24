@@ -15,7 +15,6 @@ public class ApplicationDto {
     private String caseReference;
     private String enablingLaw;
     private String oathParticular;
-//    private String appealCaseReference;
     private AdmissionDto admission;
     List<ComplainantDto> complainant;
     List<RespondentDto> respondent;

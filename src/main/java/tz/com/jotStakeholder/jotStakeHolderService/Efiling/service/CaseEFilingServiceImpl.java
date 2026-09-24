@@ -1,7 +1,10 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -20,6 +23,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Events.AdmissionEventPublishe
 import tz.com.jotStakeholder.jotStakeHolderService.Events.CaseAdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
@@ -82,6 +86,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final AdmissionNatureRepository admissionNatureRepository;
     private final CourtSubmissionRepository courtSubmissionRepository;
     private final CaseSubTypeRepository caseSubTypeRepository;
+    private final GovEsbHelper5 govEsbHelper;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -199,6 +204,128 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             throw new JotException("Error filing case: " + e.getMessage());
         }
     }
+
+    @Override
+    public String civilApplication(String esbBody) throws Exception {
+        try {
+            log.info("Request body: {}", esbBody);
+            String verifyingBody =
+                    govEsbHelper.verifyThenReturnData(esbBody, "json");
+
+            log.info("verification here : {}", verifyingBody);
+
+            if (verifyingBody == null || verifyingBody.isBlank()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Signature verification has failed!!",
+                        "json"
+                );
+            }
+
+            log.info("The verified body is JSON to json {}", verifyingBody);
+            JsonMapper jsonMapper = new JsonMapper();
+            JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            JsonNode esbBodyNode = esbDataNode.get("esbBody");
+            // Mapping applicationDto with esbBody to get details
+            ApplicationDto applicationDto =
+                    jsonMapper.treeToValue(
+                            esbBodyNode,
+                            ApplicationDto.class
+                    );
+
+            Admission admission;
+            if(applicationDto.getAdmission() == null) {
+                log.info("Starting application case processing for Admission");
+                return null;
+            }else {
+
+                if(applicationDto.getAdmission() == null) {
+                    return govEsbHelper.failureResponse(null,"Admission details must be provided.","json");
+                }
+
+                if(applicationDto.getComplainant().isEmpty() && applicationDto.getRespondent().isEmpty()) {
+                    return govEsbHelper.failureResponse(null,"At least one complainant or respondent must be provided.","json");
+                }
+
+                if(applicationDto.getLegalPractitioner().isEmpty()) {
+                    return govEsbHelper.failureResponse(null,"At least one legal practitioner must be provided.","json");
+                }
+
+
+                if(applicationDto.getCaseReference() != null) {
+                    Optional<EcmsCases> details = ecmsCaseRepository.findByCaseReference(applicationDto.getCaseReference());
+                    if(details.isEmpty()){
+                        return govEsbHelper.failureResponse(null,"Case with reference number: " + applicationDto.getCaseReference() + " does not exist","json");
+
+                    }
+                }
+
+                admission = admissionService.admissionServiceMethod(applicationDto);
+                casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission,null);
+                casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
+
+                boolean hasExistingComplainants =
+                        applicationDto.getExistingComplainants() != null && applicationDto.getExistingComplainants().getComplainantUuids().get(0).getUuid() != null;
+
+                boolean hasExistingRespondents =
+                        applicationDto.getExistingRespondent() != null && applicationDto.getExistingRespondent().getRespondentUuids().get(0).getUuid() != null;
+
+
+                if (hasExistingComplainants || hasExistingRespondents) {
+                    casePartiesService.saveExistingParties(applicationDto, admission);
+                }
+
+                lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
+
+                ApplicationDetail applicationDetail = new ApplicationDetail();
+                applicationDetail.setUuid(UUID.randomUUID());
+                applicationDetail.setAdmission(admission);
+                applicationDetail.setCaseReference(applicationDto.getCaseReference() != null ? admission.getCaseReference() : null);
+                applicationDetail.setEnablingLaw(applicationDto.getEnablingLaw());
+                applicationDetail.setOathParticular(applicationDto.getOathParticular());
+                applicationDetail.setCreatedBy("SYSTEM");
+                applicationDetailRepository.save(applicationDetail);
+
+                Remark remark = new Remark();
+                remark.setUuid(UUID.randomUUID());
+                remark.setAdmission(admission);
+                remark.setReason("For Filing Petition Admission");
+                remark.setDate(LocalDate.now());
+                remark.setCreatedBy("SYSTEM");
+                remarkRepository.save(remark);
+
+            }
+
+            AdmissionDto admissionDto = applicationDto.getAdmission();
+            admissionDto.setReferenceNumber(admission.getReferenceNumber());
+            admissionDto.setCourtSubmissionIdLong(admission.getCourtSubmissionId());
+            admissionDto.setCourtIdLong(admission.getCourtId());
+            admissionDto.setCaseSubtypeIdLong(admission.getCaseSubtypeId());
+
+            List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
+            List<AdmissionNatureDto> natureDtos = new ArrayList<>();
+            for (AdmissionNature nature : admissionNature) {
+                log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
+                AdmissionNatureDto natureDto = new AdmissionNatureDto();
+                natureDto.setNatureIdLong(nature.getNature().getNatureId());
+                natureDto.setNatureId(nature.getNature().getUuid().toString());
+                natureDtos.add(natureDto);
+                admissionDto.setNature(natureDtos);
+            }
+
+            caseFiledProducer.sendApplicationCase(applicationDto);
+            // create a response body to send to producer
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.put("CaseCode", String.valueOf(admission.getUuid()));
+            body.put("Message","Case filed successfully Please Upload Documents");
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse,"json");
+
+        } catch (Exception e) {
+            throw new JotException("Error filing case: " + e.getMessage());
+        }
+    }
+
 
     @Override
     @Transactional
