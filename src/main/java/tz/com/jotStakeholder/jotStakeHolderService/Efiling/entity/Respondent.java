@@ -96,9 +96,14 @@ public class Respondent extends BaseModel {
     @Column(name = "is_third_party")
     private Boolean isThirdParty = false;
 
-    @NotNull
-    @Column(name = "appeal_notice_id")
-    @LookExist(entity = AppealNotice.class, fieldName = "id", message = "Appeal Notice with this ID does not exist")
-    private Long appealNoticeId;
+//    @NotNull
+//    @Column(name = "appeal_notice_id")
+//    @LookExist(entity = AppealNotice.class, fieldName = "id", message = "Appeal Notice with this ID does not exist")
+//    private Long appealNoticeId;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appeal_notice_id",
+            foreignKey = @ForeignKey(name = "respondents_appeal_notice_id_foreign"))
+    private AppealNotice appealNotice;
 
 }

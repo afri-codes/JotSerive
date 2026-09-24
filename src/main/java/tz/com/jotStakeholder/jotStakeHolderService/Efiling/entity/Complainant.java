@@ -79,11 +79,8 @@ public class Complainant extends BaseModel {
     @Column(name = "is_litigant")
     private Boolean isLitigant = false;
 
-    @Column(name = "appeal_notice_id")
-    @NotNull
-    @LookExist(entity = AppealNotice.class, fieldName = "id", message = "Appeal Notice with this ID does not exist")
-    private Long appealNoticeId;
-
-
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appeal_notice_id", foreignKey = @ForeignKey(name = "complainants_appeal_notice_id_foreign"))
+    private AppealNotice appealNotice;
 
 }

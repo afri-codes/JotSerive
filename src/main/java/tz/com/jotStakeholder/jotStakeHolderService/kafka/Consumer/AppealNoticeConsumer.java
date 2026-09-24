@@ -82,7 +82,7 @@ public class AppealNoticeConsumer {
                     complainant.setName(dto.getName());
                     complainant.setEmail(dto.getEmail());
                     complainant.setAddress(dto.getAddress());
-                    complainant.setAppealNoticeId(appealNotice.getId());
+                    complainant.setAppealNotice(appealNotice);
                     complainant.setAppearedAs(dto.getAppearedAs());
                     if (dto.getCountry() != null) {
                         complainant.setCountry(dto.getCountry().toString());
@@ -101,7 +101,7 @@ public class AppealNoticeConsumer {
                     respondent.setName(dto.getName());
                     respondent.setEmail(dto.getEmail());
                     respondent.setAddress(dto.getAddress());
-                    respondent.setAppealNoticeId(appealNotice.getId());
+                    respondent.setAppealNotice(appealNotice);
                     respondent.setAppearedAs(dto.getAppearedAs());
                     if (dto.getCountry() != null) {
                         respondent.setCountry(dto.getCountry().toString());
