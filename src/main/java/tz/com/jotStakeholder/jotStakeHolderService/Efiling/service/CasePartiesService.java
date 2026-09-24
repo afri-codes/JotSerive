@@ -25,10 +25,8 @@ public class CasePartiesService {
     private final RespondentRepository respondentRepository;
     private final EcmsPartyRepository ecmsCasePartyRepository;
     private final EfilingFeignClient efilingFeignClient;
-    private final AdmissionService admissionService;
     private final UserProfileService userProfileService;
     private final AppealNoticeRepository appealNoticeRepository;
-
 
     @Transactional
     public void addOrUpdateComplainants(List<ComplainantDto> dtos,Admission admission,AppealNotice appealNotice) {
@@ -131,7 +129,6 @@ public class CasePartiesService {
             appealNoticeRepository.save(persistedAppealNotice);
         }
     }
-
 
     @Transactional
     public void addOrUpdateRespondents(List<RespondentDto> dtos,Admission admission,AppealNotice appealNotice) {
@@ -298,7 +295,6 @@ public class CasePartiesService {
         admissionRepository.save(persistedAdmission.get());
     }
 
-
     @Transactional
     private PartyIds processExistingEntries(List<ArrayUuids> entries,
                                             Admission admission) {
@@ -348,11 +344,8 @@ public class CasePartiesService {
         return new PartyIds(firstComplainantId, firstRespondentId);
     }
 
-
     private record PartyIds(Long firstComplainantId,
                             Long firstRespondentId) {}
-
-
 
     private void validateRoleFlags(ArrayUuids entry) {
 
@@ -374,10 +367,6 @@ public class CasePartiesService {
         }
     }
 
-
-
-
-
     private Long getUserProfileId(String nidaNumber) {
 
         if (nidaNumber == null || nidaNumber.isBlank()) {
@@ -395,7 +384,5 @@ public class CasePartiesService {
 
         return userDetailsBody.getUserDetails().getProfileId();
     }
-
-
 
 }

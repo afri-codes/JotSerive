@@ -22,5 +22,5 @@ public interface FileService {
     FileMetaData downloadBase64FileByName(String fileName);
 
     FileMetaData downloadFileByName(String fileName);
-
+    String uploadCivilAttBase64(String esbBody) throws Exception;
 }

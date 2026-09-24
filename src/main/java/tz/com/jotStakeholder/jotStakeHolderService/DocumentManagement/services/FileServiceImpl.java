@@ -1,5 +1,8 @@
 package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.json.JsonMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.jcraft.jsch.Channel;
 import com.jcraft.jsch.ChannelSftp;
 import com.jcraft.jsch.JSch;
@@ -16,6 +19,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
@@ -23,6 +27,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionD
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.MemorandumAppealRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
@@ -53,6 +58,7 @@ public class FileServiceImpl implements FileService {
     private final CaseFiledProducer caseFiledProducer;
     private final MemorandumAppealRepository memorandumAppealRepository;
     private final SftpProperties sftpProperties;
+    private final GovEsbHelper5 govEsbHelper;
 
     static {
         mimeTypesMap.put("pdf", "application/pdf");
@@ -266,12 +272,12 @@ public class FileServiceImpl implements FileService {
 
             ChannelSftp sftp = connect(); // your SFTP connection
 
-            // ✅ Create directories if not exist
+            // Create directories if not exist
             createDirectories(sftp, directoryPath);
 
             String remoteFilePath = directoryPath + "/" + savedFileName;
 
-            // ✅ Convert byte[] → InputStream
+            // Convert byte[] → InputStream
             try (InputStream inputStream = new ByteArrayInputStream(data)) {
 
                 log.info("Uploading file to: {}", remoteFilePath);
@@ -281,8 +287,8 @@ public class FileServiceImpl implements FileService {
 
             log.info("File uploaded successfully: {}", savedFileName);
 
-//            return remoteFilePath; // ✅ store full path in DB
-            return savedFileName; // ✅ store full path in DB
+//            return remoteFilePath; // store full path in DB
+            return savedFileName; //  store full path in DB
 
 
         } catch (Exception e) {
@@ -339,6 +345,130 @@ public class FileServiceImpl implements FileService {
         Upload upload = getFileByName(fileName);
         if (upload == null) throw new JotException("Could find specified file for download");
         return doDownLoad(upload,null);
+    }
+
+    @Override
+    public String uploadCivilAttBase64(String esbBody) throws Exception {
+        log.info("Request body: {}", esbBody);
+        String verifyingBody =
+                govEsbHelper.verifyThenReturnData(esbBody, "json");
+
+        log.info("verification here : {}", verifyingBody);
+
+        if (verifyingBody == null || verifyingBody.isBlank()) {
+            return govEsbHelper.failureResponse(
+                    null,
+                    "Signature verification has failed!!",
+                    "json"
+            );
+        }
+
+        log.info("The verified body is JSON to json {}", verifyingBody);
+        JsonMapper jsonMapper = new JsonMapper();
+        JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+        JsonNode esbBodyNode = esbDataNode.get("esbBody");
+        // Mapping FileUpload with esbBody to get details
+        FileUpload fileUpload =
+                jsonMapper.treeToValue(
+                        esbBodyNode,
+                        FileUpload.class
+                );
+
+        Optional<Admission> admissionOpt =
+                admissionRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
+
+        if (admissionOpt.isEmpty()) {
+            return govEsbHelper.failureResponse(
+                    null,
+                    "Admission with Code " + fileUpload.getCaseCode() + " not found",
+                    "json"
+            );
+        }
+
+        Admission admission = admissionOpt.get();
+
+        if (admission.getLabel() != Labels.DRAFT) {
+            return govEsbHelper.failureResponse(
+                    null,
+                    "Admission with Code " + fileUpload.getCaseCode() + " documents already filed",
+                    "json"
+            );
+        }
+
+        if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
+            return govEsbHelper.failureResponse(
+                    null,
+                    "No files provided",
+                    "json"
+            );
+        }
+
+        Upload lastUpload = null;
+        List<FileResponse> uploadedFiles = new ArrayList<>();
+        for (FileUploadDto f : fileUpload.getFiles()) {
+
+            if (f.getBase64File() == null) {
+                continue;
+            }
+
+            byte[] data;
+            try {
+                data = Base64.getDecoder().decode(f.getBase64File());
+            } catch (IllegalArgumentException ex) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Invalid Base64 for file: " + f.getName(),
+                        "json"
+                );
+            }
+
+            String savedFileName =
+                    saveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, admission);
+            log.info("Saved file name: {}", savedFileName);
+
+            Upload upload = new Upload();
+            upload.setFileName(savedFileName);
+            upload.setFileType(DocumentType.ADMISSION_DOCUMENT);
+            upload.setCreatedBy("SYSTEM");
+            upload.setCreatedAt(LocalDateTime.now());
+
+            lastUpload = uploadRepository.save(upload);
+
+            Documents documents = new Documents();
+            documents.setAdmission(admission);
+            documents.setName(f.getName());
+            documents.setPath("documents/" + savedFileName);
+            documents.setFile(savedFileName);
+            documents.setCreatedBy("SYSTEM");
+
+            admissionDocumentRepository.save(documents);
+
+            FileResponse fr = new FileResponse();
+            fr.setFileName(f.getName());
+            fr.setFile(savedFileName);
+            fr.setFilePath("documents/" + savedFileName);
+
+            uploadedFiles.add(fr);
+        }
+
+        admission.setReferenceNumber(fileUpload.getReferenceNumber());
+        admission.setLabel(Labels.NEW);
+        admissionRepository.save(admission);
+
+        FiledDocumentsResponse response = new FiledDocumentsResponse();
+        response.setReferenceNumber(admission.getReferenceNumber());
+        response.setFiles(uploadedFiles);
+
+        caseFiledProducer.sendAdmissionDocuments(response);
+
+        // create a response body to send to producer
+        ObjectNode data = jsonMapper.createObjectNode();
+        data.put("caseCode", fileUpload.getCaseCode());
+        data.put("message", "Success");
+        ObjectNode body = jsonMapper.createObjectNode();
+        body.set("data", data);
+        String esbResponse = jsonMapper.writeValueAsString(body);
+        return govEsbHelper.successResponse(esbResponse, "json");
     }
 
 
