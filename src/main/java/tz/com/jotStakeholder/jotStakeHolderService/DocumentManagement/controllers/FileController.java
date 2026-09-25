@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.controllers;
 
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.InputStreamResource;
@@ -57,6 +58,7 @@ public class FileController {
         }
     }
 
+    @Operation(summary = "Upload civil attachments via esb")
     @PostMapping("/civil/attachments/base64")
     public String uploadCivilAttachmentFileBase64(@RequestBody  String esbBody) {
         try {

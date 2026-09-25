@@ -23,7 +23,9 @@ import tz.com.jotStakeholder.jotStakeHolderService.Events.AdmissionEventPublishe
 import tz.com.jotStakeholder.jotStakeHolderService.Events.CaseAdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.EsbRequestService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.VerifiedEsbRequestDto;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
@@ -87,6 +89,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final CourtSubmissionRepository courtSubmissionRepository;
     private final CaseSubTypeRepository caseSubTypeRepository;
     private final GovEsbHelper5 govEsbHelper;
+    private final EsbRequestService esbRequestService;
 
     private static final Map<String, String> mimeTypesMap = new HashMap<>();
     private static final Map<String, String> fileExtenstionsMap = new HashMap<>();
@@ -919,6 +922,48 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         return dto;
     }
 
+    private String mapEntityToDtoString(EcmsCases entity) {
+
+        try {
+            CaseDetailsDto dto = new CaseDetailsDto();
+
+            dto.setCaseReference(entity.getCaseReference());
+            dto.setFilingDate(entity.getFilingDate());
+            dto.setCaseNo(entity.getCaseNo());
+            dto.setCaseCode(entity.getCaseCode());
+            dto.setCourt(entity.getCourt());
+            dto.setCourtLevel(entity.getCourtLevel());
+            dto.setCaseType(entity.getCaseType());
+            dto.setCaseSubtype(entity.getCaseSubtype());
+
+            List<PartiesResponseDto> complainants = new ArrayList<>();
+            List<PartiesResponseDto> respondents = new ArrayList<>();
+
+            for (EcmsCaseParty party : entity.getParties()) {
+
+                PartiesResponseDto p = new PartiesResponseDto();
+                p.setUuid(party.getUuid());
+                p.setName(party.getName());
+
+                if (party.getRole() == PartyRole.complainant) {
+                    complainants.add(p);
+                } else if (party.getRole() == PartyRole.respondent) {
+                    respondents.add(p);
+                }
+            }
+
+            dto.setComplainants(complainants);
+            dto.setRespondents(respondents);
+
+            return objectMapper.writeValueAsString(dto);
+
+        } catch (JsonProcessingException e) {
+            throw new JotException(
+                    "Failed to convert case details to JSON"
+            );
+        }
+    }
+
 
     private EcmsCases mapDtoToEntity(CaseDetailsDto dto) {
 
@@ -1121,6 +1166,185 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
 
         return appealNotice;
+    }
+
+    @Override
+    public String fileSubsequentDocument(String esbBody) throws Exception {
+
+        try {
+            log.info("Request body: {}", esbBody);
+            String verifyingBody =
+                    govEsbHelper.verifyThenReturnData(esbBody, "json");
+
+            log.info("verification here : {}", verifyingBody);
+
+            if (verifyingBody == null || verifyingBody.isBlank()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Signature verification has failed!!",
+                        "json"
+                );
+            }
+
+            log.info("The verified body is JSON to json {}", verifyingBody);
+            JsonMapper jsonMapper = new JsonMapper();
+            JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            JsonNode esbBodyNode = esbDataNode.get("esbBody");
+            // Mapping Reply Submission Dto with esbBody to get details
+            ReplySubmissionDto dto =
+                    jsonMapper.treeToValue(
+                            esbBodyNode,
+                            ReplySubmissionDto.class
+                    );
+
+            if (dto.getCaseReference() == null) {
+                return govEsbHelper.failureResponse(null,"Case Reference Number cannot be null","json");
+            }
+
+            log.info("case reference number: " + dto.getCaseReference());
+            CaseDetailsDto details = fetchCaseDetailsByReference(dto.getCaseReference());
+            log.info("case details: " + details.getCaseReference());
+
+            SubmissionTypes submissionType =
+                    submissionTypeRepository.findById(dto.getSubmissionTypeId())
+                            .orElse(null);
+
+            if (submissionType == null) {
+                return govEsbHelper.failureResponse(null,"Invalid submission type","json");
+            }
+
+            ReplySubmission reply = new ReplySubmission();
+            reply.setUuid(UUID.randomUUID());
+            reply.setReplyDate(LocalDate.now());
+            reply.setCaseReference(details.getCaseReference());
+            reply.setReplyContent(dto.getReplyContent());
+            reply.setSubmissionType(submissionType);
+            reply.setHasCourtFee(dto.getHasCourtFee());
+//            reply.setAdmissionId(civil.getAdmissionId());
+            reply.setCaseRegisterId(1L);
+//            reply.setCourtId(civil.getCourtId());
+            reply.setLabel(Labels.NEW);
+            reply.setStatus(true);
+            reply.setActive(true);
+            reply.setCreatedBy("SYSTEM");
+//            reply.setCaseNumber(civil.getCaseNo());
+
+            admissionService.generateActivationCode(reply);
+
+            ReplySubmission savedReply = replySubmissionRepository.save(reply);
+
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeId() != null) {
+
+                CourtExemption exemption = courtExemptionRepository.findById(dto.getExemptionTypeId()).orElse(null);
+
+                if (exemption == null) {
+                    return govEsbHelper.failureResponse(null,"Court exemption not found","json");
+                }
+
+                CaseExemption caseExemption = new CaseExemption();
+                caseExemption.setUuid(UUID.randomUUID());
+                caseExemption.setReplySubmission(savedReply);
+                caseExemption.setCourtExemption(exemption);
+                caseExemption.setCreatedBy("SYSTEM");
+                caseExemptionRepository.save(caseExemption);
+            }
+
+            FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
+            kafkaPayload.setReferenceNumber(details.getCaseReference());
+            kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
+            kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeId());
+            kafkaPayload.setReplyContent(dto.getReplyContent());
+            kafkaPayload.setHasCourtFee(dto.getHasCourtFee());
+            List<FileResponse> files = new ArrayList<>();
+
+            for (ReplyDocumentDto doc : dto.getReplyDocuments()) {
+
+                if (doc.getFileBase64() == null) continue;
+
+                byte[] data = Base64.getDecoder().decode(doc.getFileBase64());
+
+                String savedFile = saveSubsequentFileToDisks(data, DocumentType.REPLY_SUBMISSION, savedReply);
+
+                Upload upload = new Upload();
+                upload.setFileName(savedFile);
+                upload.setFileType(DocumentType.REPLY_SUBMISSION);
+                upload.setCreatedBy("SYSTEM");
+                upload.setCreatedAt(LocalDateTime.now());
+                uploadRepository.save(upload);
+
+                ReplyDocument replyDoc = new ReplyDocument();
+                replyDoc.setReply(savedReply);
+                replyDoc.setName(doc.getName());
+                replyDoc.setPath("reply_submission/" + savedFile);
+                replyDoc.setFile(savedFile);
+                replyDoc.setCreatedBy("SYSTEM");
+
+                replyDocumentRepository.save(replyDoc);
+                FileResponse fr = new FileResponse();
+                fr.setFileName(doc.getName());
+                fr.setReferenceNumber(null);
+                fr.setFilePath("reply_submission/" + savedFile);
+                fr.setFile(savedFile);
+                files.add(fr);
+            }
+
+            kafkaPayload.setFiles(files);
+
+            Remark remark = new Remark();
+            remark.setUuid(UUID.randomUUID());
+            remark.setReason("For Filing Subsequent Documents");
+            remark.setLabel(Labels.NEW);
+            remark.setDate(LocalDate.now());
+            remark.setCreatedBy("SYSTEM");
+            remarkRepository.save(remark);
+
+            caseFiledProducer.sendSubsequentSocument(kafkaPayload);
+
+            // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("submissionType", submissionType.getName());
+            data.put("caseReference", dto.getCaseReference());
+            data.put("message", "Submission document filed successfully");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
+
+        } catch (Exception e) {
+            return govEsbHelper.failureResponse(null,"Error filing subsequent documents: " + e.getMessage(),"json");
+        }
+    }
+
+    @Override
+    public String getCaseDetails(String esbBody) throws Exception {
+        try {
+            VerifiedEsbRequestDto verifiedEsbRequestDto = esbRequestService.verify(esbBody);
+            JsonNode esbBodyNode = verifiedEsbRequestDto.getEsbBody();
+            String requestId = verifiedEsbRequestDto.getRequestId();
+            String caseReference = esbBodyNode.get("caseReference").asText();
+
+            Optional<EcmsCases> cachedCase = ecmsCaseRepository.findByCaseReference(caseReference);
+
+            if (cachedCase.isPresent()) {
+                return mapEntityToDtoString(cachedCase.get());
+            }
+
+            CaseDetailsDto details = fetchCaseDetailsByReference(caseReference);
+
+            EcmsCases entity = mapDtoToEntity(details);
+            EcmsCases savedCase = ecmsCaseRepository.save(entity);
+
+            // create a response body to send to producer
+            JsonMapper jsonMapper = new JsonMapper();
+            String data = mapEntityToDtoString(savedCase);
+            JsonNode dataNode = jsonMapper.readTree(data);
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", dataNode);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
+        } catch (Exception e) {
+            return govEsbHelper.failureResponse(null,"Error try to get case details: " + e.getMessage(),"json");
+        }
     }
 
 
