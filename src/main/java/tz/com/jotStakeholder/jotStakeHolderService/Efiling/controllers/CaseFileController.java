@@ -14,6 +14,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.service.CaseEFilingSe
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,11 +37,17 @@ public class CaseFileController {
         return apiResponseUtil.getResponse(null, caseDetails, "Case Details Retrieved Successfully", ResponseEnum.SUCCESS);
     }
 
+    @Operation(summary = "Get case details by reference via esb")
+    @PostMapping("/details")
+    public String getCivilCaseDetails(@PathVariable String esbBody) throws Exception {
+        return caseEFilingService.getCaseDetails(esbBody);
+    }
+
 
     @Operation(summary = "Get user details by nida number")
     @GetMapping("/get-user-details/{nidaNumber}")
     public ResponseEntity<?> UserDetails(@PathVariable String nidaNumber) {
-         var userDetails = caseEFilingService.userDetails(nidaNumber);
+        var userDetails = caseEFilingService.userDetails(nidaNumber);
         return apiResponseUtil.getResponse(null, userDetails, "User Details Retrieved Successfully", ResponseEnum.SUCCESS);
     }
 
@@ -62,7 +69,7 @@ public class CaseFileController {
         return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
     }
 
-    @Operation(summary = "File civil Application")
+    @Operation(summary = "File civil Application via esb")
     @PostMapping("/civil-application")
     public String civilApplication(@Valid @RequestBody String esbBody) throws Exception {
         return caseEFilingService.civilApplication(esbBody);
@@ -119,9 +126,19 @@ public class CaseFileController {
     @Operation(summary = "File Subsequent Document")
     @PostMapping("/civil-subsequent-document")
     public CustomApiResponse subsequentDocument(@Valid @RequestBody ReplySubmissionDto replySubmissionDto) throws JsonProcessingException {
-       caseEFilingService.subsequentDocument(replySubmissionDto);
+        caseEFilingService.subsequentDocument(replySubmissionDto);
         Map<String, Object> responseData = new HashMap<>();
         return CustomApiResponse.ok("Subsequent Document successfully", responseData);
+    }
+
+    @Operation(summary = "File Civil Subsequent Document via esb")
+    @PostMapping("/file/civil-subsequent-document")
+    public String fileSubsequentDocument(@Valid @RequestBody String esbBody) {
+        try {
+            return caseEFilingService.fileSubsequentDocument(esbBody);
+        } catch (Exception e) {
+            throw new JotException(e.getMessage());
+        }
     }
 
 

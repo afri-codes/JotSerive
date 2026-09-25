@@ -35,4 +35,8 @@ public interface CaseEFilingService {
     UserProfileDto userDetails(String nidaNumber);
 
     AppealNotice coaApplicationCase(@Valid AppealApplicationNoticeDto applicationDto);
+
+    String fileSubsequentDocument(@Valid String esbBody) throws Exception;
+
+    String getCaseDetails(String esbBody) throws Exception;
 }
