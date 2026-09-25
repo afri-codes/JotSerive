@@ -38,7 +38,7 @@ public class CaseFileController {
     }
 
     @Operation(summary = "Get case details by reference via esb")
-    @GetMapping("/details/{caseReference}")
+    @PostMapping("/details")
     public String getCivilCaseDetails(@PathVariable String esbBody) throws Exception {
         return caseEFilingService.getCaseDetails(esbBody);
     }
