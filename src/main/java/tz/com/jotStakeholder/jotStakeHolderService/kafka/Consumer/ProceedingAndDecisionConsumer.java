@@ -51,7 +51,7 @@ public class ProceedingAndDecisionConsumer {
                 civilAssignment.setChangeRequest(message.getAssignmentData().getChangeRequest());
                 civilAssignment.setMode(message.getAssignmentData().getMode());
                 civilAssignment.setSeniorityId(message.getAssignmentData().getSeniorityId());
-                civilAssignment .setProfileId(message.getAssignmentData().getProfileId());
+                civilAssignment.setProfileId(message.getAssignmentData().getProfileId());
                 civilAssignment.setCreatedBy("SYSTEM");
                 civilAssignment.setReason(message.getAssignmentData().getReason());
                 civilAssignmentRepository.save(civilAssignment);

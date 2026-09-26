@@ -13,6 +13,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionR
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdjournmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -23,9 +24,8 @@ import java.util.UUID;
 public class AdjournmentConsumer {
 
     private final AdmissionRepository admissionRepository;
-    private final RemarkRepository remarkRepository;
-    private final CivilAssignmentRepository civilAssignmentRepository;
     private final AdjournmentRepository adjournmentRepository;
+    private final GovesbProducer govesbProducer;
 
 
     @KafkaListener(
@@ -49,6 +49,7 @@ public class AdjournmentConsumer {
                 adjournment.setStageDate(message.getAdjournmentData().getStageDate());
                 adjournment.setCaseStageName(message.getAdjournmentData().getNextStage());
                 adjournment.setCreatedBy("SYSTEM");
+                govesbProducer.sendCaseUpdateDetails(adjournment);
                 adjournmentRepository.save(adjournment);
 
                 log.info("Updated adjournments status for referenceNumber={}", message.getReferenceNumber());

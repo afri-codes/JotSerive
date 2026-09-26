@@ -17,11 +17,13 @@ public class CivilAssignmentDto {
     private Boolean status;
     private Boolean active;
     private Long civilId;
+    private String caseReference;
     private Long profileId;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     private Boolean isReopen;
     private Long assignedBy;
+    private String assignedTo;
     private String changeRequest;
     private Boolean changeStatus;
     private String removeReason;
