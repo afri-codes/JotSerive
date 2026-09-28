@@ -40,6 +40,9 @@ public class CivilAssignment extends BaseModel {
     @Column(name = "civil_id")
     private Long civilId;
 
+    @Column(name = "case_reference", nullable = false)
+    private String caseReference;
+
     @Column(name = "profile_id")
     private Long profileId;
 

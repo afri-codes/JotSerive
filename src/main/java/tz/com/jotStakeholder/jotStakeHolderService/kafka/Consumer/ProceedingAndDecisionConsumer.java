@@ -8,10 +8,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.DecisionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.CivilDecisionAndProceedingCallBackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -22,8 +26,9 @@ import java.util.UUID;
 public class ProceedingAndDecisionConsumer {
 
     private final AdmissionRepository admissionRepository;
-    private final RemarkRepository remarkRepository;
-    private final CivilAssignmentRepository civilAssignmentRepository;
+    private final DecisionRepository decisionRepository;
+    private final GovesbProducer govesbProducer;
+
 
     @KafkaListener(
             topics = "case-proceeding-decision-topic",
@@ -32,33 +37,28 @@ public class ProceedingAndDecisionConsumer {
     )
 
     @Transactional
-    public void consumeAssignmentCase(AssignmentCallbackDto message) {
+    public void consumeCaseDecision(CivilDecisionAndProceedingCallBackDto message) {
         try {
-            log.info("Received admitted case: referenceNumber={}, assignmentData={}",
+            log.info("Received admitted case: referenceNumber={}, decisionDate={}",
                     message.getReferenceNumber(),
-                    message.getAssignmentData().getAssignmentDate()
+                    message.getDecisionDate()
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
             if(admission.isPresent()){
-              //store data in assignment Table
-                CivilAssignment civilAssignment = new CivilAssignment();
-                civilAssignment.setUuid(UUID.randomUUID());
-                civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
-                civilAssignment.setCivilId(message.getAssignmentData().getCivilId());
-                civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
-                civilAssignment.setActive(message.getAssignmentData().getActive());
-                civilAssignment.setStatus(message.getAssignmentData().getStatus());
-                civilAssignment.setChangeRequest(message.getAssignmentData().getChangeRequest());
-                civilAssignment.setMode(message.getAssignmentData().getMode());
-                civilAssignment.setSeniorityId(message.getAssignmentData().getSeniorityId());
-                civilAssignment .setProfileId(message.getAssignmentData().getProfileId());
-                civilAssignment.setCreatedBy("SYSTEM");
-                civilAssignment.setReason(message.getAssignmentData().getReason());
-                civilAssignmentRepository.save(civilAssignment);
+              //store data in civil decision Table
+                Decision decision = new Decision();
+                decision.setUuid(UUID.randomUUID());
+                decision.setCaseReference(message.getCaseReference());
+                decision.setDecisionDate(message.getDecisionDate());
+                decision.setDecisionType(message.getDecisionType());
+                decision.setDecision(message.getDecision());
+                decision.setProceedings(message.getProceedings());
 
-                log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
+                govesbProducer.sendCaseDecisionDetails(decision);
+                decisionRepository.save(decision);
+                log.info("Updated case decision for referenceNumber={}", message.getReferenceNumber());
             } else {
-                log.warn("assignment not found for referenceNumber={}", message.getReferenceNumber());
+                log.warn("case decision not found for referenceNumber={}", message.getReferenceNumber());
             }
         } catch (Exception e) {
             log.error("Failed to process Kafka message", e);

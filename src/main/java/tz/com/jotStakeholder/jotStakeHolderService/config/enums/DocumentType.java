@@ -3,7 +3,9 @@ package tz.com.jotStakeholder.jotStakeHolderService.config.enums;
 public enum DocumentType {
     ADMISSION_DOCUMENT("admission document"),
     REPLY_SUBMISSION("reply submission"),
-    MEMORANDUM_DOCUMENT("memorandum document");
+    MEMORANDUM_DOCUMENT("memorandum document"),
+    PROCEEDINGS_DOCUMENT("proceedings document"),
+    DECISION_DOCUMENT("decision document");
 
     private final String displayName;
 
