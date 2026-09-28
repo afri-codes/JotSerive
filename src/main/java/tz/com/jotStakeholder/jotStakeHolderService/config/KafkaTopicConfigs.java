@@ -82,6 +82,15 @@ public class KafkaTopicConfigs {
                 .build();
     }
 
+    @Bean
+    public NewTopic govesCoabPushNoticeDetailsTopic() {
+        return TopicBuilder
+                .name("govesb-coa-push-notice-details-topic")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
+
 
     @Bean NewTopic gateWayOutBoxTopic() {
         return TopicBuilder.name("outbox-gateway-events")

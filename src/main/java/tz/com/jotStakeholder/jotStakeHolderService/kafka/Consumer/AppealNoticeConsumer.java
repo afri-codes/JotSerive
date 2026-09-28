@@ -11,6 +11,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.PartyDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -25,6 +26,8 @@ public class AppealNoticeConsumer {
     private final ComplainantRepository complainantRepository;
     private final RespondentRepository respondentRepository;
     private final RemarkRepository remarkRepository;
+    private final GovesbProducer govesbProducer;
+
 
     @KafkaListener(
             topics = "appeal-notice-topic",
@@ -120,6 +123,8 @@ public class AppealNoticeConsumer {
             if (!respondents.isEmpty()) {
                 respondentRepository.saveAll(respondents);
             }
+
+            govesbProducer.sendCoaNoticeDetails(message);
 
             Remark remark = new Remark();
             remark.setUuid(UUID.randomUUID());

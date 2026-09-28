@@ -8,16 +8,23 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.CivilAssignmentDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.PartyDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.RespondentDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Adjournment;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Complainant;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Respondent;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.CaseDecisionDto;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.CaseUpdatesDto;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.AppearedAs;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Gender;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
+
 
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
@@ -28,6 +35,10 @@ public class GovesbConsumer {
 
     @Value("${pushcode.case-decision-high-court}")
     private String pushCodeDecision;
+
+    @Value("${pushcode.coa-notice-details}")
+    private String pushCodeNoticeDetails;
+
     private final GovEsbHelper5 govEsbHelper;
     private final CivilAssignmentRepository civilAssignmentRepository;
     private final ObjectMapper objectMapper;
@@ -173,7 +184,7 @@ public class GovesbConsumer {
             log.info("Sending case decision payload: {}", jsonPayload);
             log.info("Push code: {}", pushCodeDecision);
             String response = govEsbHelper.pushData(
-                    pushCodeUpdate,
+                    pushCodeDecision,
                     jsonPayload,
                     "json"
             );
@@ -245,6 +256,130 @@ public class GovesbConsumer {
         }
     }
 
+    @KafkaListener(
+            topics = "govesb-coa-push-notice-details-topic",
+            groupId = "stakeholder-service-group"
+    )
+    public String pushCoaNoticeDetails(AppealNoticeCallbackDto message) {
+        if (message == null) {
+            throw new JotException("The body must be provided");
+        }
+        try {
+            QuasiTribunalsDetailsDto quasiTribunalsDetails = new QuasiTribunalsDetailsDto();
+            TribunalsDetails tribunalsDetails = new TribunalsDetails();
+            tribunalsDetails.setCaseNumber(message.getAppealNoticeData().getNoticeNo());
+            tribunalsDetails.setTrialJudge("Jina la Jaji");
+            tribunalsDetails.setJudgementDate(
+                    message.getAppealNoticeData().getSubmissionDate() != null
+                            ? message.getAppealNoticeData().getSubmissionDate().format(
+                            DateTimeFormatter.ofPattern("dd/MM/yyyy")
+                    ) : null
+            );
+
+            quasiTribunalsDetails.setDetails(tribunalsDetails);
+            PartiesDto parties = new PartiesDto();
+
+            List<PartyDto> complainants =
+                    message.getComplainantData()
+                            .stream()
+                            .map(this::mapComplainant)
+                            .toList();
+
+            List<PartyDto> respondents =
+                    message.getRespondentData()
+                            .stream()
+                            .map(this::mapRespondent)
+                            .toList();
+
+            parties.setComplainants(complainants);
+            parties.setRespondents(respondents);
+
+            CoANoticeDetailsDto coANoticeDetailsDto = new CoANoticeDetailsDto(
+                    message.getAppealNoticeData().getSubmissionDate(),
+                    message.getAppealNoticeData().getNoticeReference(),
+                    "Mahakama",
+                    quasiTribunalsDetails,
+                    parties
+            );
+
+
+            String jsonPayload = objectMapper.writeValueAsString(coANoticeDetailsDto);
+
+            log.info("Sending case decision payload: {}", jsonPayload);
+            log.info("Push code: {}", pushCodeNoticeDetails);
+            String response = govEsbHelper.pushData(
+                    pushCodeNoticeDetails,
+                    jsonPayload,
+                    "json"
+            );
+
+            if (response == null || response.isBlank()) {
+                throw new JotException(
+                        "No response received from GovESB"
+                );
+            }
+
+            JsonNode root = objectMapper.readTree(response);
+            boolean success = root.get("success").asBoolean(false);
+            if (!success) {
+                throw new JotException(
+                        root.get("message").asText(
+                                "GovESB request failed"
+                        )
+                );
+            }
+
+            JsonNode esbBody = root.get("esbBody");
+            if (!esbBody.isArray() || esbBody.isEmpty()) {
+                throw new JotException(
+                        "Invalid response received from GovESB"
+                );
+            }
+
+            JsonNode firstResponse = esbBody.get(0);
+            JsonNode responseNode = firstResponse.get("response");
+            boolean responseSuccess = responseNode.get("success").asBoolean(false);
+
+            if (!responseSuccess) {
+                String message_ = responseNode.get("esbBody").asText("GovESB response failed");
+                throw new JotException(message_);
+            }
+
+            log.info(
+                    "GovESB request successful. requestId={}, apiCode={}",
+                    firstResponse.get("requestId").asText(),
+                    firstResponse.get("apiCode").asText()
+            );
+
+            return response;
+
+
+        } catch (JsonProcessingException e) {
+
+            log.error(
+                    "Failed to serialize notice payload. noticeReference={}",
+                    message.getAppealNoticeData().getNoticeReference(),
+                    e
+            );
+
+            throw new JotException(
+                    "Failed to create notice details payload"
+            );
+
+        } catch (Exception e) {
+
+            log.error(
+                    "Failed to push notice details to GovESB. noticeReference={}",
+                    message.getAppealNoticeData().getNoticeReference(),
+                    e
+            );
+
+            throw new JotException(
+                    "Failed to push notice details to GovESB"
+            );
+        }
+    }
+
     private AssignmentDto mapToAssignmentDto(
             CivilAssignmentDto assignment
     ) {
@@ -254,6 +389,36 @@ public class GovesbConsumer {
         dto.setName(assignment.getAssignedTo());
         dto.setAssignmentDate(assignment.getAssignmentDate());
         dto.setStatus(assignment.getStatus());
+        return dto;
+    }
+
+    private PartyDto mapComplainant(PartyDto entity) {
+
+        PartyDto dto = new PartyDto();
+        dto.setName(entity.getName());
+        dto.setCountry(entity.getCountry());
+        dto.setAppearedAs(entity.getAppearedAs());
+        dto.setAddress(entity.getAddress());
+        dto.setTelephone(entity.getTelephone());
+        dto.setEmail(entity.getEmail());
+        dto.setGender(entity.getGender());
+        dto.setAge(entity.getAge());
+        dto.setPostcode(entity.getPostcode());
+        return dto;
+    }
+
+    private PartyDto mapRespondent(PartyDto entity) {
+
+        PartyDto dto = new PartyDto();
+        dto.setName(entity.getName());
+        dto.setCountry(entity.getCountry());
+        dto.setAppearedAs(entity.getAppearedAs());
+        dto.setAddress(entity.getAddress());
+        dto.setTelephone(entity.getTelephone());
+        dto.setEmail(entity.getEmail());
+        dto.setGender(entity.getGender());
+        dto.setAge(entity.getAge());
+        dto.setPostcode(entity.getPostcode());
         return dto;
     }
 }
