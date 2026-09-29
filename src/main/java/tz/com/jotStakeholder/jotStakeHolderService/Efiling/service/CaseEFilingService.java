@@ -34,9 +34,21 @@ public interface CaseEFilingService {
 
     UserProfileDto userDetails(String nidaNumber);
 
-    AppealNotice coaApplicationCase(@Valid AppealApplicationNoticeDto applicationDto);
+    AppealNotice coaApplicationCase(@Valid CoaApplicationDto applicationDto);
 
     String fileSubsequentDocument(@Valid String esbBody) throws Exception;
 
     String getCaseDetails(String esbBody) throws Exception;
+
+    String fileCoaMemorandumAppeal(@Valid String esbBody) throws Exception;
+
+    ReplySubmission coaCivilSubsequentDocument(@Valid CoaReplySubmissionDto dto);
+
+    String coaCivilSubsequentDocuments(@Valid String esbBody) throws Exception;
+
+    String getProbateCaseEstateByReference(@Valid String esbBody) throws Exception;
+
+    String coaEsbApplicationCase(@Valid String esbBody) throws Exception;
+
+    String getCoaCaseDetails(String esbBody) throws Exception;
 }

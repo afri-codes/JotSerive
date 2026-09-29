@@ -42,6 +42,12 @@ public class ReplySubmission extends BaseModel {
     @Column(name = "case_reference", length = 255)
     private String caseReference;
 
+    @Column(name = "notice_reference", length = 255)
+    private String noticeReference;
+
+    @Column(name = "appeal_reference", length = 255)
+    private String appealReference;
+
     @Column(name = "has_court_fee", nullable = false)
     private Boolean hasCourtFee = false;
 

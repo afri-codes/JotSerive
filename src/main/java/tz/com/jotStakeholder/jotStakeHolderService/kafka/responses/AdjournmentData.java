@@ -21,5 +21,10 @@ public class AdjournmentData {
     @JsonProperty("caseReference")
     private String caseReference;
 
+    @JsonProperty("appealReference")
+    private String appealReference;
+
+    @JsonProperty("noticeReference")
+    private String noticeReference;
 }
 

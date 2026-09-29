@@ -1,6 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils;
 
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.AppealNotice;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.ReplySubmission;
 
 import java.text.SimpleDateFormat;
@@ -28,6 +29,23 @@ public class Utils {
 
         String reference = admission != null && admission.getReference() != null
                 ? admission.getReferenceNumber()
+                : "NOREF";
+
+        if (!ext.startsWith(".")) {
+            ext = "." + ext;
+        }
+
+        String shortUuid = UUID.randomUUID().toString().substring(0, 8);
+
+        return timestamp + "_" + reference + "_" + shortUuid + ext;
+    }
+
+    public static String generateUniqueCoaFileNames(String ext, AppealNotice notice) {
+
+        String timestamp = new SimpleDateFormat("yyyyMMddHHmmss").format(new Date());
+
+        String reference = notice != null && notice.getAppealReference() != null
+                ? notice.getReferenceNumber()
                 : "NOREF";
 
         if (!ext.startsWith(".")) {

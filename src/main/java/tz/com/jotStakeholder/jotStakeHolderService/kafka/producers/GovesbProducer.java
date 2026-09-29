@@ -6,6 +6,7 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Adjournment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
 
 @Service
 @Slf4j
@@ -19,6 +20,18 @@ public class GovesbProducer {
 
     public void sendCaseDecisionDetails(Decision payload){
         kafkaTemplate.send("govesb-push-decision-proceeding-topic", payload);
+    }
+
+    public void sendCoaNoticeDetails(AppealNoticeCallbackDto payload){
+        kafkaTemplate.send("govesb-coa-push-notice-details-topic", payload);
+    }
+
+    public void sendCoaCaseUpdateDetails(Adjournment payload){
+        kafkaTemplate.send("govesb-coa-push-update-details-topic", payload);
+    }
+
+    public void sendCoaCaseDecisionDetails(Decision payload){
+        kafkaTemplate.send("govesb-coa-push-decision-details-topic", payload);
     }
 }
 

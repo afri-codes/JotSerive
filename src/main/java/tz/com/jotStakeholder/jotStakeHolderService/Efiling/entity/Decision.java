@@ -19,6 +19,12 @@ public class Decision extends BaseModel {
     @Column(name = "case_reference")
     private String caseReference;
 
+    @Column(name = "appeal_reference")
+    private String appealReference;
+
+    @Column(name = "notice_reference")
+    private String noticeReference;
+
     @Column(name = "decision_type")
     private String decisionType;
 

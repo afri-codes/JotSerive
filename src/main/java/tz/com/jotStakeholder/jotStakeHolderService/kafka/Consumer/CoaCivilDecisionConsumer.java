@@ -1,0 +1,62 @@
+package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
+
+import lombok.AllArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.kafka.annotation.KafkaListener;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.DecisionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.CivilDecisionAndProceedingCallBackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
+
+import java.util.Optional;
+import java.util.UUID;
+
+@Service
+@Slf4j
+@AllArgsConstructor
+public class CoaCivilDecisionConsumer {
+    private final AdmissionRepository admissionRepository;
+    private final DecisionRepository decisionRepository;
+    private final GovesbProducer govesbProducer;
+
+
+    @KafkaListener(
+            topics = "coa-case-decision-topic",
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaAssignmentListenerContainerFactory"
+    )
+
+    @Transactional
+    public void consumeCaseDecision(CivilDecisionAndProceedingCallBackDto message) {
+        try {
+            log.info("Received admitted case: referenceNumber={}, decisionDate={}",
+                    message.getReferenceNumber(),
+                    message.getDecisionDate()
+            );
+            Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
+            if(admission.isPresent()){
+                //store data in civil appeal decision Table
+                Decision decision = new Decision();
+                decision.setUuid(UUID.randomUUID());
+                decision.setAppealReference(message.getAppealReference());
+                decision.setNoticeReference(message.getNoticeReference());
+                decision.setDecisionDate(message.getDecisionDate());
+                decision.setDecisionType(message.getDecisionType());
+                decision.setDecision(message.getDecision());
+                decision.setProceedings(message.getProceedings());
+
+                govesbProducer.sendCoaCaseDecisionDetails(decision);
+                decisionRepository.save(decision);
+                log.info("Updated case decision for referenceNumber={}", message.getReferenceNumber());
+            } else {
+                log.warn("case decision not found for referenceNumber={}", message.getReferenceNumber());
+            }
+        } catch (Exception e) {
+            log.error("Failed to process Kafka message", e);
+        }
+    }
+}

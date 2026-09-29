@@ -82,6 +82,33 @@ public class KafkaTopicConfigs {
                 .build();
     }
 
+    @Bean
+    public NewTopic govesCoabPushNoticeDetailsTopic() {
+        return TopicBuilder
+                .name("govesb-coa-push-notice-details-topic")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
+
+    @Bean
+    public NewTopic govesbCoaPushUpdatesDetailsTopic() {
+        return TopicBuilder
+                .name("govesb-coa-push-update-details-topic")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
+
+    @Bean
+    public NewTopic govesbCoaCivilDecisionDetailsTopic() {
+        return TopicBuilder
+                .name("govesb-coa-push-decision-details-topic")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
+
 
     @Bean NewTopic gateWayOutBoxTopic() {
         return TopicBuilder.name("outbox-gateway-events")

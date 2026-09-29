@@ -30,6 +30,11 @@ public class Documents extends BaseModel {
     @JoinColumn(name = "admission_id")
     private Admission admission;
 
+    @ManyToOne
+    @JsonIgnore
+    @JoinColumn(name = "appeal_notice_id")
+    private AppealNotice appealNotice;
+
 
     @ManyToOne
     @JsonIgnore

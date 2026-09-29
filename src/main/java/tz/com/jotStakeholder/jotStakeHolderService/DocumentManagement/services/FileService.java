@@ -16,11 +16,11 @@ public interface FileService {
     Upload memoUploadFileBase64(@Valid MemoFileUpload upload);
     FileMetaData downloadFile(FileDownload fileDownload);
     FileMetaData downloadBase64File(String id);
-
     Upload getFileById(String id);
-
     FileMetaData downloadBase64FileByName(String fileName);
-
     FileMetaData downloadFileByName(String fileName);
     String uploadCivilAttBase64(String esbBody) throws Exception;
+    String coaMemoUploadFileBase64(String esbBody) throws Exception;
+
+    String uploadCoaCivilAttBase64(String esbBody) throws Exception;
 }
