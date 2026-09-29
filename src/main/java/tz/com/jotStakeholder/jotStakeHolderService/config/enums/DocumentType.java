@@ -5,6 +5,7 @@ public enum DocumentType {
     REPLY_SUBMISSION("reply submission"),
     MEMORANDUM_DOCUMENT("memorandum document"),
     PROCEEDINGS_DOCUMENT("proceedings document"),
+    COA_CIVIL_APPLICATION_DOCUMENT("coa civil application document"),
     DECISION_DOCUMENT("decision document");
 
     private final String displayName;

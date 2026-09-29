@@ -56,7 +56,10 @@ public class  Adjournment extends BaseModel {
     private Long civilId;
 
     @Column(name = "appeal_reference")
-    private Long appealReference;
+    private String appealReference;
+
+    @Column(name = "notice_reference")
+    private String noticeReference;
 
     @Column(name = "profile_id")
     private Long profileId;

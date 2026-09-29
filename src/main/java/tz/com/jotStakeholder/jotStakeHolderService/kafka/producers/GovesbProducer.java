@@ -25,5 +25,13 @@ public class GovesbProducer {
     public void sendCoaNoticeDetails(AppealNoticeCallbackDto payload){
         kafkaTemplate.send("govesb-coa-push-notice-details-topic", payload);
     }
+
+    public void sendCoaCaseUpdateDetails(Adjournment payload){
+        kafkaTemplate.send("govesb-coa-push-update-details-topic", payload);
+    }
+
+    public void sendCoaCaseDecisionDetails(Decision payload){
+        kafkaTemplate.send("govesb-coa-push-decision-details-topic", payload);
+    }
 }
 

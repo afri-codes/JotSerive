@@ -44,8 +44,9 @@ public class LegalPractitioner extends BaseModel {
     @Column(name = "appeal_intention_id")
     private Long appealIntentionId;
 
-    @Column(name = "appeal_notice_id")
-    private Long appealNoticeId;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "appeal_notice_id", foreignKey = @ForeignKey(name = "legal_practitioners_appeal_notice_id_foreign"))
+    private AppealNotice appealNotice;
 
     private String rollNumber;
 

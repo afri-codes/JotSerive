@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.PropertyNamingStrategies;
 import com.fasterxml.jackson.databind.annotation.JsonNaming;
 import lombok.*;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -48,5 +49,5 @@ public class AppealNoticeDTO {
     private Long complainantId;
     private Long respondentId;
     private Boolean isStay;
-    private Long applicationTypeId;
+    private UUID applicationTypeId;
 }

@@ -7,6 +7,8 @@ import java.time.LocalDate;
 @Data
 public class CivilDecisionAndProceedingCallBackDto {
      private String caseReference;
+     private String noticeReference;
+     private String appealReference;
      private String decisionType;
      private String referenceNumber;
      private LocalDate decisionDate;

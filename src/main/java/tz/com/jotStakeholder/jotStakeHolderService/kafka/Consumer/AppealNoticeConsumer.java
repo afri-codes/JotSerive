@@ -47,11 +47,9 @@ public class AppealNoticeConsumer {
             appealNotice.setCourtId(message.getAppealNoticeData().getCourtId());
             appealNotice.setCaseSubtypeId(message.getAppealNoticeData().getCaseSubtypeId());
             appealNotice.setDistrictId(message.getAppealNoticeData().getDistrictId());
-            appealNotice.setAppealCaseReference(message.getAppealNoticeData().getAppealCaseReference());
+            appealNotice.setAppealReference(String.valueOf(message.getAppealNoticeData().getAppealReference()));
             appealNotice.setAppealName(message.getAppealNoticeData().getAppealName());
-            appealNotice.setAppealReference(message.getAppealNoticeData().getAppealReference());
             appealNotice.setApprove(message.getAppealNoticeData().getApprove());
-            appealNotice.setCaseReference(message.getAppealNoticeData().getCaseReference());
             appealNotice.setNoticeCode(message.getAppealNoticeData().getNoticeCode());
             appealNotice.setAdmittedMemorandum(message.getAppealNoticeData().getAdmittedMemorandum());
             appealNotice.setApplicationTypeId(message.getAppealNoticeData().getApplicationTypeId());
@@ -71,7 +69,6 @@ public class AppealNoticeConsumer {
             appealNotice.setPublished(message.getAppealNoticeData().getPublished());
             appealNotice.setNoticeYear(message.getAppealNoticeData().getNoticeYear());
             appealNotice.setMemorandumToCoa(message.getAppealNoticeData().getMemorandumToCoa());
-            appealNotice.setAppealReference(message.getAppealNoticeData().getAppealReference());
             appealNotice.setCreatedBy("System");
             appealNoticeRepository.save(appealNotice);
 

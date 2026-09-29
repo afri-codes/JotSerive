@@ -69,6 +69,15 @@ public class CaseFileController {
         return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
     }
 
+    @Operation(summary = "File CoA Civil Application")
+    @PostMapping("/coa/attached-application")
+    public CustomApiResponse coaCivilAttachedApplication(@Valid @RequestBody CoaApplicationDto applicationDto) {
+        var applicationCase = caseEFilingService.coaApplicationCase(applicationDto);
+        Map<String, Object> responseData = new HashMap<>();
+        responseData.put("CaseCode", applicationCase.getUuid());
+        return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
+    }
+
     @Operation(summary = "File civil Application via esb")
     @PostMapping("/civil-application")
     public String civilApplication(@Valid @RequestBody String esbBody) throws Exception {
@@ -131,7 +140,21 @@ public class CaseFileController {
         return CustomApiResponse.ok("Subsequent Document successfully", responseData);
     }
 
-    @Operation(summary = "File Civil Subsequent Document via esb")
+    @Operation(summary = "File CoA Subsequent Document")
+    @PostMapping("/coa/civil-subsequent-document")
+    public CustomApiResponse coaCivilSubsequentDocument(@Valid @RequestBody CoaReplySubmissionDto replySubmissionDto) throws JsonProcessingException {
+        caseEFilingService.coaCivilSubsequentDocument(replySubmissionDto);
+        Map<String, Object> responseData = new HashMap<>();
+        return CustomApiResponse.ok("Subsequent Document for coa successfully", responseData);
+    }
+
+    @Operation(summary = "File CoA Subsequent Document via esb")
+    @PostMapping("/coa/civil-subsequent-documents")
+    public String coaCivilSubsequentDocuments(@Valid @RequestBody String esbBody) throws Exception {
+        return caseEFilingService.coaCivilSubsequentDocuments(esbBody);
+    }
+
+    @Operation(summary = "File Civil Subsequent Document")
     @PostMapping("/file/civil-subsequent-document")
     public String fileSubsequentDocument(@Valid @RequestBody String esbBody) {
         try {
@@ -148,6 +171,12 @@ public class CaseFileController {
         var admissionDocument = caseEFilingService.admissionDocument(documentDto);
         Map<String, Object> responseData = new HashMap<>();
         return CustomApiResponse.ok(" Documents filed successfully", responseData);
+    }
+
+    @Operation(summary = "File Memorandum Of Appeal via esb")
+    @PostMapping("/coa/civil-file-memorandum")
+    public String fileCoaMemorandumDetails(@Valid @RequestBody String esbBody) throws Exception {
+        return caseEFilingService.fileCoaMemorandumAppeal(esbBody);
     }
 
     @Operation(summary = "File Memorandum Of Appeal")
@@ -170,4 +199,21 @@ public class CaseFileController {
         );
     }
 
+    @Operation(summary = "Get administrator estate of the deceased by case reference via esb")
+    @PostMapping("/probate-administartor-estate")
+    public String getProbateCaseEstate(@Valid @RequestBody String esbBody) throws Exception {
+        return caseEFilingService.getProbateCaseEstateByReference(esbBody);
+    }
+
+    @Operation(summary = "File CoA Civil Application via esb")
+    @PostMapping("/coa/civil-application")
+    public String coaCivilAttachedApplication(@Valid @RequestBody String esbBody) throws Exception {
+        return caseEFilingService.coaEsbApplicationCase(esbBody);
+    }
+
+    @Operation(summary = "Get case details by appeal reference via esb")
+    @PostMapping("/coa/civil/details")
+    public String getCoaCivilCaseDetails(@PathVariable String esbBody) throws Exception {
+        return caseEFilingService.getCoaCaseDetails(esbBody);
+    }
 }

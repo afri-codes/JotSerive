@@ -19,15 +19,18 @@ import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.Upload;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.utils.Utils;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.AppealNotice;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Documents;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.MemorandumAppeal;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionDocumentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AppealNoticeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.MemorandumAppealRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.EsbRequestService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.VerifiedEsbRequestDto;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
@@ -59,6 +62,8 @@ public class FileServiceImpl implements FileService {
     private final MemorandumAppealRepository memorandumAppealRepository;
     private final SftpProperties sftpProperties;
     private final GovEsbHelper5 govEsbHelper;
+    private final EsbRequestService esbRequestService;
+    private final AppealNoticeRepository appealNoticeRepository;
 
     static {
         mimeTypesMap.put("pdf", "application/pdf");
@@ -297,6 +302,45 @@ public class FileServiceImpl implements FileService {
         }
     }
 
+    private String saveFileToDisksCoa(byte[] data, DocumentType documentType, AppealNotice notice) {
+
+        try {
+            Tika tika = new Tika();
+            String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
+
+            String savedFileName = Utils.generateUniqueCoaFileNames(extension, notice);
+
+            String directoryPath = getFolder(documentType); // e.g /attachments/admission-documents
+
+            log.info("Remote Directory Path: {}", directoryPath);
+
+            ChannelSftp sftp = connect(); // your SFTP connection
+
+            // Create directories if not exist
+            createDirectories(sftp, directoryPath);
+
+            String remoteFilePath = directoryPath + "/" + savedFileName;
+
+            // Convert byte[] → InputStream
+            try (InputStream inputStream = new ByteArrayInputStream(data)) {
+
+                log.info("Uploading file to: {}", remoteFilePath);
+
+                sftp.put(inputStream, remoteFilePath);
+            }
+
+            log.info("File uploaded successfully: {}", savedFileName);
+
+//            return remoteFilePath; // store full path in DB
+            return savedFileName; //  store full path in DB
+
+
+        } catch (Exception e) {
+            log.error("SFTP upload failed", e);
+            throw new RuntimeException("File upload failed", e);
+        }
+    }
+
     private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) {
 
         try {
@@ -473,6 +517,229 @@ public class FileServiceImpl implements FileService {
             return govEsbHelper.successResponse(esbResponse, "json");
         } catch (Exception e) {
             return govEsbHelper.failureResponse(null, "Error filing civil attachment: " + e.getMessage(), "json");
+        }
+    }
+
+    @Override
+    public String coaMemoUploadFileBase64(String esbBody) throws Exception {
+        try {
+
+            VerifiedEsbRequestDto verifiedEsbRequestDto = esbRequestService.verify(esbBody);
+            JsonNode esbBodyNode = verifiedEsbRequestDto.getEsbBody();
+            JsonMapper jsonMapper = new JsonMapper();
+            MemoFileUpload upload =
+                    jsonMapper.treeToValue(
+                            esbBodyNode,
+                            MemoFileUpload.class
+                    );
+
+            Optional<MemorandumAppeal> memorandumAppealOpt =
+                    memorandumAppealRepository.findByNoticeReference(upload.getNoticeReference());
+
+            if (memorandumAppealOpt.isEmpty()) {
+                return govEsbHelper.failureResponse(null,"Memorandum with Notice Reference " + upload.getNoticeReference() + " not found","json");
+            }
+
+            MemorandumAppeal memoAppeal = memorandumAppealOpt.get();
+
+            if (memoAppeal.getLabel() != Labels.DRAFT) {
+                return govEsbHelper.failureResponse(null,"Memorandum with notice reference " + upload.getNoticeReference() + " documents already filed","json");
+            }
+
+            if (upload.getFiles() == null || upload.getFiles().isEmpty()) {
+                return govEsbHelper.failureResponse(null,"No files provided","json");
+            }
+
+            Upload lastUpload = null;
+            List<FileResponse> uploadedFiles = new ArrayList<>();
+
+            for (FileUploadDto f : upload.getFiles()) {
+
+                if (f.getBase64File() == null) {
+                    continue;
+                }
+
+                byte[] data;
+                try {
+                    data = Base64.getDecoder().decode(f.getBase64File());
+                } catch (IllegalArgumentException ex) {
+                    return govEsbHelper.failureResponse(null,"Invalid Base64 for file: " + f.getName(),"json");
+                }
+
+                String savedFileName =
+                        genericSaveFileToDisks(data, DocumentType.MEMORANDUM_DOCUMENT, upload.getNoticeReference());
+
+                Upload memoUpload = new Upload();
+                memoUpload.setFileName(savedFileName);
+                memoUpload.setFileType(DocumentType.MEMORANDUM_DOCUMENT);
+                memoUpload.setCreatedBy("SYSTEM");
+                memoUpload.setCreatedAt(LocalDateTime.now());
+
+                lastUpload = uploadRepository.save(memoUpload);
+
+                Documents documents = new Documents();
+                documents.setMemorandumAppeal(memoAppeal);
+                documents.setName(f.getName());
+                documents.setPath("documents/" + savedFileName);
+                documents.setFile(savedFileName);
+                documents.setCreatedBy("SYSTEM");
+
+                admissionDocumentRepository.save(documents);
+
+                FileResponse fr = new FileResponse();
+                fr.setFileName(f.getName());
+                fr.setFile(savedFileName);
+                fr.setFilePath("documents/" + savedFileName);
+
+                uploadedFiles.add(fr);
+            }
+
+            memoAppeal.setLabel(Labels.NEW);
+            memorandumAppealRepository.save(memoAppeal);
+
+            FiledDocumentsResponse response = new FiledDocumentsResponse();
+            response.setReferenceNumber(upload.getNoticeReference());
+            response.setFiles(uploadedFiles);
+            caseFiledProducer.sendMemorandumAppealDocuments(response);
+
+            // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("noticeReference", upload.getNoticeReference());
+            data.put("message", "Success");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    @Override
+    public String uploadCoaCivilAttBase64(String esbBody) throws Exception {
+        try {
+            log.info("Request body: {}", esbBody);
+            String verifyingBody =
+                    govEsbHelper.verifyThenReturnData(esbBody, "json");
+
+            log.info("verification here : {}", verifyingBody);
+
+            if (verifyingBody == null || verifyingBody.isBlank()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Signature verification has failed!!",
+                        "json"
+                );
+            }
+
+            log.info("The verified body is JSON to json {}", verifyingBody);
+            JsonMapper jsonMapper = new JsonMapper();
+            JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            JsonNode esbBodyNode = esbDataNode.get("esbBody");
+            // Mapping FileUpload with esbBody to get details
+            FileUpload fileUpload =
+                    jsonMapper.treeToValue(
+                            esbBodyNode,
+                            FileUpload.class
+                    );
+
+            Optional<AppealNotice> noticeOpt =
+                    appealNoticeRepository.findByUuid(UUID.fromString(fileUpload.getCaseCode()));
+
+            if (noticeOpt.isEmpty()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Appeal notice with Code " + fileUpload.getCaseCode() + " not found",
+                        "json"
+                );
+            }
+
+            AppealNotice notice = noticeOpt.get();
+
+            if (notice.getLabel() != Labels.DRAFT) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Appeal notice with Code " + fileUpload.getCaseCode() + " documents already filed",
+                        "json"
+                );
+            }
+
+            if (fileUpload.getFiles() == null || fileUpload.getFiles().isEmpty()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "No files provided",
+                        "json"
+                );
+            }
+
+            Upload lastUpload = null;
+            List<FileResponse> uploadedFiles = new ArrayList<>();
+            for (FileUploadDto f : fileUpload.getFiles()) {
+
+                if (f.getBase64File() == null) {
+                    continue;
+                }
+
+                byte[] data;
+                try {
+                    data = Base64.getDecoder().decode(f.getBase64File());
+                } catch (IllegalArgumentException ex) {
+                    return govEsbHelper.failureResponse(
+                            null,
+                            "Invalid Base64 for file: " + f.getName(),
+                            "json"
+                    );
+                }
+
+                String savedFileName =
+                        saveFileToDisksCoa(data, DocumentType.COA_CIVIL_APPLICATION_DOCUMENT, notice);
+                log.info("Saved file name: {}", savedFileName);
+
+                Upload upload = new Upload();
+                upload.setFileName(savedFileName);
+                upload.setFileType(DocumentType.COA_CIVIL_APPLICATION_DOCUMENT);
+                upload.setCreatedBy("SYSTEM");
+                upload.setCreatedAt(LocalDateTime.now());
+
+                lastUpload = uploadRepository.save(upload);
+
+                Documents documents = new Documents();
+                documents.setAppealNotice(notice);
+                documents.setName(f.getName());
+                documents.setPath("documents/" + savedFileName);
+                documents.setFile(savedFileName);
+                documents.setCreatedBy("SYSTEM");
+
+                admissionDocumentRepository.save(documents);
+
+                FileResponse fr = new FileResponse();
+                fr.setFileName(f.getName());
+                fr.setFile(savedFileName);
+                fr.setFilePath("documents/" + savedFileName);
+
+                uploadedFiles.add(fr);
+            }
+
+            notice.setReferenceNumber(fileUpload.getReferenceNumber());
+            notice.setLabel(Labels.NEW);
+            appealNoticeRepository.save(notice);
+
+            FiledDocumentsResponse response = new FiledDocumentsResponse();
+            response.setReferenceNumber(notice.getReferenceNumber());
+            response.setFiles(uploadedFiles);
+
+            caseFiledProducer.sendAdmissionDocuments(response);
+
+            // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("caseCode", fileUpload.getCaseCode());
+            data.put("message", "Success");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
+        } catch (Exception e) {
+            return govEsbHelper.failureResponse(null, "Error filing coa civil attachment: " + e.getMessage(), "json");
         }
     }
 

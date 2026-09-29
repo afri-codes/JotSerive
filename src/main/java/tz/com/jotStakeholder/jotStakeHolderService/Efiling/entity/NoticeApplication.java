@@ -10,6 +10,7 @@ import org.w3c.dom.Text;
 import tz.com.jotStakeholder.jotStakeHolderService.config.BaseModel;
 
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(name = "stakeholder_appeal_notice_application")
@@ -38,7 +39,7 @@ public class NoticeApplication extends BaseModel {
 //            message = "Appeal notice does not exist"
 //    )
     @Column(name = "appeal_notice_id", nullable = false)
-    private Long appealNoticeId;
+    private UUID appealNoticeId;
 
 
 }

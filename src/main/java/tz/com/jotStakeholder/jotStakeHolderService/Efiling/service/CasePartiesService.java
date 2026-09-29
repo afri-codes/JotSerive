@@ -296,6 +296,56 @@ public class CasePartiesService {
     }
 
     @Transactional
+    public void saveCoaExistingParties(CoaApplicationDto dto, AppealNotice notice) {
+
+        if (notice == null || notice.getUuid() == null) {
+            throw new JotException("Appeal notice must be saved before adding existing parties.");
+        }
+
+        Optional<AppealNotice> persistedAdmission = appealNoticeRepository.findByUuid(notice.getUuid());
+
+        Long firstComplainantId = null;
+        Long firstRespondentId = null;
+
+        // Process existing complainants wrapper
+        if (dto.getExistingComplainants() != null &&
+                dto.getExistingComplainants().getComplainantUuids() != null) {
+
+            PartyIds ids = processCoaExistingEntries(
+                    dto.getExistingComplainants().getComplainantUuids(),
+                    persistedAdmission.get()
+            );
+
+            if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
+            if (firstRespondentId == null) firstRespondentId = ids.firstRespondentId();
+        }
+
+        // Process existing respondents wrapper
+        if (dto.getExistingRespondents() != null &&
+                dto.getExistingRespondents().getRespondentUuids() != null) {
+
+            PartyIds ids = processCoaExistingEntries(
+                    dto.getExistingRespondents().getRespondentUuids(),
+                    persistedAdmission.get()
+            );
+
+            if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
+            if (firstRespondentId == null) firstRespondentId = ids.firstRespondentId();
+        }
+
+        // Update admission with first IDs
+        if (firstComplainantId != null) {
+            persistedAdmission.get().setComplainantId(firstComplainantId);
+        }
+
+        if (firstRespondentId != null) {
+            persistedAdmission.get().setRespondentId(firstRespondentId);
+        }
+
+        appealNoticeRepository.save(persistedAdmission.get());
+    }
+
+    @Transactional
     private PartyIds processExistingEntries(List<ArrayUuids> entries,
                                             Admission admission) {
 
@@ -331,6 +381,55 @@ public class CasePartiesService {
                 respondent.setUuid(UUID.randomUUID());
                 respondent.setName(ecmsParty.getName());
                 respondent.setAdmission(admission);
+                respondent.setCreatedBy("SYSTEM");
+
+                Respondent saved = respondentRepository.save(respondent);
+
+                if (firstRespondentId == null) {
+                    firstRespondentId = saved.getId();
+                }
+            }
+        }
+
+        return new PartyIds(firstComplainantId, firstRespondentId);
+    }
+
+    @Transactional
+    private PartyIds processCoaExistingEntries(List<ArrayUuids> entries,
+                                            AppealNotice notice) {
+
+        Long firstComplainantId = null;
+        Long firstRespondentId = null;
+
+        for (ArrayUuids entry : entries) {
+
+            validateRoleFlags(entry);
+
+            EcmsCaseParty ecmsParty = ecmsCasePartyRepository
+                    .findByUuid(entry.getUuid())
+                    .orElseThrow(() -> new JotException(
+                            "ECMS party not found for UUID: " + entry.getUuid()));
+
+            if (Boolean.TRUE.equals(entry.getIsComplainant())) {
+
+                Complainant complainant = new Complainant();
+                complainant.setUuid(UUID.randomUUID());
+                complainant.setName(ecmsParty.getName());
+                complainant.setAppealNotice(notice);
+                complainant.setCreatedBy("SYSTEM");
+
+                Complainant saved = complainantRepository.save(complainant);
+
+                if (firstComplainantId == null) {
+                    firstComplainantId = saved.getId();
+                }
+
+            } else {
+
+                Respondent respondent = new Respondent();
+                respondent.setUuid(UUID.randomUUID());
+                respondent.setName(ecmsParty.getName());
+                respondent.setAppealNotice(notice);
                 respondent.setCreatedBy("SYSTEM");
 
                 Respondent saved = respondentRepository.save(respondent);
