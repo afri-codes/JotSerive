@@ -156,7 +156,7 @@ public class FileServiceImpl implements FileService {
     }
 
     @Override
-    public Upload memoUploadFileBase64(MemoFileUpload upload) {
+    public Upload memoUploadFileBase64(MemoFileUpload upload) throws Exception {
 
         Optional<MemorandumAppeal> memorandumAppealOpt =
                 memorandumAppealRepository.findByNoticeReference(upload.getNoticeReference());
@@ -341,7 +341,7 @@ public class FileServiceImpl implements FileService {
         }
     }
 
-    private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) {
+    private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) throws Exception {
 
         try {
             Tika tika = new Tika();
@@ -371,9 +371,9 @@ public class FileServiceImpl implements FileService {
 
             return savedFileName;
 
-        } catch (IOException e) {
-            log.error("Error saving file", e);
-            throw new RuntimeException("Failed to save file", e);
+        } catch (Exception e) {
+            log.error("Error saving file: {}", e.getMessage());
+            throw new Exception(e.getMessage());
         }
     }
 
