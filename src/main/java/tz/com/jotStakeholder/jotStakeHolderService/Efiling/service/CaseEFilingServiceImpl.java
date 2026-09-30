@@ -1664,21 +1664,6 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 //                }
 //            }
 
-            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
-                Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(dto.getCaseExemption().getExemptionTypeId());
-                if (courtExemption.isEmpty()) {
-                    return govEsbHelper.failureResponse(null, "Invalid Court Exemption with ID: " + dto.getCaseExemption().getExemptionTypeId(), "json");
-                }
-
-                CaseExemption caseExemption = new CaseExemption();
-                caseExemption.setUuid(UUID.randomUUID());
-                caseExemption.setMemorandumAppeal(memorandumAppeal.get());
-                caseExemption.setCourtExemption(courtExemption.get());
-                caseExemption.setCreatedBy(fullname);
-                caseExemptionRepository.save(caseExemption);
-
-            }
-
             MemorandumAppeal memorandumAppealToSave = new MemorandumAppeal();
             memorandumAppealToSave.setNoticeReference(dto.getNoticeReference());
             memorandumAppealToSave.setGroundAppeal(dto.getMemoAppealDetails().getGroundsAppeal());
@@ -1699,6 +1684,21 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             appealAffidavit.setCreatedBy(fullname);
             appealAffidavit.setNoticeReference(dto.getNoticeReference());
             appealAffidavitRepository.save(appealAffidavit);
+
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
+                Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(dto.getCaseExemption().getExemptionTypeId());
+                if (courtExemption.isEmpty()) {
+                    return govEsbHelper.failureResponse(null, "Invalid Court Exemption with ID: " + dto.getCaseExemption().getExemptionTypeId(), "json");
+                }
+
+                CaseExemption caseExemption = new CaseExemption();
+                caseExemption.setUuid(UUID.randomUUID());
+                caseExemption.setMemorandumAppeal(memorandumAppealToSave);
+                caseExemption.setCourtExemption(courtExemption.get());
+                caseExemption.setCreatedBy(fullname);
+                caseExemptionRepository.save(caseExemption);
+
+            }
             // send to kafka
 //            caseFiledProducer.sendFiledMemorandumDetails(dto);
             memorandumAppealRepository.save(memorandumAppealToSave);
