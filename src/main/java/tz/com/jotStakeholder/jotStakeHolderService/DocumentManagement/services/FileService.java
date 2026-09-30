@@ -13,7 +13,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 public interface FileService {
     Upload uploadMultipartFile(MultipartFile file, String fileDescription, DocumentType documentType);
     Upload uploadFileBase64(@Valid FileUpload upload);
-    Upload memoUploadFileBase64(@Valid MemoFileUpload upload);
+    Upload memoUploadFileBase64(@Valid MemoFileUpload upload) throws Exception;
     FileMetaData downloadFile(FileDownload fileDownload);
     FileMetaData downloadBase64File(String id);
     Upload getFileById(String id);
