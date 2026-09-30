@@ -39,7 +39,7 @@ public class CaseFileController {
 
     @Operation(summary = "Get case details by reference via esb")
     @PostMapping("/details")
-    public String getCivilCaseDetails(@PathVariable String esbBody) throws Exception {
+    public String getCivilCaseDetails(@RequestBody String esbBody) throws Exception {
         return caseEFilingService.getCaseDetails(esbBody);
     }
 
@@ -213,7 +213,7 @@ public class CaseFileController {
 
     @Operation(summary = "Get case details by appeal reference via esb")
     @PostMapping("/coa/civil/details")
-    public String getCoaCivilCaseDetails(@PathVariable String esbBody) throws Exception {
+    public String getCoaCivilCaseDetails(@RequestBody String esbBody) throws Exception {
         return caseEFilingService.getCoaCaseDetails(esbBody);
     }
 }
