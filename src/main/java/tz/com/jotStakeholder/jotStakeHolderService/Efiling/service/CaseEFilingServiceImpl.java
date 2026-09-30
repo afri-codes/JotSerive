@@ -1702,7 +1702,13 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             // send to kafka
 //            caseFiledProducer.sendFiledMemorandumDetails(dto);
             memorandumAppealRepository.save(memorandumAppealToSave);
-            return govEsbHelper.successResponse("Memorandum filed successfully please upload document", "json");
+            // create a response body to send to producer
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("message", "Memorandum filed successfully please upload document");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            return govEsbHelper.successResponse(esbResponse, "json");
         } catch (Exception e) {
             return govEsbHelper.failureResponse(null, e.getMessage(), "json");
         }
