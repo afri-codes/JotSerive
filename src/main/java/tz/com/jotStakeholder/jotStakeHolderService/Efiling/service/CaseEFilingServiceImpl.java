@@ -1298,10 +1298,10 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
             JsonNode esbBodyNode = esbDataNode.get("esbBody");
             // Mapping Reply Submission Dto with esbBody to get details
-            ReplySubmissionDto dto =
+            ReplySubmissionEsbDto dto =
                     jsonMapper.treeToValue(
                             esbBodyNode,
-                            ReplySubmissionDto.class
+                            ReplySubmissionEsbDto.class
                     );
 
             if (dto.getCaseReference() == null) {
@@ -1313,7 +1313,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             log.info("case details: " + details.getCaseReference());
 
             SubmissionTypes submissionType =
-                    submissionTypeRepository.findById(dto.getSubmissionTypeId())
+                    submissionTypeRepository.findByUuid(dto.getSubmissionTypeUuid())
                             .orElse(null);
 
             if (submissionType == null) {
@@ -1326,7 +1326,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             reply.setCaseReference(details.getCaseReference());
             reply.setReplyContent(dto.getReplyContent());
             reply.setSubmissionType(submissionType);
-            reply.setHasCourtFee(dto.getHasCourtFee());
+            reply.setHasCourtFee(false);
 //            reply.setAdmissionId(civil.getAdmissionId());
             reply.setCaseRegisterId(1L);
 //            reply.setCourtId(civil.getCourtId());
@@ -1340,9 +1340,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             ReplySubmission savedReply = replySubmissionRepository.save(reply);
 
-            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeId() != null) {
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeUuid() != null) {
 
-                CourtExemption exemption = courtExemptionRepository.findById(dto.getExemptionTypeId()).orElse(null);
+                CourtExemption exemption = courtExemptionRepository.findByUuid(dto.getExemptionTypeUuid()).orElse(null);
 
                 if (exemption == null) {
                     return govEsbHelper.failureResponse(null, "Court exemption not found", "json");
@@ -1358,8 +1358,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
             kafkaPayload.setReferenceNumber(details.getCaseReference());
-            kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
-            kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeId());
+            kafkaPayload.setExemptionTypeUuid(dto.getExemptionTypeUuid());
+            kafkaPayload.setSubmissionTypeUuid(dto.getSubmissionTypeUuid());
             kafkaPayload.setReplyContent(dto.getReplyContent());
             kafkaPayload.setHasCourtFee(dto.getHasCourtFee());
             List<FileResponse> files = new ArrayList<>();
