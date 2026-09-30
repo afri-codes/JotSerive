@@ -1309,8 +1309,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             }
 
             log.info("case reference number: " + dto.getCaseReference());
-            CaseDetailsDto details = fetchCaseDetailsByReference(dto.getCaseReference());
-            log.info("case details: " + details.getCaseReference());
+//            CaseDetailsDto details = fetchCaseDetailsByReference(dto.getCaseReference());
+//            log.info("case details: " + details.getCaseReference());
 
             SubmissionTypes submissionType =
                     submissionTypeRepository.findByUuid(dto.getSubmissionTypeUuid())
@@ -1323,7 +1323,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             ReplySubmission reply = new ReplySubmission();
             reply.setUuid(UUID.randomUUID());
             reply.setReplyDate(LocalDate.now());
-            reply.setCaseReference(details.getCaseReference());
+            reply.setCaseReference(dto.getCaseReference());
             reply.setReplyContent(dto.getReplyContent());
             reply.setSubmissionType(submissionType);
             reply.setHasCourtFee(false);
@@ -1357,7 +1357,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             }
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
-            kafkaPayload.setReferenceNumber(details.getCaseReference());
+            kafkaPayload.setReferenceNumber(dto.getCaseReference());
             kafkaPayload.setExemptionTypeUuid(dto.getExemptionTypeUuid());
             kafkaPayload.setSubmissionTypeUuid(dto.getSubmissionTypeUuid());
             kafkaPayload.setReplyContent(dto.getReplyContent());
