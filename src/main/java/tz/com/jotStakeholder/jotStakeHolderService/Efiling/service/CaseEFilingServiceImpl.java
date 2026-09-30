@@ -1426,9 +1426,14 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     public String getCaseDetails(String esbBody) throws Exception {
         try {
             VerifiedEsbRequestDto verifiedEsbRequestDto = esbRequestService.verify(esbBody);
+            log.info("Check a verified body first: {}", verifiedEsbRequestDto);
             JsonNode esbBodyNode = verifiedEsbRequestDto.getEsbBody();
             String requestId = verifiedEsbRequestDto.getRequestId();
             String caseReference = esbBodyNode.get("caseReference").asText();
+
+            if (caseReference == null){
+                return govEsbHelper.failureResponse(null,"The case reference cannt be null","json");
+            }
 
             Optional<EcmsCases> cachedCase = ecmsCaseRepository.findByCaseReference(caseReference);
 
