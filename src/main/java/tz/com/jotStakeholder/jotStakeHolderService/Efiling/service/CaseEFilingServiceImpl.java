@@ -1648,21 +1648,21 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             String fullname = null;
             Long profileId = null;
 
-            if (dto.getNin() != null && !dto.getNin().isBlank()) { // Get fullname for the personal filed memorandum
-
-                UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
-                        efilingFeignClient.getUserProfileByNidaNumber(dto.getNin()),
-                        "Failed to get user details for nidaNumber " + dto.getNin()
-                );
-
-                if (userDetailsBody != null && userDetailsBody.getUserDetails() != null) {
-
-                    UserProfileDto user = userDetailsBody.getUserDetails();
-
-                    fullname = user.getFirstname() + " " + user.getLastname();
-                    profileId = user.getProfileId();
-                }
-            }
+//            if (dto.getNin() != null && !dto.getNin().isBlank()) { // Get fullname for the personal filed memorandum
+//
+//                UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
+//                        efilingFeignClient.getUserProfileByNidaNumber(dto.getNin()),
+//                        "Failed to get user details for nidaNumber " + dto.getNin()
+//                );
+//
+//                if (userDetailsBody != null && userDetailsBody.getUserDetails() != null) {
+//
+//                    UserProfileDto user = userDetailsBody.getUserDetails();
+//
+//                    fullname = user.getFirstname() + " " + user.getLastname();
+//                    profileId = user.getProfileId();
+//                }
+//            }
 
             if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
                 Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(dto.getCaseExemption().getExemptionTypeId());
