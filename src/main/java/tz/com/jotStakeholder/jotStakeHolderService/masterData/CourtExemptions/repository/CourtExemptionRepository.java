@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CourtExemptions.entities.CourtExemption;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface CourtExemptionRepository extends JpaRepository<CourtExemption, Long> {
@@ -14,4 +15,6 @@ public interface CourtExemptionRepository extends JpaRepository<CourtExemption, 
     Page<CourtExemption> findAllByCaseRegisterId(long l, Pageable pageable);
 
     Optional<CourtExemption> findByCourtExemptionId(Long id);
+
+    Optional<CourtExemption> findByUuid(UUID exemptionTypeUuid);
 }

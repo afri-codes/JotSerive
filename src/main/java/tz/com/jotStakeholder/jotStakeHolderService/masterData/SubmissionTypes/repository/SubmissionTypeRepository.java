@@ -7,6 +7,7 @@ import org.springframework.stereotype.Repository;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.SubmissionTypes.entities.SubmissionTypes;
 
 import java.util.Optional;
+import java.util.UUID;
 
 @Repository
 public interface SubmissionTypeRepository extends JpaRepository<SubmissionTypes, Long> {
@@ -14,4 +15,6 @@ public interface SubmissionTypeRepository extends JpaRepository<SubmissionTypes,
     Page<SubmissionTypes> findAllByCaseRegisterId(long l, Pageable pageable);
 
     Optional<SubmissionTypes> findBySubmissionTypeId(Long id);
+
+    Optional<SubmissionTypes> findByUuid(UUID submissionTypeUuid);
 }
