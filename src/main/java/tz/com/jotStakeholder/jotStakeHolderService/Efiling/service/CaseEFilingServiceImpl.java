@@ -1700,7 +1700,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             appealAffidavit.setNoticeReference(dto.getNoticeReference());
             appealAffidavitRepository.save(appealAffidavit);
             // send to kafka
-            caseFiledProducer.sendFiledMemorandumDetails(dto);
+//            caseFiledProducer.sendFiledMemorandumDetails(dto);
             memorandumAppealRepository.save(memorandumAppealToSave);
             return govEsbHelper.successResponse("Memorandum filed successfully please upload document", "json");
         } catch (Exception e) {
