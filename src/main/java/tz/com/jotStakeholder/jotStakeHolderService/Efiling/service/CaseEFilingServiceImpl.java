@@ -1640,9 +1640,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 return govEsbHelper.failureResponse(null, "Notice with this notice reference " + dto.getNoticeReference() + " not found", "json");
             }
 
-            MemorandumAppeal memorandumAppeal = memorandumAppealRepository.findByNoticeReference(dto.getNoticeReference()).orElse(null);
-            if (memorandumAppeal == null) {
-                return govEsbHelper.failureResponse(null, "Member with this notice reference " + dto.getNoticeReference() + " already exist", "json");
+            Optional<MemorandumAppeal> memorandumAppeal = memorandumAppealRepository.findByNoticeReference(dto.getNoticeReference());
+            if (memorandumAppeal.isPresent()) {
+                return govEsbHelper.failureResponse(null, "Memorandum with this notice reference " + dto.getNoticeReference() + " already exist", "json");
             }
 
             String fullname = null;
@@ -1672,7 +1672,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
                 CaseExemption caseExemption = new CaseExemption();
                 caseExemption.setUuid(UUID.randomUUID());
-                caseExemption.setMemorandumAppeal(memorandumAppeal);
+                caseExemption.setMemorandumAppeal(memorandumAppeal.get());
                 caseExemption.setCourtExemption(courtExemption.get());
                 caseExemption.setCreatedBy(fullname);
                 caseExemptionRepository.save(caseExemption);
