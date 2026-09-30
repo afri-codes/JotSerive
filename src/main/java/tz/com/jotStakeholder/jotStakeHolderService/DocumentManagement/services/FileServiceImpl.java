@@ -611,7 +611,7 @@ public class FileServiceImpl implements FileService {
             String esbResponse = jsonMapper.writeValueAsString(body);
             return govEsbHelper.successResponse(esbResponse, "json");
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            return govEsbHelper.failureResponse(null, "Error upload memorandum attachment: " + e.getMessage(), "json");
         }
     }
 
