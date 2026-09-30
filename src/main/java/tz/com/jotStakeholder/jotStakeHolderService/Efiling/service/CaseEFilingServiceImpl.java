@@ -1422,40 +1422,202 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         }
     }
 
+//    @Override
+//    public String getCaseDetails(String esbBody) throws Exception {
+//        try {
+//            VerifiedEsbRequestDto verifiedEsbRequestDto = esbRequestService.verify(esbBody);
+//            log.info("Check a verified body first: {}", verifiedEsbRequestDto);
+//            JsonNode esbBodyNode = verifiedEsbRequestDto.getEsbBody();
+//            String requestId = verifiedEsbRequestDto.getRequestId();
+//            String caseReference = esbBodyNode.get("caseReference").asText();
+//
+//            if (caseReference == null){
+//                return govEsbHelper.failureResponse(null,"The case reference cannt be null","json");
+//            }
+//
+//            Optional<EcmsCases> cachedCase = ecmsCaseRepository.findByCaseReference(caseReference);
+//
+//            if (cachedCase.isPresent()) {
+//                return mapEntityToDtoString(cachedCase.get());
+//            }
+//
+//            // create a response body to send to producer
+//            JsonMapper jsonMapper = new JsonMapper();
+//            String data = mapEntityToDtoString(savedCase);
+//            JsonNode dataNode = jsonMapper.readTree(data);
+//            ObjectNode body = jsonMapper.createObjectNode();
+//            body.set("data", dataNode);
+//            String esbResponse = jsonMapper.writeValueAsString(body);
+//            return govEsbHelper.successResponse(esbResponse, "json");
+//        } catch (Exception e) {
+//            return govEsbHelper.failureResponse(null, "Error try to get case details: " + e.getMessage(), "json");
+//        }
+//    }
+
     @Override
     public String getCaseDetails(String esbBody) throws Exception {
         try {
-            VerifiedEsbRequestDto verifiedEsbRequestDto = esbRequestService.verify(esbBody);
-            log.info("Check a verified body first: {}", verifiedEsbRequestDto);
-            JsonNode esbBodyNode = verifiedEsbRequestDto.getEsbBody();
-            String requestId = verifiedEsbRequestDto.getRequestId();
-            String caseReference = esbBodyNode.get("caseReference").asText();
 
-            if (caseReference == null){
-                return govEsbHelper.failureResponse(null,"The case reference cannt be null","json");
+            // 1. Verify ESB request
+            VerifiedEsbRequestDto verifiedEsbRequestDto =
+                    esbRequestService.verify(esbBody);
+
+            log.info(
+                    "Verified ESB request: {}",
+                    verifiedEsbRequestDto
+            );
+
+            // 2. Get verified ESB body
+            JsonNode esbBodyNode =
+                    verifiedEsbRequestDto.getEsbBody();
+
+            // 3. Get request ID
+            String requestId =
+                    verifiedEsbRequestDto.getRequestId();
+
+            log.info(
+                    "Processing case details request. requestId={}",
+                    requestId
+            );
+
+            // 4. Validate ESB body
+            if (esbBodyNode == null
+                    || esbBodyNode.isNull()
+                    || esbBodyNode.isEmpty()) {
+
+                return govEsbHelper.failureResponse(
+                        null,
+                        "ESB body cannot be null or empty",
+                        "json"
+                );
             }
 
-            Optional<EcmsCases> cachedCase = ecmsCaseRepository.findByCaseReference(caseReference);
+            // 5. Get caseReference safely
+            JsonNode caseReferenceNode =
+                    esbBodyNode.get("caseReference");
 
-            if (cachedCase.isPresent()) {
-                return mapEntityToDtoString(cachedCase.get());
+            if (caseReferenceNode == null
+                    || caseReferenceNode.isNull()
+                    || caseReferenceNode.asText().isBlank()) {
+
+                return govEsbHelper.failureResponse(
+                        null,
+                        "The case reference cannot be null or empty",
+                        "json"
+                );
             }
 
-            CaseDetailsDto details = fetchCaseDetailsByReference(caseReference);
+            String caseReference =
+                    caseReferenceNode.asText().trim();
 
-            EcmsCases entity = mapDtoToEntity(details);
-            EcmsCases savedCase = ecmsCaseRepository.save(entity);
+            log.info(
+                    "Searching case. requestId={}, caseReference={}",
+                    requestId,
+                    caseReference
+            );
 
-            // create a response body to send to producer
-            JsonMapper jsonMapper = new JsonMapper();
-            String data = mapEntityToDtoString(savedCase);
-            JsonNode dataNode = jsonMapper.readTree(data);
-            ObjectNode body = jsonMapper.createObjectNode();
-            body.set("data", dataNode);
-            String esbResponse = jsonMapper.writeValueAsString(body);
-            return govEsbHelper.successResponse(esbResponse, "json");
+            // 6. Search case from local database
+            Optional<EcmsCases> cachedCase =
+                    ecmsCaseRepository
+                            .findByCaseReference(caseReference);
+
+            // 7. Case not found
+            if (cachedCase.isEmpty()) {
+
+                log.warn(
+                        "Case not found. requestId={}, caseReference={}",
+                        requestId,
+                        caseReference
+                );
+
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Case not found for case reference: "
+                                + caseReference,
+                        "json"
+                );
+            }
+
+            // 8. Get existing case
+            EcmsCases caseEntity =
+                    cachedCase.get();
+
+            log.info(
+                    "Case found. requestId={}, caseReference={}, id={}",
+                    requestId,
+                    caseReference,
+                    caseEntity.getId()
+            );
+
+            // 9. Map Entity -> DTO JSON
+            String data =
+                    mapEntityToDtoString(caseEntity);
+
+            log.info(
+                    "Mapped case data. requestId={}, caseReference={}",
+                    requestId,
+                    caseReference
+            );
+
+            // 10. Convert mapped JSON string to JsonNode
+            ObjectMapper objectMapper =
+                    new ObjectMapper();
+
+            JsonNode dataNode =
+                    objectMapper.readTree(data);
+
+            // 11. Create response body
+            ObjectNode body =
+                    objectMapper.createObjectNode();
+
+            body.set(
+                    "data",
+                    dataNode
+            );
+
+            // 12. Convert response body to JSON
+            String esbResponse =
+                    objectMapper.writeValueAsString(body);
+
+            log.info(
+                    "Returning case details. requestId={}, caseReference={}",
+                    requestId,
+                    caseReference
+            );
+
+            // 13. Return successful ESB response
+            return govEsbHelper.successResponse(
+                    esbResponse,
+                    "json"
+            );
+
+        } catch (JotException e) {
+
+            log.error(
+                    "Jot error getting case details: {}",
+                    e.getMessage(),
+                    e
+            );
+
+            return govEsbHelper.failureResponse(
+                    null,
+                    e.getMessage(),
+                    "json"
+            );
+
         } catch (Exception e) {
-            return govEsbHelper.failureResponse(null, "Error try to get case details: " + e.getMessage(), "json");
+
+            log.error(
+                    "Unexpected error getting case details",
+                    e
+            );
+
+            return govEsbHelper.failureResponse(
+                    null,
+                    "Error trying to get case details: "
+                            + e.getMessage(),
+                    "json"
+            );
         }
     }
 
