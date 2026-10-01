@@ -192,11 +192,11 @@ public class FileServiceImpl implements FileService {
             }
 
             String savedFileName =
-                    genericSaveFileToDisks(data, DocumentType.MEMORANDUM_DOCUMENT, upload.getNoticeReference());
+                    genericSaveFileToDisks(data, DocumentType.ADMISSION_DOCUMENT, upload.getNoticeReference());
 
             Upload memoUpload = new Upload();
             memoUpload.setFileName(savedFileName);
-            memoUpload.setFileType(DocumentType.MEMORANDUM_DOCUMENT);
+            memoUpload.setFileType(DocumentType.ADMISSION_DOCUMENT);
             memoUpload.setCreatedBy("SYSTEM");
             memoUpload.setCreatedAt(LocalDateTime.now());
 
