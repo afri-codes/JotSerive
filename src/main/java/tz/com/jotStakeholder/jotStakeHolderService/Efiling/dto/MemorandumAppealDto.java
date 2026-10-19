@@ -14,5 +14,5 @@ public class MemorandumAppealDto {
    private Boolean hasCourtFee = false;
    private MemoAppealDetails memoAppealDetails;
    private CaseExemptionDto caseExemption;
-   private String nin;
+   private String ninNumber;
 }
