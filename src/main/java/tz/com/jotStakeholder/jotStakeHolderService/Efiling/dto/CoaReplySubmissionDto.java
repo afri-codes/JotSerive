@@ -13,10 +13,10 @@ import java.util.UUID;
 public class CoaReplySubmissionDto {
     private String noticeReference;
     private String replyContent;
-    private Long submissionTypeUuid;
+    private UUID submissionTypeUuid;
     private String appealReference;
     private String ninNumber;
     private Boolean hasCourtFee;
-    private Long exemptionTypeId;
+    private UUID exemptionTypeUuid;
     List<ReplyDocumentDto> replyDocuments;
 }

@@ -832,11 +832,11 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             String fullname = null;
             Long profileId = null;
 
-            if (applicationDto.getNin() != null && !applicationDto.getNin().isBlank()) { // Get fullname for the personal filed memorandum
+            if (applicationDto.getNinNumber() != null && !applicationDto.getNinNumber().isBlank()) { // Get fullname for the personal filed memorandum
 
                 UserDetailsBody userDetailsBody = userProfileService.extractEsbBody(
-                        efilingFeignClient.getUserProfileByNidaNumber(applicationDto.getNin()),
-                        "Failed to get user details for nidaNumber " + applicationDto.getNin()
+                        efilingFeignClient.getUserProfileByNidaNumber(applicationDto.getNinNumber()),
+                        "Failed to get user details for nidaNumber " + applicationDto.getNinNumber()
                 );
 
                 if (userDetailsBody != null && userDetailsBody.getUserDetails() != null) {
@@ -1244,7 +1244,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             appealNoticeRepository.save(appealNotice);
 
             NoticeApplication noticeApplication = new NoticeApplication();
-            noticeApplication.setAppealNoticeId(appealNotice.getUuid());
+            noticeApplication.setAppealNoticeUuid(appealNotice.getUuid());
             noticeApplication.setEnablingLaw(applicationDto.getEnablingLaw());
             noticeApplication.setPrayers(applicationDto.getPrayers());
             noticeApplication.setCreatedBy("System");
@@ -1718,7 +1718,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     public ReplySubmission coaCivilSubsequentDocument(CoaReplySubmissionDto dto) {
         try {
 
-            SubmissionTypes submissionType = submissionTypeRepository.findById(dto.getSubmissionTypeUuid()).orElseThrow(() -> new JotException("Invalid submission type"));
+            SubmissionTypes submissionType = submissionTypeRepository.findByUuid(dto.getSubmissionTypeUuid()).orElseThrow(() -> new JotException("Invalid submission type"));
             ReplySubmission reply = new ReplySubmission();
             reply.setUuid(UUID.randomUUID());
             reply.setReplyDate(LocalDate.now());
@@ -1739,9 +1739,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             ReplySubmission savedReply = replySubmissionRepository.save(reply);
 
-            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeId() != null) {
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeUuid() != null) {
 
-                CourtExemption exemption = courtExemptionRepository.findById(dto.getExemptionTypeId()).orElseThrow(() -> new JotException("Court exemption not found"));
+                CourtExemption exemption = courtExemptionRepository.findByUuid(dto.getExemptionTypeUuid()).orElseThrow(() -> new JotException("Court exemption not found"));
 
                 CaseExemption caseExemption = new CaseExemption();
                 caseExemption.setUuid(UUID.randomUUID());
@@ -1753,8 +1753,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
             kafkaPayload.setReferenceNumber(dto.getAppealReference());
-            kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
-            kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeUuid());
+            kafkaPayload.setExemptionTypeUuid(dto.getExemptionTypeUuid());
+            kafkaPayload.setSubmissionTypeUuid(dto.getSubmissionTypeUuid());
             kafkaPayload.setReplyContent(dto.getReplyContent());
             kafkaPayload.setHasCourtFee(dto.getHasCourtFee());
             List<FileResponse> files = new ArrayList<>();
@@ -1820,7 +1820,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                             esbBodyNode,
                             CoaReplySubmissionDto.class
                     );
-            SubmissionTypes submissionType = submissionTypeRepository.findById(dto.getSubmissionTypeUuid()).orElse(null);
+            SubmissionTypes submissionType = submissionTypeRepository.findByUuid(dto.getSubmissionTypeUuid()).orElse(null);
             if (submissionType == null) {
                 return govEsbHelper.failureResponse(null, "Invalid submission type", "json");
             }
@@ -1841,9 +1841,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             ReplySubmission savedReply = replySubmissionRepository.save(reply);
 
-            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeId() != null) {
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getExemptionTypeUuid() != null) {
 
-                CourtExemption exemption = courtExemptionRepository.findById(dto.getExemptionTypeId()).orElse(null);
+                CourtExemption exemption = courtExemptionRepository.findByUuid(dto.getExemptionTypeUuid()).orElse(null);
                 if (exemption == null) {
                     return govEsbHelper.failureResponse(null, "Court exemption not found", "json");
                 }
@@ -1858,8 +1858,8 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             FiledReplyDocumentsResponse kafkaPayload = new FiledReplyDocumentsResponse();
             kafkaPayload.setReferenceNumber(dto.getAppealReference());
-            kafkaPayload.setExemptionTypeId(dto.getExemptionTypeId());
-            kafkaPayload.setSubmissionTypeId(dto.getSubmissionTypeUuid());
+            kafkaPayload.setExemptionTypeUuid(dto.getExemptionTypeUuid());
+            kafkaPayload.setSubmissionTypeUuid(dto.getSubmissionTypeUuid());
             kafkaPayload.setReplyContent(dto.getReplyContent());
             kafkaPayload.setHasCourtFee(dto.getHasCourtFee());
             List<FileResponse> files = new ArrayList<>();
@@ -1995,7 +1995,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             appealNoticeRepository.save(appealNotice);
 
             NoticeApplication noticeApplication = new NoticeApplication();
-            noticeApplication.setAppealNoticeId(appealNotice.getUuid());
+            noticeApplication.setAppealNoticeUuid(appealNotice.getUuid());
             noticeApplication.setEnablingLaw(applicationDto.getEnablingLaw());
             noticeApplication.setPrayers(applicationDto.getPrayers());
             noticeApplication.setCreatedBy("System");

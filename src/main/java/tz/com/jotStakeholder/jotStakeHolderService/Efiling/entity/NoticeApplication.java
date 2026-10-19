@@ -39,7 +39,7 @@ public class NoticeApplication extends BaseModel {
 //            message = "Appeal notice does not exist"
 //    )
     @Column(name = "appeal_notice_id", nullable = false)
-    private UUID appealNoticeId;
+    private UUID appealNoticeUuid;
 
 
 }
