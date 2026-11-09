@@ -5,6 +5,8 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.AppearedAs;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Gender;
 import io.swagger.v3.oas.annotations.media.Schema;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -23,7 +25,7 @@ public class RespondentDto {
     private String mobile;
     private String telephone;
     private String email;
-    private Long stakeholderId;
-    private Long institutionId;
+    private UUID stakeholderUuid;
+    private UUID institutionUuid;
 
 }

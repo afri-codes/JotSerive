@@ -35,15 +35,15 @@ public class AdmissionDto {
 
         private Double value;
 
-        private String caseSubtypeId;
+        private UUID caseSubtypeUuId;
 
         private Long caseSubtypeIdLong;
 
-        private String courtSubmissionId;
+        private UUID courtSubmissionUuId;
 
         private Long courtSubmissionIdLong;
 
-        private String courtId;
+        private UUID courtUuId;
 
         private Long courtIdLong;
 
