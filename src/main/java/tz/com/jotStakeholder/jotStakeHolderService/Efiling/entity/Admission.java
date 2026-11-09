@@ -6,6 +6,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
 
 
 @Entity
@@ -51,11 +52,20 @@ public class Admission extends BaseModel {
     @Column(name = "case_subtype_id")
     private Long caseSubtypeId;
 
+    @Column(name = "case_subtype_uuid")
+    private UUID caseSubtypeUuid;
+
     @Column(name = "court_submission_id")
     private Long courtSubmissionId;
 
+    @Column(name = "court_submission_uuid")
+    private UUID courtSubmissionUuid;
+
     @Column(name = "court_id")
     private Long courtId;
+
+    @Column(name = "court_uuid")
+    private UUID courtUuid;
 
     @Column(name = "district_id")
     private Long districtId;
