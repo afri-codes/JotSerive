@@ -846,10 +846,10 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                 }
             }
 
-            if (Boolean.FALSE.equals(applicationDto.getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
-                Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+            if (Boolean.FALSE.equals(applicationDto.getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) { // Check exemption
+                Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
                 if (courtExemption.isEmpty()) {
-                    throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                    throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
                 }
 
                 CaseExemption caseExemption = new CaseExemption();
@@ -1683,10 +1683,10 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             appealAffidavit.setNoticeReference(dto.getNoticeReference());
             appealAffidavitRepository.save(appealAffidavit);
 
-            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getCaseExemption().getExemptionTypeId() != null) { // Check exemption
-                Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(dto.getCaseExemption().getExemptionTypeId());
+            if (Boolean.FALSE.equals(dto.getHasCourtFee()) && dto.getCaseExemption().getExemptionTypeUuid() != null) { // Check exemption
+                Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(dto.getCaseExemption().getExemptionTypeUuid());
                 if (courtExemption.isEmpty()) {
-                    return govEsbHelper.failureResponse(null, "Invalid Court Exemption with ID: " + dto.getCaseExemption().getExemptionTypeId(), "json");
+                    return govEsbHelper.failureResponse(null, "Invalid Court Exemption with ID: " + dto.getCaseExemption().getExemptionTypeUuid(), "json");
                 }
 
                 CaseExemption caseExemption = new CaseExemption();

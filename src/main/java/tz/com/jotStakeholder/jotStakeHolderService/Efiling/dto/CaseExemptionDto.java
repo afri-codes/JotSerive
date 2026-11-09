@@ -2,6 +2,8 @@ package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
 
 import lombok.*;
 
+import java.util.UUID;
+
 @Getter
 @Setter
 @NoArgsConstructor
@@ -10,7 +12,8 @@ import lombok.*;
 public class CaseExemptionDto {
 
 //    private Long id;
-    private Long exemptionTypeId;
+//    private Long exemptionTypeId;
+    private UUID exemptionTypeUuid;
     private String file;
     private String path;
     private String byLawExemption;
