@@ -49,6 +49,8 @@ public class AdmissionDto {
 
         private Boolean hasCourtFee;
 
+        private String ninNumber;
+
         List<AdmissionNatureDto> nature;
 
 
