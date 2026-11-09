@@ -69,18 +69,18 @@ public class AdmissionService {
     @Transactional
     public Admission admissionServiceMethod(ApplicationDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 
 
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  UUID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
@@ -232,17 +232,17 @@ public class AdmissionService {
     @Transactional
     public Admission admissionPlainServiceMethod(PlaintDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  UUID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
@@ -318,9 +318,9 @@ public class AdmissionService {
     @Transactional
     public Admission admissionAppealsServiceMethod(AppealFinalDecisionDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 //        Optional<Civil> civilOptional = civilRepository.findByReferenceAndLabel(applicationDto.getAppealReference(), Labels.DECIDED);
 //
 //        if(civilOptional.isEmpty()){
@@ -332,11 +332,11 @@ public class AdmissionService {
 //        }
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
@@ -410,17 +410,17 @@ public class AdmissionService {
     @Transactional
     public Admission admissionFirstInstanceServiceMethod(FistInstanceDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  UUID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
@@ -494,17 +494,17 @@ public class AdmissionService {
     @Transactional
     public Admission admissionBillCostServiceMethod(@Valid BillOfCostDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  UUID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
@@ -579,17 +579,17 @@ public class AdmissionService {
      @Transactional
     public Admission admissionTribunalServiceMethod(AppealTribunalDto applicationDto) {
 
-        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCaseSubtypeId()));
-        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtSubmissionId()));
-        Optional<Court> court = courtRepository.findByUuid(UUID.fromString(applicationDto.getAdmission().getCourtId()));
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(applicationDto.getAdmission().getCaseSubtypeUuId());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(applicationDto.getAdmission().getCourtSubmissionUuId());
+        Optional<Court> court = courtRepository.findByUuid(applicationDto.getAdmission().getCourtUuId());
 
 
         if (court.isEmpty()) {
-            throw new JotException(" Court with  ID {} does not exist: " + applicationDto.getAdmission().getCourtId());
+            throw new JotException(" Court with  UUID {} does not exist: " + applicationDto.getAdmission().getCourtUuId());
         }
 
         if (optionalCaseSubType.isEmpty()) {
-            throw new JotException("Invalid Case Category Case Subtype ID: " + applicationDto.getAdmission().getCaseSubtypeId());
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + applicationDto.getAdmission().getCaseSubtypeUuId());
         }
 
         if (courtSubmission.isEmpty()) {
