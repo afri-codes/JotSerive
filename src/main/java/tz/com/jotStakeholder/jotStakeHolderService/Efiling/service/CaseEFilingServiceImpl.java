@@ -190,17 +190,16 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             AdmissionDto admissionDto = applicationDto.getAdmission();
             admissionDto.setReferenceNumber(admission.getReferenceNumber());
-            admissionDto.setCourtSubmissionIdLong(admission.getCourtSubmissionId());
-            admissionDto.setCourtIdLong(admission.getCourtId());
-            admissionDto.setCaseSubtypeIdLong(admission.getCaseSubtypeId());
+            admissionDto.setCourtSubmissionUuid(admission.getCourtSubmissionUuid());
+            admissionDto.setCourtUuid(admission.getCourtUuid());
+            admissionDto.setCaseSubtypeUuid(admission.getCaseSubtypeUuid());
 
             List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
             List<AdmissionNatureDto> natureDtos = new ArrayList<>();
             for (AdmissionNature nature : admissionNature) {
                 log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
                 AdmissionNatureDto natureDto = new AdmissionNatureDto();
-                natureDto.setNatureIdLong(nature.getNature().getNatureId());
-                natureDto.setNatureId(nature.getNature().getUuid().toString());
+                natureDto.setNatureUuid(nature.getUuid());
                 natureDtos.add(natureDto);
                 admissionDto.setNature(natureDtos);
             }
@@ -308,17 +307,16 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             AdmissionDto admissionDto = applicationDto.getAdmission();
             admissionDto.setReferenceNumber(admission.getReferenceNumber());
-            admissionDto.setCourtSubmissionIdLong(admission.getCourtSubmissionId());
-            admissionDto.setCourtIdLong(admission.getCourtId());
-            admissionDto.setCaseSubtypeIdLong(admission.getCaseSubtypeId());
+            admissionDto.setCourtSubmissionUuid(admission.getCourtSubmissionUuid());
+            admissionDto.setCourtUuid(admission.getCourtUuid());
+            admissionDto.setCaseSubtypeUuid(admission.getCaseSubtypeUuid());
 
             List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
             List<AdmissionNatureDto> natureDtos = new ArrayList<>();
             for (AdmissionNature nature : admissionNature) {
                 log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
                 AdmissionNatureDto natureDto = new AdmissionNatureDto();
-                natureDto.setNatureIdLong(nature.getNature().getNatureId());
-                natureDto.setNatureId(nature.getNature().getUuid().toString());
+                natureDto.setNatureUuid(nature.getUuid());
                 natureDtos.add(natureDto);
                 admissionDto.setNature(natureDtos);
             }

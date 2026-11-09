@@ -35,17 +35,11 @@ public class AdmissionDto {
 
         private Double value;
 
-        private UUID caseSubtypeUuId;
+        private UUID caseSubtypeUuid;
 
-        private Long caseSubtypeIdLong;
+        private UUID courtSubmissionUuid;
 
-        private UUID courtSubmissionUuId;
-
-        private Long courtSubmissionIdLong;
-
-        private UUID courtUuId;
-
-        private Long courtIdLong;
+        private UUID courtUuid;
 
         private Boolean hasCourtFee;
 
