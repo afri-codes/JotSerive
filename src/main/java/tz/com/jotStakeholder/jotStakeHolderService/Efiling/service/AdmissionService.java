@@ -250,7 +250,7 @@ public class AdmissionService {
         }
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+                applicationDto.getCaseExemption().getExemptionTypeUuid() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
@@ -280,10 +280,10 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
             if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                throw new JotException("Invalid Court Exemption with UUID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
             }
 
             CaseExemption caseExemption = new CaseExemption();
@@ -344,7 +344,7 @@ public class AdmissionService {
         }
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+                applicationDto.getCaseExemption().getExemptionTypeUuid() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
@@ -373,10 +373,10 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
             if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
             }
 
             CaseExemption caseExemption = new CaseExemption();
@@ -428,7 +428,7 @@ public class AdmissionService {
         }
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+                applicationDto.getCaseExemption().getExemptionTypeUuid() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
         var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
@@ -457,10 +457,10 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
             if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
             }
 
             CaseExemption caseExemption = new CaseExemption();
@@ -512,7 +512,7 @@ public class AdmissionService {
         }
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+                applicationDto.getCaseExemption().getExemptionTypeUuid() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
@@ -542,10 +542,10 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
             if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
             }
 
             CaseExemption caseExemption = new CaseExemption();
@@ -597,7 +597,7 @@ public class AdmissionService {
         }
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && (applicationDto.getCaseExemption() == null ||
-                applicationDto.getCaseExemption().getExemptionTypeId() == null)) {
+                applicationDto.getCaseExemption().getExemptionTypeUuid() == null)) {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
@@ -627,10 +627,10 @@ public class AdmissionService {
         generateUniqueCode(admission);
         var savedAdmission = admissionRepository.save(admission);
 
-        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeId() != null) {
-            Optional<CourtExemption> courtExemption = courtExemptionRepository.findById(applicationDto.getCaseExemption().getExemptionTypeId());
+        if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
             if(courtExemption.isEmpty()){
-                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeId());
+                throw new JotException("Invalid Court Exemption with ID: " + applicationDto.getCaseExemption().getExemptionTypeUuid());
             }
 
             CaseExemption caseExemption = new CaseExemption();
