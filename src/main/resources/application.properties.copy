@@ -1,0 +1,150 @@
+spring.application.name=jotStakeHolderService
+# ===============================
+# = DATA SOURCE
+# ===============================
+# Set here configurations for the database connection
+#eureka.client.service-url.defaultZone=http://localhost:6001/eureka/
+spring.datasource.url=jdbc:postgresql://localhost:5432/jot_stakeholder
+spring.datasource.username=postgres
+spring.datasource.password=123
+spring.datasource.driver-class-name=org.postgresql.Driver
+# Keep the connection alive if idle for a long time (needed in production)
+spring.datasource.testWhileIdle=true
+spring.datasource.validationQuery=SELECT 1
+
+# Optional: Enable or disable the Eureka client
+#eureka.client.enabled=true
+
+# ===============================
+# = JPA / HIBERNATE
+# ===============================
+# Show or not log for each sql query
+spring.jpa.show-sql=true
+#spring.main.allow-bean-definition-overriding=true
+#spring.main.allow-circular-references=true
+# Hibernate ddl auto (create, create-drop, update): with "create-drop" the database
+# schema will be automatically created afresh for every start of application
+spring.jpa.hibernate.ddl-auto=update
+# Naming strategy
+spring.jpa.hibernate.naming.implicit-strategy=org.hibernate.boot.model.naming.ImplicitNamingStrategyLegacyHbmImpl
+spring.jpa.hibernate.naming.physical-strategy=org.hibernate.boot.model.naming.PhysicalNamingStrategyStandardImpl
+
+# Allows Hibernate to generate SQL optimized for a particular DBMS
+spring.jpa.properties.hibernate.dialect=org.hibernate.dialect.PostgreSQLDialect
+server.port=8009
+
+
+
+# ===============================
+# = MASTER DATA AP'Is SOURCE
+# ===============================
+
+court.level.url = http://127.0.0.1:8000/api/JotService/get_court_levels
+courts.url = http://127.0.0.1:8000/api/JotService/get_courts
+case.submission.type.url = http://127.0.0.1:8000/api/JotService/get_case_submission_type
+court.submission.url =  http://154.118.230.240:3000/api/JotService/get_court_submissions
+court.exemption.url = http://154.118.230.240:3000/api/JotService/get_court_exemptions
+case.nature.url = http://154.118.230.240:3000/api/JotService/get_case_natures
+case.subtype.url = http://154.118.230.240:3000/api/JotService/get_case_subtype
+case.admission.url = http://154.118.230.240:3000/api/JotService/admissions/import
+institution.url = http://154.118.230.240:3000/api/JotService/get_institutions_list
+stakeholder.url = http://154.118.230.240:3000/api/JotService/get_stakeholders_list
+application.type.url = http://154.118.230.240:3000/api/JotService/get_application_type
+
+
+# ===============================
+# KAFKA COMMON
+# ===============================
+spring.kafka.bootstrap-servers=72.61.144.159:9092
+
+# ===============================
+# PRODUCER CONFIG
+# ===============================
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer
+
+# Enable idempotent producer (VERY IMPORTANT)
+spring.kafka.producer.properties.enable.idempotence=true
+spring.kafka.producer.acks=all
+spring.kafka.producer.retries=5
+spring.kafka.admin.auto-create=false
+
+# ===============================
+# CONSUMER CONFIG
+# ===============================
+spring.kafka.consumer.group-id=ecms-consumer-group
+spring.kafka.consumer.auto-offset-reset=earliest
+spring.kafka.consumer.enable-auto-commit=false
+
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
+
+# Allow JSON deserialization
+spring.kafka.consumer.properties.spring.json.trusted.packages=*
+
+# ===============================
+# LISTENER
+# ===============================
+spring.kafka.listener.ack-mode=manual_immediate
+spring.kafka.listener.concurrency=3
+
+# ===============================
+# TIMEOUTS & STABILITY
+# ===============================
+spring.kafka.consumer.properties.session.timeout.ms=30000
+spring.kafka.consumer.properties.max.poll.interval.ms=300000
+spring.kafka.consumer.properties.max.poll.records=10
+spring.kafka.producer.properties.request.timeout.ms=30000
+spring.kafka.producer.properties.delivery.timeout.ms=120000
+
+# ===============================
+# REDIS COMMON
+# ===============================
+
+# Redis Connection
+spring.redis.host=72.61.144.159
+spring.redis.port=6379
+spring.redis.password=@741994qazPLM##
+
+# Enable Redis as Cache Provider
+spring.cache.type=redis
+
+# Optional Performance Settings
+spring.data.redis.timeout=60000
+spring.redis.lettuce.pool.max-active=10
+spring.redis.lettuce.pool.max-idle=5
+spring.redis.lettuce.pool.min-idle=1
+
+# ===============================
+# ECMS URLS & STABILITY & GOVESB
+# ===============================
+esb.url=http://localhost:8011
+govesb.client-private-key=MGACAQAwEAYHKoZIzj0CAQYFK4EEACMESTBHAgEBBEIBjBaCezFoynXsmpUgW/sOKsDIe+/rNCjSft8qo5xiorzwP4EkJLm7FNFd1pLzkA8ouDWn392aZq37sFs12YTFhXo=
+govesb.public-key=MIGbMBAGByqGSM49AgEGBSuBBAAjA4GGAAQA3HQa5Bl6LFd52xXCGyiz6eSTL1d65D6nOKdWd1iWMNKNMokaC94eu5LYheoy+Ij+WFKGmkYFOLJcWosjlWoJvNoBmucZKuh5nifF5elhYLwlMOvAR+i+5gVlhqmG6WFKFdaCFfDVrJXJMtz+GCM85s7zvQqEIvv0uTig5qYFa9u8M40=
+govesb.client-id=10f4e552-b370-11f1-8b41-5b8273873500
+govesb.client-secret=vIkpvP1ZRjmn2FUQJoMwCjNkgGF14UId
+govesb.token-url=https://esbdemo.gov.go.tz/gw/govesb-uaa/oauth/token
+govesb.engine-url=https://esbdemo.gov.go.tz/engine/esb
+govesb.user-id=JOT
+govesb.nida-user-id=
+# ===============================
+# GOVESB PUSH CODE
+# ===============================
+pushcode.jot-gateway-test=5688A
+pushcode.case-updates-high-court=Y8RWY
+pushcode.case-decision-high-court=PUMZF
+pushcode.coa-notice-details=OHKRS
+pushcode.coa-civil-updates=9PLMO
+pushcode.coa-civil-decision=358WC
+# ===============================
+# GATEWAY SERVICE URLs
+# ===============================
+gateway.auth.url="http://gateway.judiciary.go.tz:8087/api/v1/gateway/users/sign-in"
+gateway.auth.username=4ecc3c67-32a8-4084-86d4-25515691d135
+gateway.auth.password=<=X1F8$^|GS/U9Unz&@C+{(mHD
+file.upload.paths.ADMISSION_DOCUMENT =/Users/elisantekamera/Documents/dev/attachments/documents
+file.upload.paths.REPLY_SUBMISSION =/Users/elisantekamera/Documents/dev/attachments/reply_submission
+file.upload.paths.DECISION_DOCUMENT =/Users/elisantekamera/Documents/dev/attachments/decision
+file.upload.paths.PROCEEDINGS_DOCUMENT =/Users/elisantekamera/Documents/dev/attachments/proceedings
+file.upload-dir=/Users/elisantekamera/Documents/dev/attachments
+
