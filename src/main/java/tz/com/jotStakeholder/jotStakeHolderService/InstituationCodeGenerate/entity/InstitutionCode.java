@@ -22,6 +22,12 @@ public class InstitutionCode extends BaseModel {
     @Column(name = "institution_name", nullable = false)
     private String institutionName;
 
+    @Column(name = "institution_abbreviation")
+    private String institutionAbbreviation;
+
+    @Column(name = "system_name", nullable = false)
+    private String systemName;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 10)
     private ApiEnvironment environment;
@@ -29,7 +35,10 @@ public class InstitutionCode extends BaseModel {
     @Column(name = "api_key", nullable = false, unique = true, length = 69)
     private String apiKey;
 
+    @Column(name = "approved_by", nullable = true)
+    private String approvedBy;
+
     @Column(nullable = false)
-    private boolean active = true;
+    private boolean active = false;
 
 }

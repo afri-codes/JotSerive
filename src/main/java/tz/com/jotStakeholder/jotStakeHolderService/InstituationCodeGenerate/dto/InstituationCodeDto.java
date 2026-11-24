@@ -9,5 +9,8 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class InstituationCodeDto {
     private String institutionName;
+    private String institutionAbbreviation;
+    private String systemName;
+    private String approvedBy;
     private String environment;
 }
