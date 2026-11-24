@@ -5,8 +5,8 @@ spring.application.name=jotStakeHolderService
 # ===============================
 # Set here configurations for the database connection
 #eureka.client.service-url.defaultZone=http://localhost:6001/eureka/
-#spring.datasource.url=jdbc:postgresql://127.0.0.1:5432/jot_stakeholder
-spring.datasource.url=jdbc:postgresql://154.118.227.203:5432/jot_stakeholder_db
+spring.datasource.url=jdbc:postgresql://172.19.0.30:5432/jot_stakeholder_db
+#spring.datasource.url=jdbc:postgresql://154.118.227.203:5432/jot_stakeholder_db
 spring.datasource.username=postgres
 spring.datasource.password=db01@elib
 #spring.datasource.password=@741994qaz
@@ -18,8 +18,6 @@ spring.datasource.validationQuery=SELECT 1
 
 # Optional: Enable or disable the Eureka client
 #eureka.client.enabled=true
-
-
 
 # ===============================
 # = JPA / HIBERNATE
@@ -51,7 +49,10 @@ court.exemption.url = http://154.118.230.240:3000/api/JotService/get_court_exemp
 case.nature.url = http://154.118.230.240:3000/api/JotService/get_case_natures
 case.subtype.url =    http://154.118.230.240:3000/api/JotService/get_case_subtype
 case.admission.url = http://154.118.230.240:3000/api/JotService/admissions/import
-
+institution.url = http://154.118.230.240:3000/api/JotService/get_institutions_list
+stakeholder.url = http://154.118.230.240:3000/api/JotService/get_stakeholders_list
+application.type.url = http://154.118.230.240:3000/api/JotService/get_application_type
+#govesb.nida-user-id=JOT
 
 # ===============================
 # REDIS COMMON
@@ -75,8 +76,8 @@ spring.redis.lettuce.pool.min-idle=1
 # ===============================
 # KAFKA COMMON
 # ===============================
+spring.kafka.consumer.properties.heartbeat.interval.ms=10000
 spring.kafka.bootstrap-servers=154.118.227.203:9092
-
 # ===============================
 # PRODUCER CONFIG
 # ===============================
@@ -108,6 +109,7 @@ spring.kafka.consumer.properties.spring.json.trusted.packages=*
 spring.kafka.listener.ack-mode=manual_immediate
 spring.kafka.listener.concurrency=3
 
+
 # ===============================
 # TIMEOUTS & STABILITY
 # ===============================
@@ -120,49 +122,49 @@ spring.kafka.producer.properties.delivery.timeout.ms=120000
 
 logging.level.org.springframework.cache=DEBUG
 
-#file.upload.paths.ADMISSION_DOCUMENT =/Users/iecujudiciary/Desktop/ecmaproject/attachments/documents
-#file.upload.paths.REPLY_SUBMISSION =/Users/iecujudiciary/Desktop/ecmaproject/attachments/reply_submission
+
 
 file.upload-dir=/Users/iecujudiciary/Desktop/jsc/attachments
 
 
 file.upload.base-dir=/var/www/attachments
 file.upload.paths.ADMISSION_DOCUMENT=/documents
+file.upload.paths.MEMORANDUM_DOCUMENT=/memorandum_attachment
 file.upload.paths.REPLY_SUBMISSION=/reply_submission
 file.upload.paths.DEFAULT=/others
+
 
 # ===============================
 # ECMS URLS & STABILITY & GOVESB
 # ===============================
 
 esb.url=http://154.118.230.240:3000
-#govesb.client-private-key=MD4CAQAwEAYHKoZIzj0CAQYFK4EEAAoEJzAlAgEBBCDi/siYXe3G8bCE75Qz8cAsbS2jlU25GHTzrqp/p5m9WA==
-#govesb.public-key=MFYwEAYHKoZIzj0CAQYFK4EEAAoDQgAEcQtc9zVFn8XKd54AsOFPr/V+aSXXL5F4imCNa6GirnEN2rltghX2JbaABWiKjDEcB0VyDi7gB9Q4EYUredJJPA==
-#govesb.client-id=23e45c53-03bb-11ee-b734-f7fe4140e534
-#govesb.client-secret=HwBFnb5JCJ9tWb5rJkmExFXjeNKnbOKQ
-#govesb.token-url=https://esbdemo.gov.go.tz/gw/govesb-uaa/oauth/token
-#govesb.engine-url=https://esbdemo.gov.go.tz/engine/esb
-#govesb.user-id=JOT
 
-govesb.client-private-key=MGACAQAwEAYHKoZIzj0CAQYFK4EEACMESTBHAgEBBEIAOiAdOVpDWJs5cicU9wUdWgRqyjhogudI6sL7W3i+uzksYFJwRdqXJMOqJIbiL7lsoUwuY84GnGZM0015DdHupuY=
+govesb.client-private-key=MGACAQAwEAYHKoZIzj0CAQYFK4EEACMESTBHAgEBBEIBjBaCezFoynXsmpUgW/sOKsDIe+/rNCjSft8qo5xiorzwP4EkJLm7FNFd1pLzkA8ouDWn392aZq37sFs12YTFhXo=
 govesb.public-key=MIGbMBAGByqGSM49AgEGBSuBBAAjA4GGAAQA3HQa5Bl6LFd52xXCGyiz6eSTL1d65D6nOKdWd1iWMNKNMokaC94eu5LYheoy+Ij+WFKGmkYFOLJcWosjlWoJvNoBmucZKuh5nifF5elhYLwlMOvAR+i+5gVlhqmG6WFKFdaCFfDVrJXJMtz+GCM85s7zvQqEIvv0uTig5qYFa9u8M40=
 govesb.client-id=10f4e552-b370-11f1-8b41-5b8273873500
 govesb.client-secret=vIkpvP1ZRjmn2FUQJoMwCjNkgGF14UId
 govesb.token-url=https://esbdemo.gov.go.tz/gw/govesb-uaa/oauth/token
 govesb.engine-url=https://esbdemo.gov.go.tz/engine/esb
 govesb.user-id=JOT
-
+govesb.nida-user-id=
 
 
 # ===============================
 # GOVESB PUSH CODE
 # ===============================
 pushcode.jot-gateway-test=5688A
+pushcode.case-updates-high-court=Y8RWY
+pushcode.case-decision-high-court=PUMZF
+pushcode.coa-notice-details=OHKRS
+pushcode.coa-civil-updates=9PLMO
+pushcode.coa-civil-decision=358WC
 
 # ===============================
 # SFTP CONFIG
 # ===============================
-sftp.host=154.118.230.240
+sftp.host=154.118.227.203
 sftp.port=11022
-sftp.username=yassin-kamanyile
-sftp.password=j0t@20_24
+sftp.username=jsds
+sftp.password=s@sh@jsds
+
