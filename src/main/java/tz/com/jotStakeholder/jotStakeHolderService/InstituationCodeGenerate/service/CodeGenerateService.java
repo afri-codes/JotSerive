@@ -1,6 +1,5 @@
 package tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.service;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -9,11 +8,9 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.ApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.dto.InstituationCodeDto;
+import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.dto.InstitutionCodeDto;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.entity.InstitutionCode;
-import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstituationCodeRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
+import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ApiEnvironment;
 
@@ -23,12 +20,12 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @Slf4j
 public class CodeGenerateService {
-    private final InstituationCodeRepository instituationCodeRepository;
+    private final InstitutionCodeRepository institutionCodeRepository;
     private final CodeGenerator codeGenerator;
     private final GovEsbHelper5 govEsbHelper;
 
     @Transactional
-    public void generateInstituationCode(InstituationCodeDto dto) {
+    public void generateInstitutionCode(InstitutionCodeDto dto) {
 
         if (dto == null || !StringUtils.hasText(dto.getInstitutionName())) {
             throw new IllegalArgumentException(
@@ -56,7 +53,7 @@ public class CodeGenerateService {
             );
         }
 
-        var existing = instituationCodeRepository
+        var existing = institutionCodeRepository
                 .findByInstitutionNameAndEnvironment(
                         institutionName,
                         environment
@@ -77,7 +74,7 @@ public class CodeGenerateService {
         apiKey.setApiKey(CodeGenerator.generate(environment));
         apiKey.setActive(false);
 
-        instituationCodeRepository.save(apiKey);
+        institutionCodeRepository.save(apiKey);
     }
 
     @Transactional
@@ -101,32 +98,32 @@ public class CodeGenerateService {
             JsonMapper jsonMapper = new JsonMapper();
             JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
             JsonNode esbBodyNode = esbDataNode.get("esbBody");
-            // Mapping instituation with esbBody to get details
-            InstituationCodeDto instituationCodeDto =
+            // Mapping institution with esbBody to get details
+            InstitutionCodeDto institutionCodeDto =
                     jsonMapper.treeToValue(
                             esbBodyNode,
-                            InstituationCodeDto.class
+                            InstitutionCodeDto.class
                     );
 
-            if (!StringUtils.hasText(instituationCodeDto.getInstitutionName())) {
+            if (!StringUtils.hasText(institutionCodeDto.getInstitutionName())) {
                 throw new IllegalArgumentException(
                         "Institution name is required"
                 );
             }
 
-            if (!StringUtils.hasText(instituationCodeDto.getEnvironment())) {
+            if (!StringUtils.hasText(institutionCodeDto.getEnvironment())) {
                 throw new IllegalArgumentException(
                         "Environment is required"
                 );
             }
 
-            String institutionName = instituationCodeDto.getInstitutionName().trim()
+            String institutionName = institutionCodeDto.getInstitutionName().trim()
                     .toUpperCase(java.util.Locale.ROOT);
             ApiEnvironment environment;
-            log.info("Environment received :{}", instituationCodeDto.getEnvironment());
+            log.info("Environment received :{}", institutionCodeDto.getEnvironment());
 
             try {
-                environment = ApiEnvironment.valueOf(instituationCodeDto.getEnvironment().toUpperCase());
+                environment = ApiEnvironment.valueOf(institutionCodeDto.getEnvironment().toUpperCase());
                 log.info("3 Environment received :{}", environment);
             } catch (IllegalArgumentException ex) {
                 throw new IllegalArgumentException(
@@ -134,7 +131,7 @@ public class CodeGenerateService {
                 );
             }
 
-            var existing = instituationCodeRepository
+            var existing = institutionCodeRepository
                     .findByInstitutionNameAndEnvironment(
                             institutionName,
                             environment
@@ -148,13 +145,13 @@ public class CodeGenerateService {
 
             InstitutionCode apiKey = new InstitutionCode();
             apiKey.setInstitutionName(institutionName);
-            apiKey.setInstitutionAbbreviation(instituationCodeDto.getInstitutionAbbreviation());
-            apiKey.setSystemName(instituationCodeDto.getSystemName());
+            apiKey.setInstitutionAbbreviation(institutionCodeDto.getInstitutionAbbreviation());
+            apiKey.setSystemName(institutionCodeDto.getSystemName());
             apiKey.setEnvironment(environment);
             apiKey.setCreatedBy("SYSTEM");
             apiKey.setApiKey(CodeGenerator.generate(environment));
             apiKey.setActive(false);
-            instituationCodeRepository.save(apiKey);
+            institutionCodeRepository.save(apiKey);
             // create a response body to send to producer
             ObjectNode data = jsonMapper.createObjectNode();
             data.put("Institution Name", apiKey.getInstitutionName());

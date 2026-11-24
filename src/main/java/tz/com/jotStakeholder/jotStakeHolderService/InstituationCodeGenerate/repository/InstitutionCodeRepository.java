@@ -6,7 +6,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ApiEnvironment;
 
 import java.util.Optional;
 
-public interface InstituationCodeRepository extends JpaRepository<InstitutionCode,Long> {
+public interface InstitutionCodeRepository extends JpaRepository<InstitutionCode,Long> {
     Optional<InstitutionCode> findByInstitutionNameAndEnvironment(
             String institutionName,
             ApiEnvironment environment
