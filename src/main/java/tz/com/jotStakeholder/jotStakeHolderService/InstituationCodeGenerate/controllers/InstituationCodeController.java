@@ -16,7 +16,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 @RestController
 @Slf4j
-@RequestMapping("/api/code")
+@RequestMapping("/api/institution")
 public class InstituationCodeController {
     private final CodeGenerateService codeGenerateService;
     private final ApiResponseUtil apiResponseUtil;
@@ -28,8 +28,8 @@ public class InstituationCodeController {
         return apiResponseUtil.getResponse(null, null, "Institution generated code successfully, please wait for approval", ResponseEnum.SUCCESS);
     }
 
-    @Operation(summary = "Generate institution code via esb")
-    @PostMapping("/esb/generate")
+    @Operation(summary = "Institution registration via esb")
+    @PostMapping("/registration")
     public String generateViaEsbApiKey(@Valid @RequestBody String dto) throws Exception {
         return codeGenerateService.generateInstitutionViaEsbCode(dto);
     }
