@@ -168,3 +168,9 @@ sftp.port=11022
 sftp.username=jsds
 sftp.password=s@sh@jsds
 
+
+file.upload.base-dir=/var/www/attachments
+file.upload.paths.ADMISSION_DOCUMENT=/documents
+file.upload.paths.MEMORANDUM_DOCUMENT=/memorandum_attachment
+file.upload.paths.REPLY_SUBMISSION=/reply_submission
+file.upload.paths.DEFAULT=/others
