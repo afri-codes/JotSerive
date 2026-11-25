@@ -2,6 +2,7 @@ package tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.ser
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ApiEnvironment;
 
 import java.security.SecureRandom;
@@ -24,3 +25,5 @@ public class CodeGenerator {
         return environment.name().toUpperCase() + "-" + UUID.randomUUID();
     }
 }
+
+
