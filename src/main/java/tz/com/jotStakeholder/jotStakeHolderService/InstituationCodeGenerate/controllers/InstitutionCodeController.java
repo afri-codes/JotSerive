@@ -7,6 +7,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.dto.InstitutionCodeDto;
+import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.entity.InstitutionCode;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.service.CodeGenerateService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
@@ -34,9 +35,9 @@ public class InstitutionCodeController {
         return codeGenerateService.generateInstitutionViaEsbCode(dto);
     }
 
+    @Operation(summary = "Approval Institution registration to send Api Key via esb")
     @PostMapping("/approval/{uuid}")
-    public ResponseEntity<?> code_approved(@PathVariable UUID uuid){
-        var approved_code = codeGenerateService.approvedCode(uuid);
-        return apiResponseUtil.getResponse(null, approved_code,"Code approved successfully", ResponseEnum.SUCCESS);
+    public String code_approved(@PathVariable UUID uuid) throws Exception {
+        return codeGenerateService.approvedCode(uuid);
     }
 }

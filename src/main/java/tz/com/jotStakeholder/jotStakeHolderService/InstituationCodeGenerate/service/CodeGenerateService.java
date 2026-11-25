@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.service;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
@@ -13,7 +14,10 @@ import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.enti
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ApiEnvironment;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -97,6 +101,7 @@ public class CodeGenerateService {
             log.info("The verified body is JSON to json {}", verifyingBody);
             JsonMapper jsonMapper = new JsonMapper();
             JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            String govEsbRequestId = esbDataNode.get("requestId").asText();
             JsonNode esbBodyNode = esbDataNode.get("esbBody");
             // Mapping institution with esbBody to get details
             InstitutionCodeDto institutionCodeDto =
@@ -149,14 +154,16 @@ public class CodeGenerateService {
             apiKey.setSystemName(institutionCodeDto.getSystemName());
             apiKey.setEnvironment(environment);
             apiKey.setCreatedBy("SYSTEM");
+            apiKey.setRequestId(govEsbRequestId);
             apiKey.setApiKey(CodeGenerator.generate(environment));
             apiKey.setActive(false);
             institutionCodeRepository.save(apiKey);
             // create a response body to send to producer
             ObjectNode data = jsonMapper.createObjectNode();
             data.put("Institution Name", apiKey.getInstitutionName());
-            data.put("ApiKey", apiKey.getApiKey());
-            data.put("message", "Institution code generated successfully, using the api key for operation");
+//            data.put("ApiKey", apiKey.getApiKey());
+            data.put("Status", Labels.PENDING.getDisplayName());
+            data.put("message", "Institution code generated successfully, wait for approval");
             ObjectNode body = jsonMapper.createObjectNode();
             body.set("data", data);
             String esbResponse = jsonMapper.writeValueAsString(body);
@@ -166,7 +173,25 @@ public class CodeGenerateService {
         }
     }
 
-    public Object approvedCode(UUID uuid) {
-        return true;
+    public String approvedCode(UUID uuid) throws Exception {
+        InstitutionCode institution = institutionCodeRepository.findByUuid(uuid)
+                .orElseThrow(() -> new JotException("No institution found with the uuid"));
+
+        institution.setActive(true);
+        institution.setApprovedBy("SYSTEM");
+        institutionCodeRepository.save(institution);
+
+        // create a response body to send to producer
+        JsonMapper jsonMapper = new JsonMapper();
+        ObjectNode data = jsonMapper.createObjectNode();
+        data.put("Institution Name", institution.getInstitutionName());
+        data.put("ApiKey", institution.getApiKey());
+        data.put("Status", Labels.APPROVED.getDisplayName());
+        data.put("message", "Institution code generated successfully, wait for approval");
+        ObjectNode body = jsonMapper.createObjectNode();
+        body.set("data", data);
+        String esbResponse = jsonMapper.writeValueAsString(body);
+        govEsbHelper.apiCode = institution.getRequestId();
+        return govEsbHelper.asyncSuccessResponse(esbResponse, "json");
     }
 }
