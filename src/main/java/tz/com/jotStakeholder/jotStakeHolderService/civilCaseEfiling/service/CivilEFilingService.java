@@ -4,6 +4,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPla
 
 public interface CivilEFilingService {
 
-    Admission plaintCase(CivilPlaintDto civilPlaintDto);
+    Admission plaintCase(String apiKey, CivilPlaintDto civilPlaintDto);
 
 }

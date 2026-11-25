@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
@@ -64,7 +65,8 @@ public class CaseAdmissionDto {
         @NotNull(message = "Court fee information is required")
         private Boolean hasCourtFee;
 
-        List<CaseAdmissionNatureDto> nature;
+        @Valid
+        private List<CaseAdmissionNatureDto> nature;
 
 
 }

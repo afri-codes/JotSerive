@@ -12,9 +12,13 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.AdmissionNature;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CaseExemption;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionNatureRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CaseExemptionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.PartyRole;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.entities.CaseSubType;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.repository.CaseSubTypeRepository;
@@ -45,6 +49,9 @@ public class CivilAdmissionService {
     private final NatureRepository natureRepository;
     private final CourtExemptionRepository courtExemptionRepository;
     private final CaseSubTypeRepository caseSubTypeRepository;
+    private final AdmissionRepository admissionRepository;
+    private final CaseExemptionRepository caseExemptionRepository;
+    private final AdmissionNatureRepository admissionNatureRepository;
     private final GovEsbHelper5 govEsbHelper;
     private final ObjectMapper objectMapper;
 
@@ -74,9 +81,6 @@ public class CivilAdmissionService {
             throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
         }
 
-//        var profileId = userProfileService.getUserProfileId(applicationDto.getLegalPractitioner().get(0).getNidaNumber());
-
-
         Admission admission = new Admission();
         admission.setUuid(UUID.randomUUID());
         admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
@@ -94,11 +98,10 @@ public class CivilAdmissionService {
         admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
         admission.setCourtId(court.get().getCourtId());
         admission.setLabel(Labels.DRAFT);
-//        admission.setProfileId(profileId);
         admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
         admission.setCreatedBy("SYSTEM");
-//        generateUniqueCode(admission);
-//        var savedAdmission = admissionRepository.save(admission);
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
 
         if (Boolean.FALSE.equals(applicationDto.getAdmission().getHasCourtFee()) && applicationDto.getCaseExemption().getExemptionTypeUuid() != null) {
             Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(applicationDto.getCaseExemption().getExemptionTypeUuid());
@@ -108,10 +111,10 @@ public class CivilAdmissionService {
 
             CaseExemption caseExemption = new CaseExemption();
             caseExemption.setUuid(UUID.randomUUID());
-//            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setAdmission(savedAdmission);
             caseExemption.setCourtExemption(courtExemption.get());
             caseExemption.setCreatedBy("SYSTEM");
-//            caseExemptionRepository.save(caseExemption);
+            caseExemptionRepository.save(caseExemption);
 
         }
 
@@ -124,16 +127,23 @@ public class CivilAdmissionService {
 
                         AdmissionNature admissionNature = new AdmissionNature();
                         admissionNature.setUuid(UUID.randomUUID());
-//                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setAdmission(savedAdmission);
                         admissionNature.setNature(nature);
                         admissionNature.setCreatedBy("SYSTEM");
-//                        admissionNatureRepository.save(admissionNature);
+                        admissionNatureRepository.save(admissionNature);
                     });
         }
 
-        return null;
+        return savedAdmission;
     }
 
+    @Transactional
+    public void generateUniqueCode(Admission admission) {
+        Long maxId = admissionRepository.findMaxId();
+        long nextSequence = (maxId == null ? 1 : maxId + 1);
+        String code = "STKH-" + nextSequence;
+        admission.setReferenceNumber(code);
+    }
 
 
 

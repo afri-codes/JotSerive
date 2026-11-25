@@ -4,12 +4,10 @@ import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPlaintDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service.CivilAdmissionService;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service.CivilEFilingService;
-import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
 
 import java.util.HashMap;
@@ -22,15 +20,16 @@ import java.util.Map;
 public class CivilFileController {
 
     private final CivilEFilingService civilEFilingService;
-    private final ApiResponseUtil apiResponseUtil;
 
-    @Operation(summary = "File civil Plaint")
+    @Operation(summary = "File civil plaint")
     @PostMapping("/civil-plaint")
-    public CustomApiResponse civilPlaint(@Valid @RequestBody CivilPlaintDto civilPlaintDto) {
-        var civilPlaint = civilEFilingService.plaintCase(civilPlaintDto);
+    public CustomApiResponse civilPlaint(@RequestHeader(value = "X-API-KEY", required = false) String apiKey,
+                                         @Valid @RequestBody CivilPlaintDto civilPlaintDto) {
+        Admission admission = civilEFilingService.plaintCase(apiKey, civilPlaintDto);
         Map<String, Object> responseData = new HashMap<>();
-        responseData.put("CaseCode", civilPlaint.getUuid());
-        return CustomApiResponse.ok(" Case filed successfully Please Upload Documents", responseData);
+        responseData.put("caseCode", admission.getUuid());
+        responseData.put("referenceNumber", admission.getReferenceNumber());
+        return CustomApiResponse.ok("Case filed successfully. Please upload documents.", responseData);
     }
 
 }
