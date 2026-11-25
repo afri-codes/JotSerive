@@ -135,17 +135,17 @@ public class GovEsbHelper5 {
     }
 
     public String successResponse(String requestBody, String format) throws Exception {
-        return esbResponse(true, requestBody, null, format, false);
+        return esbResponse(true, requestBody, null,null, format, false);
     }
 
     public String failureResponse(String requestBody, String message, String format) throws Exception {
-        return esbResponse(false, requestBody, message, format, false);
+        return esbResponse(false, requestBody,null, message, format, false);
     }
 
     // Return a handled successful asynchronous response
     public String handledFailureResponse(String requestBody, String message, String format) {
         try {
-            return esbResponse(false, requestBody, message, format, false);
+            return esbResponse(false, requestBody,null, message, format, false);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -153,32 +153,32 @@ public class GovEsbHelper5 {
     }
 
     // Return a successful asynchronous response
-    public String asyncSuccessResponse(String requestBody, String format) throws Exception {
-        return esbResponse(true, requestBody, null, format, true);
+    public String asyncSuccessResponse(String requestBody,String requestId, String format) throws Exception {
+        return esbResponse(true, requestBody, requestId,null, format, true);
     }
     public String asyncSuccessResponse1(String requestId,String requestBody, String format) throws Exception {
         return asyncResponse(true, requestBody, requestId,format);
     }
 
     // Return a failure asynchronous response
-    public String asyncFailureResponse(String requestBody, String message, String format) throws Exception {
-        return esbResponse(false, requestBody, message, format, true);
+    public String asyncFailureResponse(String requestBody, String requestId,String message, String format) throws Exception {
+        return esbResponse(false, requestBody, requestId, message, format, true);
     }
 
-    private String esbResponse(boolean isSuccess, String requestBody, String message, String format,
+    private String esbResponse(boolean isSuccess, String requestBody, String requestId, String message, String format,
                                boolean isAsyncResponse) throws Exception {
-        return createEsbResponse(isSuccess, requestBody, message, isAsyncResponse);
+        return createEsbResponse(isSuccess, requestBody, requestId, message, isAsyncResponse);
     }
 
-    private String createEsbResponse(boolean isSuccess, String requestBody, String message, boolean isAsyncResponse)
+    private String createEsbResponse(boolean isSuccess, String requestBody, String requestId, String message, boolean isAsyncResponse)
             throws Exception {
-        return createJsonResponse(isSuccess, requestBody, message, isAsyncResponse);
+        return createJsonResponse(isSuccess, requestBody, requestId,message, isAsyncResponse);
     }
 
-    private String createJsonResponse(boolean isSuccess, String requestBody, String message, boolean isAsyncResponse)
+    private String createJsonResponse(boolean isSuccess, String requestBody, String requestId,String message, boolean isAsyncResponse)
             throws Exception {
         ObjectMapper mapper = new JsonMapper();
-        JsonNode dataNode = createResponseData(isSuccess, requestBody, message, isAsyncResponse);
+        JsonNode dataNode = createResponseData(isSuccess, requestBody, requestId, message, isAsyncResponse);
         String signature = this.signData(dataNode.toString());
         ObjectNode responseNode = mapper.createObjectNode();
         responseNode.set("data", dataNode);
@@ -186,7 +186,7 @@ public class GovEsbHelper5 {
         return responseNode.toString();
     }
 
-    private ObjectNode createResponseData(boolean isSuccess, String requestBody, String message,
+    private ObjectNode createResponseData(boolean isSuccess, String requestBody, String requestId, String message,
                                           boolean isAsyncResponse) throws JsonProcessingException {
         JsonMapper mapper = new JsonMapper();
         ObjectNode dataNode = mapper.createObjectNode();
@@ -201,8 +201,8 @@ public class GovEsbHelper5 {
         }
 
         if (isAsyncResponse && isSuccess) {
-            log.info("apiCode hapa ndipo {}", this.apiCode);
-            dataNode.put("requestId", this.apiCode);
+            log.info("apiCode hapa ndipo {}", requestId);
+            dataNode.put("requestId", requestId);
         }
 
         return dataNode;
