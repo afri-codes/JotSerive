@@ -32,8 +32,8 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
 
 
     @Override
-    public Admission plaintCase(String apiKey, CivilPlaintDto civilPlaintDto) {
-//        validateApiKey(apiKey);
+    public Admission plaintCase(CivilPlaintDto civilPlaintDto) {
+//        validateApiKey(civilPlaintDto.apiKey);
         try {
             Admission admission = civilAdmissionService.admissionPlainServiceMethod(civilPlaintDto);
             civilCasePartiesService.addOrUpdateComplainants(civilPlaintDto.getComplainant(), admission, null);
