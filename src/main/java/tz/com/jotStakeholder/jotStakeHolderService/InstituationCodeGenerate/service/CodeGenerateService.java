@@ -187,7 +187,7 @@ public class CodeGenerateService {
         data.put("Institution Name", institution.getInstitutionName());
         data.put("ApiKey", institution.getApiKey());
         data.put("Status", Labels.APPROVED.getDisplayName());
-        data.put("message", "Institution code generated successfully, wait for approval");
+        data.put("message", "Institution registration successfully approved");
         ObjectNode body = jsonMapper.createObjectNode();
         body.set("data", data);
         String esbResponse = jsonMapper.writeValueAsString(body);
