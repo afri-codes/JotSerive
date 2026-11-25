@@ -174,24 +174,28 @@ public class CodeGenerateService {
     }
 
     public String approvedCode(UUID uuid) throws Exception {
-        InstitutionCode institution = institutionCodeRepository.findByUuid(uuid)
-                .orElseThrow(() -> new JotException("No institution found with the uuid"));
+        try {
+            InstitutionCode institution = institutionCodeRepository.findByUuid(uuid)
+                    .orElseThrow(() -> new JotException("No institution found with the uuid"));
 
-        institution.setActive(true);
-        institution.setApprovedBy("SYSTEM");
-        institutionCodeRepository.save(institution);
+            institution.setActive(true);
+            institution.setApprovedBy("SYSTEM");
+            institutionCodeRepository.save(institution);
 
-        // create a response body to send to producer
-        JsonMapper jsonMapper = new JsonMapper();
-        ObjectNode data = jsonMapper.createObjectNode();
-        data.put("Institution Name", institution.getInstitutionName());
-        data.put("ApiKey", institution.getApiKey());
-        data.put("Status", Labels.APPROVED.getDisplayName());
-        data.put("message", "Institution registration successfully approved");
-        ObjectNode body = jsonMapper.createObjectNode();
-        body.set("data", data);
-        String esbResponse = jsonMapper.writeValueAsString(body);
-        govEsbHelper.apiCode = institution.getRequestId();
-        return govEsbHelper.asyncSuccessResponse(esbResponse, "json");
+            // create a response body to send to producer
+            JsonMapper jsonMapper = new JsonMapper();
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("Institution Name", institution.getInstitutionName());
+            data.put("ApiKey", institution.getApiKey());
+            data.put("Status", Labels.APPROVED.getDisplayName());
+            data.put("message", "Institution registration successfully approved");
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+            String esbResponse = jsonMapper.writeValueAsString(body);
+            govEsbHelper.apiCode = institution.getRequestId();
+            return govEsbHelper.asyncSuccessResponse(esbResponse, "json");
+        } catch (Exception e) {
+            return govEsbHelper.failureResponse(null, "Error filing case: " + e.getMessage(), "json");
+        }
     }
 }
