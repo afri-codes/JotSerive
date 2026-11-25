@@ -14,6 +14,7 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
+import org.bouncycastle.pqc.jcajce.provider.NTRU;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -154,6 +155,9 @@ public class GovEsbHelper5 {
     // Return a successful asynchronous response
     public String asyncSuccessResponse(String requestBody, String format) throws Exception {
         return esbResponse(true, requestBody, null, format, true);
+    }
+    public String asyncSuccessResponse1(String requestId,String requestBody, String format) throws Exception {
+        return asyncResponse(true, requestBody, requestId,format);
     }
 
     // Return a failure asynchronous response
@@ -372,6 +376,31 @@ public class GovEsbHelper5 {
             throw new Exception(
                     "Some EsbHelper properties are null: make sure all required EsbHelper properties are set");
         }
+    }
+
+    public String asyncResponse(
+            boolean success,
+            String data,
+            String requestId,
+            String format) throws Exception {
+
+        if (this.accessToken == null || this.accessToken.isBlank()) {
+            getAccessToken();
+        }
+
+        validateRequestParameters(requestId, format, data);
+
+        String response = request(
+                requestId,
+                data,
+                format,
+                success,
+                null,
+                this.esbEngineUrl + "/async",
+                null
+        );
+
+        return verifyThenReturnData(response, format);
     }
 
     public void setClientPrivateKey(String clientPrivateKey) {
