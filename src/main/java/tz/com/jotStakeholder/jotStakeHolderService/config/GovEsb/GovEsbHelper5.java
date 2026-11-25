@@ -197,6 +197,7 @@ public class GovEsbHelper5 {
         }
 
         if (isAsyncResponse && isSuccess) {
+            log.info("apiCode hapa ndipo {}", this.apiCode);
             dataNode.put("requestId", this.apiCode);
         }
 
