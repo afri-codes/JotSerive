@@ -388,7 +388,7 @@ public class GovEsbHelper5 {
             getAccessToken();
         }
 
-        validateRequestParameters(requestId, format, data);
+        validateRequestParameters(requestId, data, format);
 
         String response = request(
                 requestId,
