@@ -1,9 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.masterData.Stakeholders.dto;
 
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import lombok.*;
 
 import java.util.List;
 
@@ -11,6 +9,9 @@ import java.util.List;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@Data
 public class StakeholderResponseDto {
+
+    @JsonProperty("stakeholders")
     private List<StakeholderDto> stakeholderDtos;
 }

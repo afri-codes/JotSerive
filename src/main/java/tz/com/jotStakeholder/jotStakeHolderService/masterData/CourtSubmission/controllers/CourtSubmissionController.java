@@ -41,7 +41,7 @@ public class CourtSubmissionController {
     }
 
     @Operation(summary = "Get all court submission list")
-    @PostMapping("/court-submission/list")
+    @GetMapping("/court-submission/list")
     public String getAllCourtSubmissionList(@RequestBody String esbBody) throws Exception {
         String data =
                 courtSubmissionService.getAllCourtSubmission(esbBody);

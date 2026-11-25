@@ -7,7 +7,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.ApiResponseUtil;
-import tz.com.jotStakeholder.jotStakeHolderService.masterData.CaseSubtypes.services.CaseSubTypeService;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Institutions.services.InstitutionService;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
 
@@ -23,7 +22,7 @@ public class InstitutionController {
 
     @Operation(summary = "Sync institution from external API")
     @GetMapping("/sync-institution")
-    public ResponseEntity<?> syncCaseSubType() {
+    public ResponseEntity<?> syncInstitution() {
         institutionService.fetchAndSaveInstitution();
         return apiResponseUtil.getResponse("Institution synced successfully", ResponseEnum.SUCCESS);
     }
@@ -36,7 +35,7 @@ public class InstitutionController {
     }
 
     @Operation(summary = "Get all institution list")
-    @PostMapping("/institution/list")
+    @GetMapping("/institution/list")
     public String getInstitutionList(@RequestBody String esbBody) throws Exception {
         String data =
                 institutionService.getInstitutionList(esbBody);
