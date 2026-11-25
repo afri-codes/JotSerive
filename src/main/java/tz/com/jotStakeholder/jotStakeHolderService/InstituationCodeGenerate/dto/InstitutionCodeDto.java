@@ -7,7 +7,7 @@ import lombok.NoArgsConstructor;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
-public class InstituationCodeDto {
+public class InstitutionCodeDto {
     private String institutionName;
     private String institutionAbbreviation;
     private String systemName;
