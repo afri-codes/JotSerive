@@ -22,7 +22,7 @@ public class StakeholderController {
 
     @Operation(summary = "Sync stakeholders from external API")
     @GetMapping("/sync-stakeholders")
-    public ResponseEntity<?> syncCaseSubType() {
+    public ResponseEntity<?> syncStakeHolders() {
         stakeholderService.fetchAndSaveStakeholder();
         return apiResponseUtil.getResponse("Stakeholders synced successfully", ResponseEnum.SUCCESS);
     }
@@ -35,7 +35,7 @@ public class StakeholderController {
     }
 
     @Operation(summary = "Get all stakeholders list")
-    @PostMapping("/stakeholders/list")
+    @GetMapping("/stakeholders/list")
     public String getStakeholderList(@RequestBody String esbBody) throws Exception {
         String data =
                 stakeholderService.getStakeholderList(esbBody);
