@@ -395,8 +395,7 @@ public class CasePartiesService {
     }
 
     @Transactional
-    private PartyIds processCoaExistingEntries(List<ArrayUuids> entries,
-                                            AppealNotice notice) {
+    private PartyIds processCoaExistingEntries(List<ArrayUuids> entries, AppealNotice notice) {
 
         Long firstComplainantId = null;
         Long firstRespondentId = null;
