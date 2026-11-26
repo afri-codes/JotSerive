@@ -40,4 +40,10 @@ public class InstitutionCodeController {
     public String code_approved(@PathVariable UUID uuid) throws Exception {
         return codeGenerateService.approvedCode(uuid);
     }
+
+    @Operation(summary = "Approval Institution registration to send Api Key via esb")
+    @PostMapping("/approval")
+    public String code_approved(@Valid @RequestBody String dto) throws Exception {
+        return codeGenerateService.approvedCode_(dto);
+    }
 }
