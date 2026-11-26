@@ -335,11 +335,11 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
         }
     }
 
-    private void validateApiKey(String apiKey) {
-        if (apiKey == null || apiKey.isBlank() || institutionCodeRepository.findByApiKeyAndActiveTrue(apiKey).isEmpty()) {
-            throw new JotException("Invalid or inactive API key", ResponseEnum.AUTH_ERROR);
-        }
-    }
+//    private void validateApiKey(String apiKey) {
+//        if (apiKey == null || apiKey.isBlank() || institutionCodeRepository.findByApiKeyAndActiveAndApprovedByNotNull(null,).isEmpty()) {
+//            throw new JotException("Invalid or inactive API key", ResponseEnum.AUTH_ERROR);
+//        }
+//    }
 
 
     @Transactional
@@ -392,14 +392,14 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
                 throw new JotException("Execution ID cannot be null");
             }
 
-            ExecutionMode mode = executionModeRepository.findByUuid(UUID.fromString(dto.getExecutionId())).orElseThrow(() -> new JotException(
-                            "Execution mode not found for ID: " + dto.getExecutionId()
-                    ));
+//            ExecutionMode mode = executionModeRepository.findByUuid(UUID.fromString(dto.getExecutionId())).orElseThrow(() -> new JotException(
+//                            "Execution mode not found for ID: " + dto.getExecutionId()
+//                    ));
 
             AdmissionExecutionMode billCost = new AdmissionExecutionMode();
             billCost.setUuid(UUID.randomUUID());
             billCost.setAdmission(persistedAdmission);
-            billCost.setExecutionMode(mode);
+            billCost.setExecutionMode(null);
             billCost.setCreatedBy("SYSTEM");
 
             admissionExecutionModeRepository.save(billCost);

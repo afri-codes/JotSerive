@@ -46,6 +46,4 @@ public class AdmissionDto {
         private String ninNumber;
 
         List<AdmissionNatureDto> nature;
-
-
 }

@@ -32,7 +32,7 @@ public class InstitutionCode extends BaseModel {
     @Column(nullable = false, length = 10)
     private ApiEnvironment environment;
 
-    @Column(name = "request_id", nullable = false, unique = true)
+    @Column(name = "request_id")
     private String requestId;
 
     @Column(name = "api_key", nullable = false, unique = true, length = 69)

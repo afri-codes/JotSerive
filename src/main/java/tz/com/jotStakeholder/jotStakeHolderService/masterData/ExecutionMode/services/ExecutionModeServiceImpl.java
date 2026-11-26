@@ -54,7 +54,7 @@ public class ExecutionModeServiceImpl implements ExecutionModeService {
             for (ExecutionModeDto dto : executionMode) {
                 ExecutionMode executionMode1;
 
-                Optional<ExecutionMode> existingSubmissionType = executionModeRepository.findByExecutionModeId(dto.getId());
+                Optional<ExecutionMode> existingSubmissionType = executionModeRepository.findById(dto.getId());
 
                 if (existingSubmissionType.isPresent()) {
 

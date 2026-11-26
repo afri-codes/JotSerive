@@ -14,7 +14,5 @@ public interface ExecutionModeRepository extends JpaRepository<ExecutionMode, Lo
 
     Page<ExecutionMode> findAllByCaseRegisterId(long l, Pageable pageable);
 
-    Optional<ExecutionMode> findByExecutionModeId(Long id);
-
     Optional<ExecutionMode> findByUuid(UUID uuid);
 }

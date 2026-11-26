@@ -1,10 +1,8 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
-import lombok.AllArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +15,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.GovesPayload.CaseSubt
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;

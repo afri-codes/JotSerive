@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestTemplate;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.MasterDataMapper;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.Institutions.entities.Institution;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataListJsonResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.MasterDataResponseDto;
@@ -76,53 +77,63 @@ public class StakeholderServiceImpl implements StakeholderService{
 
     @Override
     public void fetchAndSaveStakeholder() {
-        ResponseEntity<StakeholderResponseDto> responseEntity = restTemplate.getForEntity(stakeholderUrl, StakeholderResponseDto.class);
 
-        if (responseEntity.getStatusCode() == HttpStatus.OK && responseEntity.getBody() != null) {
-            List<StakeholderDto> stakeholderDtos = responseEntity.getBody().getStakeholderDtos();
+        ResponseEntity<StakeholderResponseDto> responseEntity = restTemplate.getForEntity(stakeholderUrl,
+                        StakeholderResponseDto.class
+                );
 
-            LocalDateTime now = LocalDateTime.now();
+        if (!responseEntity.getStatusCode().is2xxSuccessful() || responseEntity.getBody() == null) {
 
-            for (StakeholderDto dto : stakeholderDtos) {
-                Stakeholder stakeholder;
+            throw new JotException("Failed to fetch stakeholders. Status: " + responseEntity.getStatusCode()
+            );
+        }
 
-                Optional<Stakeholder> existingStakeholder = stakeholderRepository.findById(dto.getId());
+        List<StakeholderDto> stakeholderDtos =
+                responseEntity.getBody().getStakeholderDtos();
 
-                if (existingStakeholder.isPresent()) {
+        if (stakeholderDtos == null) {
+            throw new JotException("Stakeholder API returned null stakeholderDtos. " + "Check the API response JSON and DTO mapping."
+            );
+        }
 
-                    stakeholder = existingStakeholder.get();
-                    stakeholder.setName(dto.getName());
-                    stakeholder.setActive(true);
-                    stakeholder.setEmail(dto.getEmail());
-                    stakeholder.setAddress(dto.getAddress());
-                    stakeholder.setDistrictId(dto.getDistrictId());
-                    stakeholder.setMobile(dto.getMobile());
-                    stakeholder.setRegNo(dto.getRegNo());
-                    stakeholder.setTelephone(dto.getTelephone());
-                    stakeholder.setUpdatedAt(now);
-                    stakeholder.setCreatedBy("System");
-                } else {
-                    stakeholder = new Stakeholder();
-                    stakeholder.setUuid(UUID.randomUUID());
-                    stakeholder.setName(dto.getName());
-                    stakeholder.setActive(true);
-                    stakeholder.setEmail(dto.getEmail());
-                    stakeholder.setAddress(dto.getAddress());
-                    stakeholder.setDistrictId(dto.getDistrictId());
-                    stakeholder.setMobile(dto.getMobile());
-                    stakeholder.setRegNo(dto.getRegNo());
-                    stakeholder.setTelephone(dto.getTelephone());
-                    stakeholder.setCreatedAt(now);
-                    stakeholder.setUpdatedAt(now);
-                    stakeholder.setCreatedBy("System");
-                }
-                stakeholderRepository.save(stakeholder);
+        LocalDateTime now = LocalDateTime.now();
+
+        for (StakeholderDto dto : stakeholderDtos) {
+
+            if (dto == null || dto.getId() == null) {
+                continue;
             }
-        } else {
-            throw new RuntimeException("Failed to fetch stakeholder from API. Status code: "
-                    + responseEntity.getStatusCode() + ", Reason: " + responseEntity.getBody());
+
+            Stakeholder stakeholder =
+                    stakeholderRepository.findById(dto.getId())
+                            .orElseGet(() -> {
+                                Stakeholder newStakeholder =
+                                        new Stakeholder();
+
+                                newStakeholder.setUuid(
+                                        UUID.randomUUID()
+                                );
+
+                                newStakeholder.setCreatedAt(now);
+
+                                return newStakeholder;
+                            });
+
+            stakeholder.setName(dto.getName());
+            stakeholder.setActive(true);
+            stakeholder.setEmail(dto.getEmail());
+            stakeholder.setAddress(dto.getAddress());
+            stakeholder.setDistrictId(dto.getDistrictId());
+            stakeholder.setMobile(dto.getMobile());
+            stakeholder.setRegNo(dto.getRegNo());
+            stakeholder.setTelephone(dto.getTelephone());
+            stakeholder.setUpdatedAt(now);
+            stakeholder.setCreatedBy("System");
+
+            stakeholderRepository.save(stakeholder);
         }
     }
+
 
     @Override
     public String getStakeholderList(String esbBody) throws Exception {

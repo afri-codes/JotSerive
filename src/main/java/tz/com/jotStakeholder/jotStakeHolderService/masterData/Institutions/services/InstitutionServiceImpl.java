@@ -72,51 +72,61 @@ public class InstitutionServiceImpl implements InstitutionService{
         return null;
     }
 
+
     @Override
     public void fetchAndSaveInstitution() {
+
         ResponseEntity<InstitutionResponseDto> responseEntity = restTemplate.getForEntity(institutionUrl, InstitutionResponseDto.class);
 
-        if (responseEntity.getStatusCode() == HttpStatus.OK && responseEntity.getBody() != null) {
-            List<InstitutionDto> institutionDtos = responseEntity.getBody().getInstitutionDtos();
+        if (!responseEntity.getStatusCode().is2xxSuccessful()
+                || responseEntity.getBody() == null) {
 
-            LocalDateTime now = LocalDateTime.now();
+            throw new IllegalStateException(
+                    "Failed to fetch institutions. Status: "
+                            + responseEntity.getStatusCode()
+            );
+        }
 
-            for (InstitutionDto dto : institutionDtos) {
-                Institution institution;
+        List<InstitutionDto> institutionDtos =
+                responseEntity.getBody().getInstitutionDtos();
 
-                Optional<Institution> existingInstitution = institutionRepository.findById(dto.getId());
+        if (institutionDtos == null) {
+            throw new IllegalStateException(
+                    "Institution API returned null institutionDtos. "
+                            + "Check API JSON and DTO mapping."
+            );
+        }
 
-                if (existingInstitution.isPresent()) {
+        LocalDateTime now = LocalDateTime.now();
 
-                    institution = existingInstitution.get();
-                    institution.setName(dto.getName());
-                    institution.setPhone(dto.getPhone());
-                    institution.setEmail(dto.getEmail());
-                    institution.setPhysicalAddress(dto.getPhysicalAddress());
-                    institution.setPostalAddress(dto.getPostalAddress());
-                    institution.setClientCode(dto.getClientCode());
-                    institution.setUpdatedAt(now);
-                    institution.setCreatedBy("System");
-                } else {
-                    institution = new Institution();
-                    institution.setUuid(UUID.randomUUID());
-                    institution.setName(dto.getName());
-                    institution.setPhone(dto.getPhone());
-                    institution.setEmail(dto.getEmail());
-                    institution.setPhysicalAddress(dto.getPhysicalAddress());
-                    institution.setPostalAddress(dto.getPostalAddress());
-                    institution.setClientCode(dto.getClientCode());
-                    institution.setCreatedAt(now);
-                    institution.setUpdatedAt(now);
-                    institution.setCreatedBy("System");
-                }
-                institutionRepository.save(institution);
+        for (InstitutionDto dto : institutionDtos) {
+
+            if (dto == null || dto.getId() == null) {
+                continue;
             }
-        } else {
-            throw new RuntimeException("Failed to fetch institution from API. Status code: "
-                    + responseEntity.getStatusCode() + ", Reason: " + responseEntity.getBody());
+
+            Institution institution =
+                    institutionRepository.findById(dto.getId())
+                            .orElseGet(() -> {
+                                Institution newInstitution = new Institution();
+                                newInstitution.setUuid(UUID.randomUUID());
+                                newInstitution.setCreatedAt(now);
+                                return newInstitution;
+                            });
+
+            institution.setName(dto.getName());
+            institution.setPhone(dto.getPhone());
+            institution.setEmail(dto.getEmail());
+            institution.setPhysicalAddress(dto.getPhysicalAddress());
+            institution.setPostalAddress(dto.getPostalAddress());
+//            institution.setClientCode(dto.getClientCode());
+            institution.setUpdatedAt(now);
+            institution.setCreatedBy("System");
+
+            institutionRepository.save(institution);
         }
     }
+
 
     @Override
     public String getInstitutionList(String esbBody) throws Exception {
