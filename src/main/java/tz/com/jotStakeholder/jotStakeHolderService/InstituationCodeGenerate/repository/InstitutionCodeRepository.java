@@ -14,4 +14,6 @@ public interface InstitutionCodeRepository extends JpaRepository<InstitutionCode
     );
 
     Optional<InstitutionCode> findByUuid(UUID uuid);
-}
+
+    Optional<InstitutionCode> findByApiKeyAndActiveAndApprovedByNotNull(
+            String apiKey, boolean active);}
