@@ -14,7 +14,6 @@ import org.apache.http.entity.StringEntity;
 import org.apache.http.impl.client.HttpClientBuilder;
 import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
-import org.bouncycastle.pqc.jcajce.provider.NTRU;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -135,17 +134,17 @@ public class GovEsbHelper5 {
     }
 
     public String successResponse(String requestBody, String format) throws Exception {
-        return esbResponse(true, requestBody, null,null, format, false);
+        return esbResponse(true, requestBody, null, format, false);
     }
 
     public String failureResponse(String requestBody, String message, String format) throws Exception {
-        return esbResponse(false, requestBody,null, message, format, false);
+        return esbResponse(false, requestBody, message, format, false);
     }
 
     // Return a handled successful asynchronous response
     public String handledFailureResponse(String requestBody, String message, String format) {
         try {
-            return esbResponse(false, requestBody,null, message, format, false);
+            return esbResponse(false, requestBody, message, format, false);
         } catch (Exception e) {
             e.printStackTrace();
         }
@@ -153,29 +152,30 @@ public class GovEsbHelper5 {
     }
 
     // Return a successful asynchronous response
-    public String asyncSuccessResponse(String requestBody,String requestId, String format) throws Exception {
-        return esbResponse(true, requestBody, requestId,null, format, true);
-    }
-    public String asyncSuccessResponse1(String requestId,String requestBody, String format) throws Exception {
-        return asyncResponse(true, requestBody, requestId,format);
+    public String asyncSuccessResponse(String requestBody, String requestId,String format) throws Exception {
+        return asyncResponse(requestBody, requestId, format);
     }
 
     // Return a failure asynchronous response
-    public String asyncFailureResponse(String requestBody, String requestId,String message, String format) throws Exception {
-        return esbResponse(false, requestBody, requestId, message, format, true);
+    public String asyncFailureResponse(String requestBody, String message, String format) throws Exception {
+        return esbResponse(false, requestBody, message, format, true);
     }
 
-    private String esbResponse(boolean isSuccess, String requestBody, String requestId, String message, String format,
+    private String esbResponse(boolean isSuccess, String requestBody, String message, String format,
                                boolean isAsyncResponse) throws Exception {
-        return createEsbResponse(isSuccess, requestBody, requestId, message, isAsyncResponse);
+        return createEsbResponse(isSuccess, requestBody, null, message, isAsyncResponse);
+    }
+
+    private String asyncResponse(String requestBody, String requestId, String format) throws Exception {
+        return createEsbResponse(true, requestBody, requestId, null, true);
     }
 
     private String createEsbResponse(boolean isSuccess, String requestBody, String requestId, String message, boolean isAsyncResponse)
             throws Exception {
-        return createJsonResponse(isSuccess, requestBody, requestId,message, isAsyncResponse);
+        return createJsonResponse(isSuccess, requestBody, requestId, message, isAsyncResponse);
     }
 
-    private String createJsonResponse(boolean isSuccess, String requestBody, String requestId,String message, boolean isAsyncResponse)
+    private String createJsonResponse(boolean isSuccess, String requestBody, String requestId, String message, boolean isAsyncResponse)
             throws Exception {
         ObjectMapper mapper = new JsonMapper();
         JsonNode dataNode = createResponseData(isSuccess, requestBody, requestId, message, isAsyncResponse);
@@ -201,7 +201,6 @@ public class GovEsbHelper5 {
         }
 
         if (isAsyncResponse && isSuccess) {
-            log.info("apiCode hapa ndipo {}", requestId);
             dataNode.put("requestId", requestId);
         }
 
@@ -376,31 +375,6 @@ public class GovEsbHelper5 {
             throw new Exception(
                     "Some EsbHelper properties are null: make sure all required EsbHelper properties are set");
         }
-    }
-
-    public String asyncResponse(
-            boolean success,
-            String data,
-            String requestId,
-            String format) throws Exception {
-
-        if (this.accessToken == null || this.accessToken.isBlank()) {
-            getAccessToken();
-        }
-
-        validateRequestParameters(requestId, data, format);
-
-        String response = request(
-                requestId,
-                data,
-                format,
-                success,
-                null,
-                this.esbEngineUrl + "/async",
-                null
-        );
-
-        return verifyThenReturnData(response, format);
     }
 
     public void setClientPrivateKey(String clientPrivateKey) {
