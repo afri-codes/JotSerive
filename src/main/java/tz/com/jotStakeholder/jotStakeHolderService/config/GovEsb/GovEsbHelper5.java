@@ -420,7 +420,7 @@ public class GovEsbHelper5 {
         headers.setBearerAuth(this.accessToken);
 
         HttpEntity<String> entity = new HttpEntity<>(payload, headers);
-
+        log.info("The payload sending to govs {} :", payload);
         ResponseEntity<String> response = restTemplate.exchange(
                 url,
                 HttpMethod.POST,
@@ -428,6 +428,7 @@ public class GovEsbHelper5 {
                 String.class
         );
 
+        log.info("Print this here {} :", response);
         return response.getBody();
     }
 
