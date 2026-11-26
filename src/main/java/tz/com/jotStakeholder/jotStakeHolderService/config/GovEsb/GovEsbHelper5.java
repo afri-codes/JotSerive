@@ -389,7 +389,7 @@ public class GovEsbHelper5 {
         if (this.accessToken == null || this.accessToken.isBlank()) {
             getAccessToken();
         }
-
+        log.info("Received response {} :", requestBody);
         validateRequestParameters(requestId, requestBody, format);
 
         String response = "";
@@ -397,9 +397,11 @@ public class GovEsbHelper5 {
         if ("json".equalsIgnoreCase(this.format)) {
             response = createJsonResponse(true, requestBody, requestId,null,true);
         }
+        log.info("The response sent here rr {}:", response);
 
         response = esbCurlRequest(response,this.esbEngineUrl + "/async");
 
+        log.info("The response sent here {}:", response);
         return verifyThenReturnData(response,format);
     }
 
