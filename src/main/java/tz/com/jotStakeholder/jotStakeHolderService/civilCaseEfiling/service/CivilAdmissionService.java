@@ -447,6 +447,90 @@ public class CivilAdmissionService {
         return savedAdmission;
     }
 
+
+
+    @Transactional
+    public Admission admissionExecutionServiceMethod(@Valid CivilExecutionDto billOfCostDto) {
+
+        Optional<CaseSubType> optionalCaseSubType = caseSubTypeRepository.findByUuid(billOfCostDto.getAdmission().getCaseSubtypeUuid());
+        Optional<CourtSubmission> courtSubmission = courtSubmissionRepository.findByUuid(billOfCostDto.getAdmission().getCourtSubmissionUuid());
+        Optional<Court> court = courtRepository.findByUuid(billOfCostDto.getAdmission().getCourtUuid());
+
+
+        if (court.isEmpty()) {
+            throw new JotException(" Court with  UUID {} does not exist: " + billOfCostDto.getAdmission().getCourtUuid());
+        }
+
+        if (optionalCaseSubType.isEmpty()) {
+            throw new JotException("Invalid Case Category Case Subtype UUID: " + billOfCostDto.getAdmission().getCaseSubtypeUuid());
+        }
+
+        if (courtSubmission.isEmpty()) {
+            throw new JotException("Court Submission ID cannot be null");
+        }
+
+        if (Boolean.FALSE.equals(billOfCostDto.getAdmission().getHasCourtFee()) && (billOfCostDto.getCaseExemption() == null ||
+                billOfCostDto.getCaseExemption().getExemptionTypeUuid() == null)) {
+            throw new JotException("Exemption Type cannot be found when Has Court Fee is False");
+        }
+
+        Admission admission = new Admission();
+        admission.setUuid(UUID.randomUUID());
+        admission.setAdmissionYear(String.valueOf(LocalDate.now().getYear()));
+        admission.setSubmissionDate(LocalDate.now());
+        admission.setHasCourtFee(billOfCostDto.getAdmission().getHasCourtFee());
+        admission.setUrgency(billOfCostDto.getAdmission().getUrgency());
+        admission.setUrgentReason(billOfCostDto.getAdmission().getUrgentReason());
+        admission.setCurrency(billOfCostDto.getAdmission().getCurrency());
+        admission.setValue(billOfCostDto.getAdmission().getValue());
+        admission.setStatus(true);
+        admission.setAdmissionNo(null);
+        admission.setAdmissionCode(null);
+        admission.setReference(null);
+        admission.setCaseSubtypeId(optionalCaseSubType.get().getCaseSubtypeId());
+        admission.setCourtSubmissionId(courtSubmission.get().getCourtSubmissionId());
+        admission.setCourtId(court.get().getCourtId());
+        admission.setLabel(Labels.DRAFT);
+        admission.setProfileId(null);
+        admission.setCaseCategoryId(optionalCaseSubType.get().getCaseCategoryId());
+        admission.setCreatedBy("SYSTEM");
+        generateUniqueCode(admission);
+        var savedAdmission = admissionRepository.save(admission);
+
+        if (Boolean.FALSE.equals(billOfCostDto.getAdmission().getHasCourtFee()) && billOfCostDto.getCaseExemption().getExemptionTypeUuid() != null) {
+            Optional<CourtExemption> courtExemption = courtExemptionRepository.findByUuid(billOfCostDto.getCaseExemption().getExemptionTypeUuid());
+            if(courtExemption.isEmpty()){
+                throw new JotException("Invalid Court Exemption with ID: " + billOfCostDto.getCaseExemption().getExemptionTypeUuid());
+            }
+
+            CaseExemption caseExemption = new CaseExemption();
+            caseExemption.setUuid(UUID.randomUUID());
+            caseExemption.setAdmission(savedAdmission);
+            caseExemption.setCourtExemption(courtExemption.get());
+            caseExemption.setCreatedBy("SYSTEM");
+            caseExemptionRepository.save(caseExemption);
+
+        }
+
+        if (billOfCostDto.getAdmission().getNature() != null && !billOfCostDto.getAdmission().getNature().isEmpty()) {
+            billOfCostDto.getAdmission().getNature().stream()
+                    .filter(dto -> dto.getNatureUuid() != null)
+                    .forEach(natureDto -> {
+                        var nature = natureRepository.findByUuid(natureDto.getNatureUuid())
+                                .orElseThrow(() -> new IllegalArgumentException("Invalid Nature UUID: " + natureDto.getNatureUuid()));
+
+                        AdmissionNature admissionNature = new AdmissionNature();
+                        admissionNature.setUuid(UUID.randomUUID());
+                        admissionNature.setAdmission(savedAdmission);
+                        admissionNature.setNature(nature);
+                        admissionNature.setCreatedBy("SYSTEM");
+                        admissionNatureRepository.save(admissionNature);
+                    });
+        }
+
+        return savedAdmission;
+    }
+
     @Transactional
     public void generateUniqueCode(Admission admission) {
         Long maxId = admissionRepository.findMaxId();

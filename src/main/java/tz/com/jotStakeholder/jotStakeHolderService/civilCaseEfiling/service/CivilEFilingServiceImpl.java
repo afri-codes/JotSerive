@@ -9,13 +9,13 @@ import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.BillCostDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
-import tz.com.jotStakeholder.jotStakeHolderService.Events.CivilAppealFiledEvent;
-import tz.com.jotStakeholder.jotStakeHolderService.Events.CivilApplicationFiledEvent;
-import tz.com.jotStakeholder.jotStakeHolderService.Events.CivilPlaintFiledEvent;
+import tz.com.jotStakeholder.jotStakeHolderService.Events.*;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.ExecutionMode.entities.ExecutionMode;
+import tz.com.jotStakeholder.jotStakeHolderService.masterData.ExecutionMode.repository.ExecutionModeRepository;
 
 import java.time.LocalDate;
 import java.util.*;
@@ -40,6 +40,8 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
     private final BillCostRepository billCostRepository;
     private final AdmissionRepository admissionRepository;
     private final CivilRepository civilRepository;
+    private final ExecutionModeRepository executionModeRepository;
+    private final AdmissionExecutionModeRepository admissionExecutionModeRepository;
 
 
     @Override
@@ -274,6 +276,57 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             CaseAdmissionDto admissionDto = billOfCostDto.getAdmission();
             admissionDto.setReferenceNo(admission.getReferenceNumber());
 
+            eventPublisher.publishEvent(new CivilBillOfCostFiledEvent(billOfCostDto));
+
+            return admission;
+
+        } catch (Exception e) {
+            throw new JotException("Error filing case: " + e.getMessage());
+        }
+    }
+
+    @Override
+    public Admission civilExecution(@Valid CivilExecutionDto civilExecutionDto) {
+        try {
+            Admission admission;
+
+            if (civilExecutionDto.getAdmission() == null) {
+                log.info("Starting application case processing for Admission");
+                return null;
+            } else {
+
+                if (civilExecutionDto.getAdmission() == null) {
+                    throw new JotException("Admission details must be provided.");
+                }
+
+                if (civilExecutionDto.getComplainant().isEmpty() && civilExecutionDto.getRespondent().isEmpty()) {
+                    throw new JotException("At least one complainant or respondent must be provided.");
+                }
+
+                if (civilExecutionDto.getLegalPractitioner().isEmpty()) {
+                    throw new JotException("At least one legal practitioner must be provided.");
+                }
+
+
+                admission = civilAdmissionService.admissionExecutionServiceMethod(civilExecutionDto);
+                civilCasePartiesService.addOrUpdateCaseComplainants(civilExecutionDto.getComplainant(), admission, null);
+                civilCasePartiesService.addOrUpdateCaseRespondents(civilExecutionDto.getRespondent(), admission, null);
+                civilLagalPractitionerService.addOrUpdateCaseLegalRepresentatives(civilExecutionDto.getLegalPractitioner(), admission);
+                addOrUpdateCaseExecution(civilExecutionDto.getExecution(), admission);
+                Remark remark = new Remark();
+                remark.setUuid(UUID.randomUUID());
+                remark.setAdmission(admission);
+                remark.setReason("For Filing Execution Admission");
+                remark.setDate(LocalDate.now());
+                remark.setCreatedBy("SYSTEM");
+                remarkRepository.save(remark);
+
+            }
+
+            CaseAdmissionDto admissionDto = civilExecutionDto.getAdmission();
+            admissionDto.setReferenceNo(admission.getReferenceNumber());
+
+            eventPublisher.publishEvent(new CivilExecutionFiledEvent(civilExecutionDto));
 
             return admission;
 
@@ -313,6 +366,43 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             billCost.setCreatedBy("SYSTEM");
             BillCost saved = billCostRepository.save(billCost);
 
+        }
+    }
+
+
+
+    @Transactional
+    public void addOrUpdateCaseExecution(List<ExecutionDto> dtos, Admission admission) {
+
+        if (admission == null || admission.getUuid() == null) {
+            throw new JotException("Admission UUID cannot be null");
+        }
+
+        Admission persistedAdmission = admissionRepository.findById(admission.getUuid()).orElseThrow(() -> new JotException(
+                        "Admission not found for UUID: " + admission.getUuid()
+                ));
+
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+
+        for (ExecutionDto dto : dtos) {
+
+            if (dto == null || dto.getExecutionId() == null) {
+                throw new JotException("Execution ID cannot be null");
+            }
+
+            ExecutionMode mode = executionModeRepository.findByUuid(UUID.fromString(dto.getExecutionId())).orElseThrow(() -> new JotException(
+                            "Execution mode not found for ID: " + dto.getExecutionId()
+                    ));
+
+            AdmissionExecutionMode billCost = new AdmissionExecutionMode();
+            billCost.setUuid(UUID.randomUUID());
+            billCost.setAdmission(persistedAdmission);
+            billCost.setExecutionMode(mode);
+            billCost.setCreatedBy("SYSTEM");
+
+            admissionExecutionModeRepository.save(billCost);
         }
     }
 

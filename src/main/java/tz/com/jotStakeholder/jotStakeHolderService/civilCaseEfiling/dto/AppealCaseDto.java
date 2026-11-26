@@ -5,7 +5,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.CaseExemptionDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Civil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.validationsFiles.annotations.LookExist;
 
@@ -35,7 +34,7 @@ public class AppealCaseDto {
 
         private List<CaseRespondentDto> respondent;
 
-        private CaseAdmissionDto caseExemption;
+        private CaseExemptionDto caseExemption;
 
         private List<CaseLegalPractitionerDto> legalPractitioner;
 

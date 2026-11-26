@@ -1,10 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.AppealFinalDecisionDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.AppealCaseDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CaseBillOfCostDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPlaintDto;
+import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 
 public interface CivilEFilingService {
 
@@ -15,4 +12,6 @@ public interface CivilEFilingService {
     Admission appealCase(AppealCaseDto appealCaseDto);
 
     Admission billOfCost(CaseBillOfCostDto caseBillOfCostDto);
+
+    Admission civilExecution(CivilExecutionDto civilExecutionDto);
 }

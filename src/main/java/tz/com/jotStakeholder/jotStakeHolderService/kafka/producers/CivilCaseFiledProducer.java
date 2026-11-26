@@ -8,9 +8,7 @@ import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledReplyDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.AppealCaseDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPlaintDto;
+import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 
 @Service
 @Slf4j
@@ -19,8 +17,8 @@ public class CivilCaseFiledProducer {
 
     private final KafkaTemplate<String, Object> kafkaTemplate;
 
-    public void sendBillOfCostCase(BillOfCostDto applicationDto) {
-        kafkaTemplate.send("case-bill-cost-topic",applicationDto.getAdmission().getReferenceNumber(), applicationDto);
+    public void sendBillOfCostCase(CaseBillOfCostDto applicationDto) {
+        kafkaTemplate.send("case-bill-cost-topic",applicationDto.getAdmission().getReferenceNo(), applicationDto);
     }
 
     public void sendAppealTribunalCase(AppealTribunalDto appealTribunalDto) {
@@ -47,6 +45,12 @@ public class CivilCaseFiledProducer {
 
     public void sendPlaintCase(CivilPlaintDto applicationDto) {
         kafkaTemplate.send("case-plaint-topic",applicationDto.getAdmission().getReferenceNo(), applicationDto);
+
+    }
+
+
+    public void sendCivilExecutionCase(CivilExecutionDto civilExecutionDto) {
+        kafkaTemplate.send("case-execution-topic",civilExecutionDto.getAdmission().getReferenceNo(), civilExecutionDto);
 
     }
 

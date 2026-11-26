@@ -6,10 +6,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.AppealCaseDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CaseBillOfCostDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilApplicationDto;
-import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPlaintDto;
+import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service.CivilEFilingService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
 
@@ -63,8 +60,8 @@ public class CivilFileController {
 
     @Operation(summary = "File civil Execution of Decree")
     @PostMapping("/civil-execution-of-decree")
-    public CustomApiResponse civilExecution(@Valid @RequestBody CaseBillOfCostDto caseBillOfCostDto) {
-        var billCost = civilEFilingService.billOfCost(caseBillOfCostDto);
+    public CustomApiResponse civilExecution(@Valid @RequestBody CivilExecutionDto civilExecutionDto) {
+        var billCost = civilEFilingService.civilExecution(civilExecutionDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", billCost.getUuid());
         return CustomApiResponse.ok("Execution Case filed successfully Please Upload Documents", responseData);

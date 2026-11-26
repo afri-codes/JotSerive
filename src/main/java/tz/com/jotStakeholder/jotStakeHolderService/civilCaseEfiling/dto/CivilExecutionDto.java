@@ -3,6 +3,7 @@ import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.BillCostDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Civil;
 import tz.com.jotStakeholder.jotStakeHolderService.config.validationsFiles.annotations.LookExist;
 
@@ -32,6 +33,8 @@ public class CivilExecutionDto {
 
     @NotNull
     private String oathParticular;
+
+    List<ExecutionDto> execution;
 
     private CaseAdmissionDto admission;
 
