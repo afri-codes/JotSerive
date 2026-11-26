@@ -16,6 +16,12 @@ import org.apache.http.message.BasicNameValuePair;
 import org.apache.http.util.EntityUtils;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestTemplate;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyFactory;
@@ -153,7 +159,7 @@ public class GovEsbHelper5 {
 
     // Return a successful asynchronous response
     public String asyncSuccessResponse(String requestBody, String requestId,String format) throws Exception {
-        return asyncResponse(requestBody, requestId, format);
+        return asyncResponse_(true,requestBody, requestId, null, true,format);
     }
 
     // Return a failure asynchronous response
@@ -378,7 +384,50 @@ public class GovEsbHelper5 {
         }
     }
 
+    public String asyncResponse_(boolean isSuccess, String requestBody, String requestId, String message, boolean isAsyncResponse,String format) throws Exception {
 
+        if (this.accessToken == null || this.accessToken.isBlank()) {
+            getAccessToken();
+        }
+
+        validateRequestParameters(requestId, requestBody, format);
+
+        String response = "";
+
+        if ("json".equalsIgnoreCase(this.format)) {
+            response = createJsonResponse(true, requestBody, requestId,null,true);
+        }
+
+        response = esbCurlRequest(response,this.esbEngineUrl + "/async");
+
+        return verifyThenReturnData(response,format);
+    }
+
+    private String esbCurlRequest(String payload, String url) {
+
+        RestTemplate restTemplate = new RestTemplate();
+
+        HttpHeaders headers = new HttpHeaders();
+
+        headers.setContentType(
+                "json".equalsIgnoreCase(this.format)
+                        ? MediaType.APPLICATION_JSON
+                        : MediaType.APPLICATION_XML
+        );
+
+        headers.setBearerAuth(this.accessToken);
+
+        HttpEntity<String> entity = new HttpEntity<>(payload, headers);
+
+        ResponseEntity<String> response = restTemplate.exchange(
+                url,
+                HttpMethod.POST,
+                entity,
+                String.class
+        );
+
+        return response.getBody();
+    }
 
     public void setClientPrivateKey(String clientPrivateKey) {
         this.clientPrivateKey = clientPrivateKey;
