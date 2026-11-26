@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledReplyDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.responses.GenericResponseDto;
 
 @Service
 @Slf4j
@@ -38,7 +39,7 @@ public class CaseFiledProducer {
         kafkaTemplate.send("case-appeal-topic",appealFinalDecisionDto.getAdmission().getReferenceNumber(), appealFinalDecisionDto);
     }
 
-    public void sendApplicationCase(ApplicationDto applicationDto) {
+    public void sendApplicationCase(GenericResponseDto applicationDto) {
         kafkaTemplate.send("case-application-topic",applicationDto.getAdmission().getReferenceNumber() , applicationDto);
     }
 
