@@ -33,7 +33,7 @@ public class CivilLagalPractitionerService {
     private final AppealNoticeRepository appealNoticeRepository;
 
     @Transactional
-    public void addOrUpdateLegalRepresentatives(List<CaseLegalPractitionerDto> dtos, Admission admission) {
+    public void addOrUpdateCaseLegalRepresentatives(List<CaseLegalPractitionerDto> dtos, Admission admission) {
 
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");

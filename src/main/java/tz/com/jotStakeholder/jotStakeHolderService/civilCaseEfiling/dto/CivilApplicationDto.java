@@ -4,6 +4,8 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.CaseExemptionDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Civil;
+import tz.com.jotStakeholder.jotStakeHolderService.config.validationsFiles.annotations.LookExist;
 
 import java.util.List;
 
@@ -13,6 +15,8 @@ import java.util.List;
 public class CivilApplicationDto {
 
     @NotNull
+    @LookExist(entity = Civil.class,
+            message = "Case Reference not found")
     private String caseReference;
 
     @NotNull
@@ -27,7 +31,7 @@ public class CivilApplicationDto {
 
     private List<CaseRespondentDto> respondent;
 
-    private CaseExemptionDto caseExemption;
+    private CaseAdmissionDto caseExemption;
 
     private List<CaseLegalPractitionerDto> legalPractitioner;
 

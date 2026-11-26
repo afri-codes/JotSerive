@@ -8,6 +8,8 @@ import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledReplyDocumentsResponse;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.AppealCaseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilApplicationDto;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.CivilPlaintDto;
 
 @Service
@@ -35,12 +37,12 @@ public class CivilCaseFiledProducer {
 
     }
 
-    public void sendAppealCase(AppealFinalDecisionDto appealFinalDecisionDto) {
-        kafkaTemplate.send("case-appeal-topic",appealFinalDecisionDto.getAdmission().getReferenceNumber(), appealFinalDecisionDto);
+    public void sendAppealCase(AppealCaseDto appealFinalDecisionDto) {
+        kafkaTemplate.send("case-appeal-topic",appealFinalDecisionDto.getAdmission().getReferenceNo(), appealFinalDecisionDto);
     }
 
-    public void sendApplicationCase(ApplicationDto applicationDto) {
-        kafkaTemplate.send("case-application-topic",applicationDto.getAdmission().getReferenceNumber() , applicationDto);
+    public void sendApplicationCase(CivilApplicationDto applicationDto) {
+        kafkaTemplate.send("case-application-topic",applicationDto.getAdmission().getReferenceNo() , applicationDto);
     }
 
     public void sendPlaintCase(CivilPlaintDto applicationDto) {

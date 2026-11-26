@@ -1,5 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service;
 
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,7 +31,7 @@ public class CivilCasePartiesService {
     private final AppealNoticeRepository appealNoticeRepository;
 
     @Transactional
-    public void addOrUpdateComplainants(List<CaseComplainantDto> dtos, Admission admission, AppealNotice appealNotice) {
+    public void addOrUpdateCaseComplainants(List<CaseComplainantDto> dtos, Admission admission, AppealNotice appealNotice) {
         if (dtos == null || dtos.isEmpty()) {
             return;
         }
@@ -38,43 +39,30 @@ public class CivilCasePartiesService {
         Admission persistedAdmission = null;
         AppealNotice persistedAppealNotice = null;
 
-        // Admission was passed
         if (admission != null) {
 
             if (admission.getUuid() == null) {
                 throw new JotException("Admission UUID cannot be null");
             }
 
-            persistedAdmission = admissionRepository
-                    .findByUuid(admission.getUuid())
-                    .orElseThrow(() ->
-                            new JotException(
-                                    "Admission not found: " + admission.getUuid()
-                            )
-                    );
+            persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() ->
+                            new JotException("Admission not found: " + admission.getUuid()));
         }
 
-        // Appeal notice was passed
         if (appealNotice != null) {
 
             if (appealNotice.getUuid() == null) {
                 throw new JotException("Appeal Notice UUID cannot be null");
             }
 
-            persistedAppealNotice = appealNoticeRepository
-                    .findByUuid(appealNotice.getUuid())
-                    .orElseThrow(() ->
-                            new JotException(
-                                    "Appeal Notice not found: "
-                                            + appealNotice.getUuid()
+            persistedAppealNotice = appealNoticeRepository.findByUuid(appealNotice.getUuid()).orElseThrow(() ->
+                            new JotException("Appeal Notice not found: " + appealNotice.getUuid()
                             )
                     );
         }
 
-        // At least one parent must be provided
         if (persistedAdmission == null && persistedAppealNotice == null) {
-            throw new JotException(
-                    "Either Admission or Appeal Notice must be provided"
+            throw new JotException("Either Admission or Appeal Notice must be provided"
             );
         }
 
@@ -88,12 +76,10 @@ public class CivilCasePartiesService {
 
             complainant.setUuid(UUID.randomUUID());
 
-            // Attach to Admission when provided
             if (persistedAdmission != null) {
                 complainant.setAdmission(persistedAdmission);
             }
 
-            // Attach to Appeal Notice when provided
             if (persistedAppealNotice != null) {
                 complainant.setAppealNotice(persistedAppealNotice);
             }
@@ -114,7 +100,6 @@ public class CivilCasePartiesService {
             }
         }
 
-        // Update Admission only when Admission was supplied
         if (persistedAdmission != null && firstComplainantId != null) {
 
             persistedAdmission.setComplainantId(firstComplainantId);
@@ -122,7 +107,6 @@ public class CivilCasePartiesService {
             admissionRepository.save(persistedAdmission);
         }
 
-        // If AppealNotice also has complainantId, update it here
         if (persistedAppealNotice != null && firstComplainantId != null) {
 
             persistedAppealNotice.setComplainantId(firstComplainantId);
@@ -132,7 +116,7 @@ public class CivilCasePartiesService {
     }
 
     @Transactional
-    public void addOrUpdateRespondents(List<CaseRespondentDto> dtos, Admission admission, AppealNotice appealNotice) {
+    public void addOrUpdateCaseRespondents(List<CaseRespondentDto> dtos, Admission admission, AppealNotice appealNotice) {
 
         if (dtos == null || dtos.isEmpty()) {
             return;
@@ -141,44 +125,29 @@ public class CivilCasePartiesService {
         Admission persistedAdmission = null;
         AppealNotice persistedAppealNotice = null;
 
-        // Admission was provided
         if (admission != null) {
 
             if (admission.getUuid() == null) {
                 throw new JotException("Admission UUID cannot be null");
             }
 
-            persistedAdmission = admissionRepository
-                    .findByUuid(admission.getUuid())
-                    .orElseThrow(() ->
-                            new JotException(
-                                    "Admission not found: " + admission.getUuid()
-                            )
-                    );
+            persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() ->
+                            new JotException("Admission not found: " + admission.getUuid()));
         }
 
-        // Appeal Notice was provided
         if (appealNotice != null) {
 
             if (appealNotice.getUuid() == null) {
                 throw new JotException("Appeal Notice UUID cannot be null");
             }
 
-            persistedAppealNotice = appealNoticeRepository
-                    .findByUuid(appealNotice.getUuid())
-                    .orElseThrow(() ->
-                            new JotException(
-                                    "Appeal Notice not found: "
-                                            + appealNotice.getUuid()
-                            )
+            persistedAppealNotice = appealNoticeRepository.findByUuid(appealNotice.getUuid()).orElseThrow(() ->
+                            new JotException("Appeal Notice not found: " + appealNotice.getUuid())
                     );
         }
 
-        // At least one must be provided
         if (persistedAdmission == null && persistedAppealNotice == null) {
-            throw new JotException(
-                    "Either Admission or Appeal Notice must be provided"
-            );
+            throw new JotException("Either Admission or Appeal Notice must be provided");
         }
 
         Long firstRespondentId = null;
@@ -193,58 +162,211 @@ public class CivilCasePartiesService {
 
             respondent.setNin(dto.getNin());
             respondent.setName(dto.getName());
-            respondent.setGender(
-                    dto.getGender() != null
-                            ? dto.getGender().toString()
-                            : null
-            );
+            respondent.setGender(dto.getGender() != null ? dto.getGender().toString() : null);
             respondent.setAge(dto.getAge());
             respondent.setMobile(dto.getMobile());
             respondent.setPostcode(dto.getPostcode());
             respondent.setEmail(dto.getEmail());
-            respondent.setAppearedAs(
-                    dto.getAppearedAs() != null
-                            ? dto.getAppearedAs().toString()
-                            : null
-            );
+            respondent.setAppearedAs(dto.getAppearedAs() != null ? dto.getAppearedAs().toString() : null);
             respondent.setAddress(dto.getAddress());
 
-            // Set Admission only when provided
             if (persistedAdmission != null) {
                 respondent.setAdmission(persistedAdmission);
             }
 
-            // Set Appeal Notice only when provided
             if (persistedAppealNotice != null) {
                 respondent.setAppealNotice(persistedAppealNotice);
             }
 
             respondent.setCreatedBy("SYSTEM");
 
-            Respondent saved =
-                    respondentRepository.save(respondent);
+            Respondent saved = respondentRepository.save(respondent);
 
             if (i == 0) {
                 firstRespondentId = saved.getId();
             }
         }
 
-        // Update Admission only when Admission was provided
         if (persistedAdmission != null && firstRespondentId != null) {
-
             persistedAdmission.setRespondentId(firstRespondentId);
-
             admissionRepository.save(persistedAdmission);
         }
 
-        // Update Appeal Notice only when Appeal Notice was provided
         if (persistedAppealNotice != null && firstRespondentId != null) {
-
             persistedAppealNotice.setRespondentId(firstRespondentId);
-
             appealNoticeRepository.save(persistedAppealNotice);
         }
     }
+
+    @Transactional
+    public void saveExistingParties(CivilApplicationDto dto, Admission admission) {
+
+        if (admission == null || admission.getUuid() == null) {
+            throw new JotException("Admission must be saved before adding existing parties.");
+        }
+
+        Optional<Admission> persistedAdmission = admissionRepository.findByUuid(admission.getUuid());
+
+        Long firstComplainantId = null;
+        Long firstRespondentId = null;
+
+        if (dto.getExistingComplainants() != null &&
+                dto.getExistingComplainants().getComplainantUuids() != null) {
+
+           CivilPartyIds ids = processExistingEntries(
+                    dto.getExistingComplainants().getComplainantUuids(),
+                    persistedAdmission.get()
+            );
+
+            if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
+            if (firstRespondentId == null) firstRespondentId = ids.firstRespondentId();
+        }
+
+        // Process existing respondents wrapper
+        if (dto.getExistingRespondents() != null &&
+                dto.getExistingRespondents().getRespondentUuids() != null) {
+
+            CivilPartyIds ids = processExistingEntries(
+                    dto.getExistingRespondents().getRespondentUuids(),
+                    persistedAdmission.get()
+            );
+
+            if (firstComplainantId == null) firstComplainantId = ids.firstComplainantId();
+            if (firstRespondentId == null) firstRespondentId = ids.firstRespondentId();
+        }
+
+        // Update admission with first IDs
+        if (firstComplainantId != null) {
+            persistedAdmission.get().setComplainantId(firstComplainantId);
+        }
+
+        if (firstRespondentId != null) {
+            persistedAdmission.get().setRespondentId(firstRespondentId);
+        }
+
+        admissionRepository.save(persistedAdmission.get());
+    }
+
+    @Transactional
+    private CivilPartyIds processExistingEntries(@NotNull List<ArrayPartiesUuids> entries, Admission admission) {
+
+        Long firstComplainantId = null;
+        Long firstRespondentId = null;
+
+        for (ArrayPartiesUuids entry : entries) {
+
+            validateCivilRoleFlags(entry);
+
+            EcmsCaseParty ecmsParty = ecmsCasePartyRepository
+                    .findByUuid(entry.getUuid())
+                    .orElseThrow(() -> new JotException(
+                            "ECMS party not found for UUID: " + entry.getUuid()));
+
+            if (Boolean.TRUE.equals(entry.getIsComplainant())) {
+
+                Complainant complainant = new Complainant();
+                complainant.setUuid(UUID.randomUUID());
+                complainant.setName(ecmsParty.getName());
+                complainant.setAdmission(admission);
+                complainant.setCreatedBy("SYSTEM");
+
+                Complainant saved = complainantRepository.save(complainant);
+
+                if (firstComplainantId == null) {
+                    firstComplainantId = saved.getId();
+                }
+
+            } else {
+
+                Respondent respondent = new Respondent();
+                respondent.setUuid(UUID.randomUUID());
+                respondent.setName(ecmsParty.getName());
+                respondent.setAdmission(admission);
+                respondent.setCreatedBy("SYSTEM");
+
+                Respondent saved = respondentRepository.save(respondent);
+
+                if (firstRespondentId == null) {
+                    firstRespondentId = saved.getId();
+                }
+            }
+        }
+
+        return new CivilPartyIds(firstComplainantId, firstRespondentId);
+    }
+
+    @Transactional
+    private CivilPartyIds processCoaExistingEntries(List<ArrayPartiesUuids> entries, AppealNotice notice) {
+
+        Long firstComplainantId = null;
+        Long firstRespondentId = null;
+
+        for (ArrayPartiesUuids entry : entries) {
+
+            validateCivilRoleFlags(entry);
+
+            EcmsCaseParty ecmsParty = ecmsCasePartyRepository
+                    .findByUuid(entry.getUuid())
+                    .orElseThrow(() -> new JotException(
+                            "ECMS party not found for UUID: " + entry.getUuid()));
+
+            if (Boolean.TRUE.equals(entry.getIsComplainant())) {
+
+                Complainant complainant = new Complainant();
+                complainant.setUuid(UUID.randomUUID());
+                complainant.setName(ecmsParty.getName());
+                complainant.setAppealNotice(notice);
+                complainant.setCreatedBy("SYSTEM");
+
+                Complainant saved = complainantRepository.save(complainant);
+
+                if (firstComplainantId == null) {
+                    firstComplainantId = saved.getId();
+                }
+
+            } else {
+
+                Respondent respondent = new Respondent();
+                respondent.setUuid(UUID.randomUUID());
+                respondent.setName(ecmsParty.getName());
+                respondent.setAppealNotice(notice);
+                respondent.setCreatedBy("SYSTEM");
+
+                Respondent saved = respondentRepository.save(respondent);
+
+                if (firstRespondentId == null) {
+                    firstRespondentId = saved.getId();
+                }
+            }
+        }
+
+        return new CivilPartyIds(firstComplainantId, firstRespondentId);
+    }
+
+    private record CivilPartyIds(Long firstComplainantId,
+                            Long firstRespondentId) {}
+
+    private void validateCivilRoleFlags(ArrayPartiesUuids entry) {
+
+        if (entry.getUuid() == null) {
+            throw new JotException("Party UUID cannot be null.");
+        }
+
+        if (entry.getIsComplainant() == null || entry.getIsRespondent() == null) {
+            throw new JotException(
+                    "Role flags must be provided for UUID: " + entry.getUuid()
+            );
+        }
+
+        if (entry.getIsComplainant().equals(entry.getIsRespondent())) {
+            throw new JotException(
+                    "Exactly one of isComplainant or isRespondent must be true for UUID: "
+                            + entry.getUuid()
+            );
+        }
+    }
+
+
 
 
 
