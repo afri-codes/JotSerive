@@ -174,9 +174,107 @@ public class CodeGenerateService {
         }
     }
 
+    @Transactional
     public String approvedCode(UUID uuid) throws Exception {
+
         try {
             InstitutionCode institution = institutionCodeRepository.findByUuid(uuid)
+                    .orElseThrow(() -> new JotException(
+                            "No institution found with the uuid"
+                    ));
+
+            institution.setActive(true);
+            institution.setApprovedBy("SYSTEM");
+
+            institutionCodeRepository.save(institution);
+
+            // Create response body to send to producer
+            JsonMapper jsonMapper = new JsonMapper();
+
+            ObjectNode data = jsonMapper.createObjectNode();
+            data.put("Institution Name", institution.getInstitutionName());
+            data.put("ApiKey", institution.getApiKey());
+            data.put("Status", Labels.APPROVED.getDisplayName());
+            data.put("message", "Institution registration successfully approved");
+
+            ObjectNode body = jsonMapper.createObjectNode();
+            body.set("data", data);
+
+            String requestBody = jsonMapper.writeValueAsString(body);
+
+            // Send response to GovESB
+            String esbResponse = govEsbHelper.asyncSuccessResponse(
+                    requestBody,
+                    institution.getRequestId(),
+                    "json"
+            );
+
+            if (esbResponse == null || esbResponse.isBlank()) {
+                throw new JotException("Could not verify GovESB payload signature");
+            }
+
+            JsonNode esbResponseNode = jsonMapper.readTree(esbResponse);
+
+            // Check ESB body and success
+            JsonNode esbBody = esbResponseNode.get("esbBody");
+            boolean isSuccess = esbResponseNode.path("success").asBoolean(false);
+
+            log.info("There is an esbBody here: {}", esbBody);
+
+            if (esbBody == null || esbBody.isNull() || esbBody.isMissingNode()) {
+                String message = esbResponseNode.path("message")
+                        .asText("No body");
+
+                throw new JotException(
+                        "Request does not have body from institution: " + message
+                );
+            }
+
+            if (!isSuccess) {
+                String message = esbBody.isTextual()
+                        ? esbBody.asText()
+                        : esbBody.path("message").asText("unsuccessful");
+
+                throw new JotException(
+                        "Request is unsuccessful from institution: " + message
+                );
+            }
+
+            return jsonMapper.writeValueAsString(esbResponse);
+
+        } catch (Exception e) {
+
+            return govEsbHelper.failureResponse(
+                    null,
+                    "Error approving institution: " + e.getMessage(),
+                    "json"
+            );
+        }
+    }
+
+    public String approvedCode_(String esbBody) throws Exception {
+        try {
+            log.info("Request body: {}", esbBody);
+            String verifyingBody =
+                    govEsbHelper.verifyThenReturnData(esbBody, "json");
+
+            log.info("verification here : {}", verifyingBody);
+
+            if (verifyingBody == null || verifyingBody.isBlank()) {
+                return govEsbHelper.failureResponse(
+                        null,
+                        "Signature verification has failed!!",
+                        "json"
+                );
+            }
+
+            log.info("The verified body is JSON to json {}", verifyingBody);
+            JsonMapper jsonMapper = new JsonMapper();
+            JsonNode esbDataNode = jsonMapper.readTree(verifyingBody);
+            String govEsbRequestId = esbDataNode.get("requestId").asText();
+            JsonNode esbBodyNode = esbDataNode.get("esbBody");
+            UUID codeUuid = UUID.fromString(esbBodyNode.get("uuid").asText());
+            InstitutionCode institution = institutionCodeRepository.findByUuid(codeUuid)
                     .orElseThrow(() -> new JotException("No institution found with the uuid"));
 
             institution.setActive(true);
@@ -184,7 +282,6 @@ public class CodeGenerateService {
             institutionCodeRepository.save(institution);
 
             // create a response body to send to producer
-            JsonMapper jsonMapper = new JsonMapper();
             ObjectNode data = jsonMapper.createObjectNode();
             data.put("Institution Name", institution.getInstitutionName());
             data.put("ApiKey", institution.getApiKey());
