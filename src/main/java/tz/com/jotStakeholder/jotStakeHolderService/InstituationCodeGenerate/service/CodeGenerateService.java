@@ -215,27 +215,28 @@ public class CodeGenerateService {
 
             JsonNode esbResponseNode = jsonMapper.readTree(esbResponse);
 
-            // Check ESB body
+            // Check ESB body and success
             JsonNode esbBody = esbResponseNode.get("esbBody");
+            boolean isSuccess = esbResponseNode.path("success").asBoolean(false);
 
-            if (esbBody == null || esbBody.isNull()) {
+            log.info("There is an esbBody here: {}", esbBody);
+
+            if (esbBody == null || esbBody.isNull() || esbBody.isMissingNode()) {
                 String message = esbResponseNode.path("message")
-                        .asText("Unknown error");
+                        .asText("No body");
 
                 throw new JotException(
-                        "Request does not have body for NPS CoA assignment confirm due to error: "
-                                + message
+                        "Request does not have body from institution: " + message
                 );
             }
 
-           // Check success
-            if (!esbBody.path("success").asBoolean(false)) {
-                String message = esbBody.path("message")
-                        .asText("Unknown error");
+            if (!isSuccess) {
+                String message = esbBody.isTextual()
+                        ? esbBody.asText()
+                        : esbBody.path("message").asText("unsuccessful");
 
                 throw new JotException(
-                        "Request is unsuccessful for NPS CoA assignment confirm: "
-                                + message
+                        "Request is unsuccessful from institution: " + message
                 );
             }
 
