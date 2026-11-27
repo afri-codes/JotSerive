@@ -10,9 +10,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentAckDto;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
@@ -25,7 +22,6 @@ import java.util.UUID;
 public class AssignmentConsumer {
 
     private final AdmissionRepository admissionRepository;
-    private final RemarkRepository remarkRepository;
     private final CivilAssignmentRepository civilAssignmentRepository;
     private final GovesbProducer govesbProducer;
 

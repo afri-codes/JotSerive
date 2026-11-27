@@ -1,9 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto;
 
-import lombok.Data;
 
 import java.time.LocalDate;
-import java.util.List;
 
 public record AssignmentAckDto(
           String title,
