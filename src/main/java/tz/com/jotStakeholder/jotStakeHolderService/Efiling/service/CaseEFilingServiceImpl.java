@@ -88,6 +88,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
     private final EfilingFeignClient efilingFeignClient;
     private final EcmsCaseRepository ecmsCaseRepository;
     private final MemorandumAppealRepository memorandumAppealRepository;
+    private final EfilingFeignClient efilingFeignClientService;
     private final AppealNoticeRepository appealNoticeRepository;
     private final AppealAffidavitRepository appealAffidavitRepository;
     private final UserProfileService userProfileService;
@@ -142,14 +143,6 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
                     throw new JotException("At least one legal practitioner must be provided.");
                 }
 
-
-                if (applicationDto.getCaseReference() != null) {
-                    Optional<EcmsCases> details = ecmsCaseRepository.findByCaseReference(applicationDto.getCaseReference());
-                    if (details.isEmpty()) {
-                        throw new JotException("Case with reference number: " + applicationDto.getCaseReference() + " does not exist");
-                    }
-                }
-
                 admission = admissionService.admissionServiceMethod(applicationDto);
                 casePartiesService.addOrUpdateComplainants(applicationDto.getComplainant(), admission, null);
                 casePartiesService.addOrUpdateRespondents(applicationDto.getRespondent(), admission, null);
@@ -171,10 +164,17 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
                 lagalPractitionerService.addOrUpdateLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
 
+                CaseDetailsDto details = fetchCaseDetailsByReference(applicationDto.getCaseReference());
+                log.info("Fetched case details: " + details.getComplainants().size() + " complainants, " + details.getRespondents().size() + " respondents");
+
+                if(details == null) {
+                    throw new JotException("Case details not found for reference number: " + applicationDto.getCaseReference());
+                }
+
                 ApplicationDetail applicationDetail = new ApplicationDetail();
                 applicationDetail.setUuid(UUID.randomUUID());
                 applicationDetail.setAdmission(admission);
-                applicationDetail.setCaseReference(applicationDto.getCaseReference() != null ? admission.getCaseReference() : null);
+                applicationDetail.setCaseReference(details.getCaseReference());
                 applicationDetail.setEnablingLaw(applicationDto.getEnablingLaw());
                 applicationDetail.setOathParticular(applicationDto.getOathParticular());
                 applicationDetail.setCreatedBy("SYSTEM");
@@ -906,7 +906,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         for (EcmsCaseParty party : entity.getParties()) {
 
             PartiesResponseDto p = new PartiesResponseDto();
-            p.setUuid(party.getUuid());
+            p.setUuid(party.getUuid().toString());
             p.setName(party.getName());
 
             if (party.getRole() == PartyRole.complainant) {
@@ -942,7 +942,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
             for (EcmsCaseParty party : entity.getParties()) {
 
                 PartiesResponseDto p = new PartiesResponseDto();
-                p.setUuid(party.getUuid());
+                p.setUuid(party.getUuid().toString());
                 p.setName(party.getName());
 
                 if (party.getRole() == PartyRole.complainant) {
@@ -1002,7 +1002,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         PartiesResponseDto dto = new PartiesResponseDto();
 
-        dto.setUuid(entity.getUuid());
+        dto.setUuid(entity.getUuid().toString());
         dto.setName(entity.getName());
 
         return dto;
@@ -1012,7 +1012,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
         PartiesResponseDto dto = new PartiesResponseDto();
 
-        dto.setUuid(entity.getUuid());
+        dto.setUuid(entity.getUuid().toString());
         dto.setName(entity.getName());
 
         return dto;

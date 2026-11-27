@@ -16,9 +16,30 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 @JsonIgnoreProperties(ignoreUnknown = true)
-@JsonNaming(PropertyNamingStrategies.SnakeCaseStrategy.class)
 public class PartiesResponseDto {
+
     private Long id;
-    private UUID Uuid;
+
+    private String uuid;
+
     private String name;
+
+    private String email;
+
+    private String gender;
+
+    private String address;
+
+    private Integer country;
+
+    private String appearedAs;
+
+    private String postalCode;
+
+    private String countryName;
+
+    private String phoneNumber;
+
+    private Integer age;
+
 }

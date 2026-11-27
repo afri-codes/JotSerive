@@ -22,5 +22,6 @@ public class CaseDetailsDto {
     private String caseSubtype;
     private List<PartiesResponseDto> complainants;
     private List<PartiesResponseDto> respondents;
+    private String status;
 
 }
