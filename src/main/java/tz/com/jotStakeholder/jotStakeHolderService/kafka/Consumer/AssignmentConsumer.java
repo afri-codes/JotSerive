@@ -47,13 +47,14 @@ public class AssignmentConsumer {
                 civilAssignment.setUuid(UUID.randomUUID());
                 civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
                 civilAssignment.setCivilId(message.getAssignmentData().getCivilId());
+                civilAssignment.setCaseReference(message.getAssignmentData().getCaseReference());
                 civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
                 civilAssignment.setActive(true);
                 civilAssignment.setStatus(true);
                 civilAssignment.setChangeRequest(message.getAssignmentData().getChangeRequest());
                 civilAssignment.setMode(message.getAssignmentData().getMode());
                 civilAssignment.setSeniorityId(message.getAssignmentData().getSeniorityId());
-                civilAssignment .setProfileId(message.getAssignmentData().getProfileId());
+                civilAssignment.setProfileId(message.getAssignmentData().getProfileId());
                 civilAssignment.setCreatedBy("SYSTEM");
                 civilAssignment.setReason(message.getAssignmentData().getReason());
                 civilAssignment.setAssignedName("Hon." + message.getAssignedName());

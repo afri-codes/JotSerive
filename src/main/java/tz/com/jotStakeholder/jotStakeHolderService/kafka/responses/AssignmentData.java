@@ -26,6 +26,9 @@ public class AssignmentData {
     @JsonProperty("civil_id")
     private Long civilId;
 
+    @JsonProperty("case_reference")
+    private String caseReference;
+
     @JsonProperty("profile_id")
     private Long profileId;
 
@@ -76,6 +79,6 @@ public class AssignmentData {
     private Long rullingOrderId;
 
     @JsonProperty("request_id")
-    private Long requestId;
+    private String requestId;
 }
 

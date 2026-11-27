@@ -695,7 +695,7 @@ public class GovesbConsumer {
     }
 
     @KafkaListener(
-            topics = "govesb-push-hight-court-admitted-response-topic",
+            topics = "govesb-push-hight-court-assignment-topic",
             groupId = "stakeholder-service-group"
     )
     public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
