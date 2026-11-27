@@ -109,6 +109,15 @@ public class KafkaTopicConfigs {
                 .build();
     }
 
+    @Bean
+    public NewTopic govesbHighCourtAdmittedResponseTopic() {
+        return TopicBuilder
+                .name("govesb-push-hight-court-admitted-response-topic")
+                .partitions(3)
+                .replicas(2)
+                .build();
+    }
+
 
     @Bean NewTopic gateWayOutBoxTopic() {
         return TopicBuilder.name("outbox-gateway-events")

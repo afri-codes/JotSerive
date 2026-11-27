@@ -49,7 +49,9 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
     @Override
     public Admission plaintCase(CivilPlaintDto civilPlaintDto) {
 //        validateApiKey(civilPlaintDto.apiKey);
-//        if codeValidationCheck.isCodeValid(civilPlaintDto.apiKey);
+        if(!codeValidationCheck.isCodeValid(civilPlaintDto.getAdmission().getApiKey())){
+            throw new JotException("The institution Api Key given is inactive or there is no Api Key");
+        };
 
         try {
             Admission admission = civilAdmissionService.admissionPlaintServiceMethod(civilPlaintDto);
