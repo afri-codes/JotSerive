@@ -34,7 +34,7 @@ public class AssignmentConsumer {
     public void consumeAssignmentCase(AssignmentCallbackDto message) {
 
         try {
-            log.info("Received admitted case: referenceNumber={}",
+            log.info("Received assigned case: referenceNumber={}",
                     message.getReferenceNumber()
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
