@@ -703,7 +703,7 @@ public class GovesbConsumer {
             throw new JotException("The body must be provided");
         }
         try {
-
+            log.info("Consumer assignment hii");
             AssignmentAckDto assignmentDto = new AssignmentAckDto(
                     "Hon",
                     message.getAssignedName(),
