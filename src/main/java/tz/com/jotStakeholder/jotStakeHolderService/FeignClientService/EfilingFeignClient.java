@@ -12,7 +12,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.responses.EsbResponse;
 
 @FeignClient(name = "ecms-api", url = "${esb.url}", configuration = FeignConfig.class)
 public interface EfilingFeignClient {
-        @GetMapping(AppConstants.API_PREFIX +"/get/case/byreference/{reference}")
+        @GetMapping(AppConstants.API_PREFIX +"/get/case/byreferenceNumber/{reference}")
         EsbResponse<CaseDetailsBody> getCaseDetailsByReference(@PathVariable("reference") String reference);
 
         @GetMapping(AppConstants.API_PREFIX +"/getUserProfile/{nidaNumber}")
