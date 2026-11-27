@@ -76,6 +76,6 @@ public class AssignmentData {
     private Long rullingOrderId;
 
     @JsonProperty("request_id")
-    private Long requestId;
+    private String requestId;
 }
 
