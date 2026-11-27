@@ -14,6 +14,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilRepos
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -27,6 +28,8 @@ public class AdmissionStatusConsumer {
     private final AdmissionRepository admissionRepository;
     private final RemarkRepository remarkRepository;
     private final CivilRepository civilRepository;
+    private final GovesbProducer govesbProducer;
+
 
     @KafkaListener(
             topics = "case-admitted-topic",
@@ -84,6 +87,7 @@ public class AdmissionStatusConsumer {
 
             }
 
+            govesbProducer.sendAdmittedResponseDetails(message);
             Remark remark = new Remark();
             remark.setUuid(UUID.randomUUID());
             remark.setAdmission(admission);

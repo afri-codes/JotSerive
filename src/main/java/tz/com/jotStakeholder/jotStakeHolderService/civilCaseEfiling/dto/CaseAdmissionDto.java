@@ -71,5 +71,4 @@ public class CaseAdmissionDto {
 //        @NotNull
         private String apiKey;
 
-
 }

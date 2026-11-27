@@ -15,6 +15,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssig
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
 
 
@@ -39,6 +40,9 @@ public class GovesbConsumer {
 
     @Value("${pushcode.coa-civil-decision}")
     private String pushCodeCoaCivilDecision;
+
+    @Value("${pushcode.admitting-high-court}")
+    private String pushCodeAdmittedHighCourt;
 
     private final GovEsbHelper5 govEsbHelper;
     private final CivilAssignmentRepository civilAssignmentRepository;
@@ -585,6 +589,103 @@ public class GovesbConsumer {
 
             throw new JotException(
                     "Failed to push notice details to GovESB"
+            );
+        }
+    }
+
+    @KafkaListener(
+            topics = "govesb-push-hight-court-admitted-response-topic",
+            groupId = "stakeholder-service-group"
+    )
+    public String pushAdmittingResponseHighCourt(AdmissionStatusCallbackDto message) {
+        if (message == null) {
+            throw new JotException("The body must be provided");
+        }
+        try {
+
+            AdmittingResponseDto admittingResponseDto = new AdmittingResponseDto(
+                    message.getReferenceNumber(),
+                    message.getCaseReference(),
+                    message.getCaseCode(),
+                    message.getCaseNo(),
+                    message.getStatus(),
+                    message.getReason()
+            );
+
+            String jsonPayload = objectMapper.writeValueAsString(admittingResponseDto);
+
+            log.info("Sending case admitted payload: {}", jsonPayload);
+            log.info("Push code: {}", pushCodeAdmittedHighCourt);
+            String response = govEsbHelper.pushData(
+                    pushCodeAdmittedHighCourt,
+                    jsonPayload,
+                    "json"
+            );
+
+            log.info("EsbBody after pushing admitted {}", response);
+            if (response == null || response.isBlank()) {
+                throw new JotException(
+                        "No response received from GovESB"
+                );
+            }
+
+            JsonNode root = objectMapper.readTree(response);
+            boolean success = root.get("success").asBoolean(false);
+            if (!success) {
+                throw new JotException(
+                        root.get("message").asText(
+                                "GovESB request failed"
+                        )
+                );
+            }
+
+            JsonNode esbBody = root.get("esbBody");
+            if (!esbBody.isArray() || esbBody.isEmpty()) {
+                throw new JotException(
+                        "Invalid response received from GovESB"
+                );
+            }
+
+            JsonNode firstResponse = esbBody.get(0);
+            JsonNode responseNode = firstResponse.get("response");
+            boolean responseSuccess = responseNode.get("success").asBoolean(false);
+
+            if (!responseSuccess) {
+                String message_ = responseNode.get("esbBody").asText("GovESB response failed");
+                throw new JotException(message_);
+            }
+
+            log.info(
+                    "GovESB request successful. requestId={}, apiCode={}",
+                    firstResponse.get("requestId").asText(),
+                    firstResponse.get("apiCode").asText()
+            );
+
+            return response;
+
+
+        } catch (JsonProcessingException e) {
+
+            log.error(
+                    "Failed to serialize admitting response. caseReference={}",
+                    message.getCaseReference(),
+                    e
+            );
+
+            throw new JotException(
+                    "Failed to create admitting response payload"
+            );
+
+        } catch (Exception e) {
+
+            log.error(
+                    "Failed to push admitting response to GovESB. caseReference={}",
+                    message.getCaseReference(),
+                    e
+            );
+
+            throw new JotException(
+                    "Failed to push case decision to GovESB"
             );
         }
     }

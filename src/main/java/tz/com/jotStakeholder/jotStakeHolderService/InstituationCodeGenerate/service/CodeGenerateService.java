@@ -180,8 +180,14 @@ public class CodeGenerateService {
         try {
             InstitutionCode institution = institutionCodeRepository.findByUuid(uuid)
                     .orElseThrow(() -> new JotException(
-                            "No institution found with the uuid"
+                            "No institution found with the UUID"
                     ));
+
+            if (institution.isActive()) {
+                throw new JotException(
+                        "This institution already has an API key and it is active."
+                );
+            }
 
             institution.setActive(true);
             institution.setApprovedBy("SYSTEM");
