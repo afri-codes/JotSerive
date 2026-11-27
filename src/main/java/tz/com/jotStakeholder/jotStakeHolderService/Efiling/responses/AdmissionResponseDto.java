@@ -1,10 +1,9 @@
-package tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto;
+package tz.com.jotStakeholder.jotStakeHolderService.Efiling.responses;
 
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-import org.apache.kafka.common.protocol.types.Field;
 
 import java.util.List;
 
@@ -41,6 +40,6 @@ public class AdmissionResponseDto {
 
         private Boolean hasCourtFee;
 
-        List<AdmissionNatureDto> nature;
+        List<AdmissionNatureResponseDto> nature;
 
 }

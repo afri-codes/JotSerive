@@ -1,6 +1,5 @@
 package tz.com.jotStakeholder.jotStakeHolderService.Efiling.service;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -20,13 +19,16 @@ import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services.u
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.responses.AdmissionNatureResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.responses.AdmissionResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.responses.GenericResponseDto;
+import tz.com.jotStakeholder.jotStakeHolderService.Mapper.AdmissionMapper;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.AdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.CaseAdmissionEventPublisher;
 import tz.com.jotStakeholder.jotStakeHolderService.FeignClientService.EfilingFeignClient;
 import tz.com.jotStakeholder.jotStakeHolderService.config.DocumentTypeFolderConfig;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.EsbRequestService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.CoaCaseDecisionDto;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.VerifiedEsbRequestDto;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
@@ -188,30 +190,40 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             }
 
-            AdmissionDto admissionDto = applicationDto.getAdmission();
-            admissionDto.setReferenceNumber(admission.getReferenceNumber());
-            admissionDto.setCourtSubmissionUuid(admission.getCourtSubmissionUuid());
-            admissionDto.setCourtUuid(admission.getCourtUuid());
-            admissionDto.setCaseSubtypeUuid(admission.getCaseSubtypeUuid());
-
-            List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
-            List<AdmissionNatureDto> natureDtos = new ArrayList<>();
-            for (AdmissionNature nature : admissionNature) {
-                log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
-                AdmissionNatureDto natureDto = new AdmissionNatureDto();
-                natureDto.setNatureUuid(nature.getUuid());
-                natureDtos.add(natureDto);
-                admissionDto.setNature(natureDtos);
-            }
-
-
-            caseFiledProducer.sendApplicationCase(applicationDto);
+            caseFiledProducer.sendApplicationCase(consumerGenericResponse(applicationDto, admission));
 
             return admission;
 
         } catch (Exception e) {
             throw new JotException("Error filing case: " + e.getMessage());
         }
+    }
+
+    private GenericResponseDto consumerGenericResponse(ApplicationDto applicationDto, Admission admission) {
+        AdmissionResponseDto admissionResponseDto = AdmissionMapper.toDto(admission);
+
+        List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
+        List<AdmissionNatureResponseDto> natureDtos = new ArrayList<>();
+        for (AdmissionNature nature : admissionNature) {
+            log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
+            AdmissionNatureResponseDto natureDto = new AdmissionNatureResponseDto();
+            natureDto.setNatureId(nature.getNature().getId());
+            natureDtos.add(natureDto);
+        }
+        admissionResponseDto.setNature(natureDtos);
+
+        return new GenericResponseDto(
+                applicationDto.getCaseReference(),
+                applicationDto.getEnablingLaw(),
+                applicationDto.getOathParticular(),
+                admissionResponseDto,
+                applicationDto.getComplainant(),
+                applicationDto.getRespondent(),
+                applicationDto.getCaseExemption(),
+                applicationDto.getLegalPractitioner(),
+                applicationDto.getExistingComplainants(),
+                applicationDto.getExistingRespondents()
+        );
     }
 
     @Override
@@ -305,23 +317,7 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
 
             }
 
-            AdmissionDto admissionDto = applicationDto.getAdmission();
-            admissionDto.setReferenceNumber(admission.getReferenceNumber());
-            admissionDto.setCourtSubmissionUuid(admission.getCourtSubmissionUuid());
-            admissionDto.setCourtUuid(admission.getCourtUuid());
-            admissionDto.setCaseSubtypeUuid(admission.getCaseSubtypeUuid());
-
-            List<AdmissionNature> admissionNature = admissionNatureRepository.findByAdmissionId(admission.getId());
-            List<AdmissionNatureDto> natureDtos = new ArrayList<>();
-            for (AdmissionNature nature : admissionNature) {
-                log.info("Admission Nature: " + nature.getNature().getId() + " - " + nature.getNature().getName());
-                AdmissionNatureDto natureDto = new AdmissionNatureDto();
-                natureDto.setNatureUuid(nature.getUuid());
-                natureDtos.add(natureDto);
-                admissionDto.setNature(natureDtos);
-            }
-
-            caseFiledProducer.sendApplicationCase(applicationDto);
+            caseFiledProducer.sendApplicationCase(consumerGenericResponse(applicationDto, admission));
             // create a response body to send to producer
             ObjectNode data = jsonMapper.createObjectNode();
             data.put("caseCode", admission.getUuid().toString());
