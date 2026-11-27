@@ -18,7 +18,6 @@ import java.time.LocalDateTime;
 @Builder
 public class CivilAssignment extends BaseModel {
 
-
     @Column(name = "assignment_date", nullable = false)
     private LocalDate assignmentDate;
 

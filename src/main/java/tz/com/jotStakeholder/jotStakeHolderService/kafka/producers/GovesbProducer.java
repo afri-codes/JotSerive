@@ -6,8 +6,10 @@ import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Adjournment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentAckDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 
 @Service
 @Slf4j
@@ -37,6 +39,10 @@ public class GovesbProducer {
 
     public void sendAdmittedResponseDetails(AdmissionStatusCallbackDto payload){
         kafkaTemplate.send("govesb-push-hight-court-admitted-response-topic", payload);
+    }
+
+    public void sendAssignmentDetailsHighCourt(AssignmentCallbackDto payload){
+        kafkaTemplate.send("govesb-push-hight-court-assignment-topic", payload);
     }
 }
 

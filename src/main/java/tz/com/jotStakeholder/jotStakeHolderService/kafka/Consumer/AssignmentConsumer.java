@@ -11,7 +11,10 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignmen
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentAckDto;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
+import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
 import java.util.Optional;
 import java.util.UUID;
@@ -24,6 +27,7 @@ public class AssignmentConsumer {
     private final AdmissionRepository admissionRepository;
     private final RemarkRepository remarkRepository;
     private final CivilAssignmentRepository civilAssignmentRepository;
+    private final GovesbProducer govesbProducer;
 
     @KafkaListener(
             topics = "case-assignment-topic",
@@ -34,9 +38,8 @@ public class AssignmentConsumer {
     public void consumeAssignmentCase(AssignmentCallbackDto message) {
 
         try {
-            log.info("Received admitted case: referenceNumber={}, assignmentData={}",
-                    message.getReferenceNumber(),
-                    message.getAssignmentData().getAssignmentDate()
+            log.info("Received admitted case: referenceNumber={}",
+                    message.getReferenceNumber()
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
             if(admission.isPresent()){
@@ -56,6 +59,7 @@ public class AssignmentConsumer {
                 civilAssignment.setAssignedName("Hon." + message.getAssignedName());
                 civilAssignmentRepository.save(civilAssignment);
 
+                govesbProducer.sendAssignmentDetailsHighCourt(message);
                 log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
             } else {
                 log.warn("assignment not found for referenceNumber={}", message.getReferenceNumber());
