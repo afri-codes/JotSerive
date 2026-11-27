@@ -11,6 +11,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Events.*;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.service.CodeValidationCheck;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
@@ -42,11 +43,14 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
     private final CivilRepository civilRepository;
     private final ExecutionModeRepository executionModeRepository;
     private final AdmissionExecutionModeRepository admissionExecutionModeRepository;
+    private final CodeValidationCheck codeValidationCheck;
 
 
     @Override
     public Admission plaintCase(CivilPlaintDto civilPlaintDto) {
 //        validateApiKey(civilPlaintDto.apiKey);
+//        if codeValidationCheck.isCodeValid(civilPlaintDto.apiKey);
+
         try {
             Admission admission = civilAdmissionService.admissionPlaintServiceMethod(civilPlaintDto);
             civilCasePartiesService.addOrUpdateCaseComplainants(civilPlaintDto.getComplainant(), admission, null);
