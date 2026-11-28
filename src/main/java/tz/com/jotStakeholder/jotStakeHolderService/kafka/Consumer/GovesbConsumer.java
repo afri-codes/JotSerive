@@ -767,8 +767,14 @@ public class GovesbConsumer {
 
         } catch (Exception e) {
 
+            log.error(
+                    "Failed to push assignment to GovESB. referenceNumber={}",
+                    message.getReferenceNumber(),
+                    e
+            );
+
             throw new JotException(
-                    "Failed to push case decision to GovESB"
+                    "Failed to push assignment to GovESB"
             );
         }
     }
