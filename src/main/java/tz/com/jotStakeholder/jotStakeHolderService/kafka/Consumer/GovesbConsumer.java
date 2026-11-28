@@ -700,6 +700,7 @@ public class GovesbConsumer {
             containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
     public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
+
         if (message == null) {
             throw new JotException("The body must be provided");
         }
