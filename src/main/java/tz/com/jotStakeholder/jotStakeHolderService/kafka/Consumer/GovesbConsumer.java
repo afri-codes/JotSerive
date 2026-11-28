@@ -699,7 +699,7 @@ public class GovesbConsumer {
             groupId = "stakeholder-service-group",
             containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
-    public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
+    public String pushAssignmentResponseHighCourt(AssignmentDto message) {
         if (message == null) {
             throw new JotException("The body must be provided");
         }

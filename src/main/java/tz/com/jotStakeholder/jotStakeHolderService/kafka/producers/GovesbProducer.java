@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Adjournment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Decision;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentAckDto;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AppealNoticeCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
@@ -41,8 +42,7 @@ public class GovesbProducer {
         kafkaTemplate.send("govesb-push-hight-court-admitted-response-topic", payload);
     }
 
-    public void sendAssignmentDetailsHighCourt(AssignmentCallbackDto payload){
-        log.info("Assingment push nimefika hapa");
+    public void sendAssignmentDetailsHighCourt(AssignmentDto payload){
         kafkaTemplate.send("govesb-push-hight-court-assignment-topic", payload);
     }
 }

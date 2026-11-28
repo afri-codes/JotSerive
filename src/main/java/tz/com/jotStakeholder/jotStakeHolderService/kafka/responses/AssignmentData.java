@@ -1,13 +1,13 @@
 package tz.com.jotStakeholder.jotStakeHolderService.kafka.responses;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
 import java.time.LocalDate;
 
-@Getter
-@Setter
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class AssignmentData {
 
     @JsonProperty("assignment_date")
@@ -80,5 +80,6 @@ public class AssignmentData {
 
     @JsonProperty("request_id")
     private String requestId;
+
 }
 
