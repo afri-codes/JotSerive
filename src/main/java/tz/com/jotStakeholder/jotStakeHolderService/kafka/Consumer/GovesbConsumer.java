@@ -27,7 +27,6 @@ import java.util.List;
 
 @Service
 @Slf4j
-@AllArgsConstructor
 public class GovesbConsumer {
     @Value("${pushcode.case-updates-high-court}")
     private String pushCodeUpdate;
