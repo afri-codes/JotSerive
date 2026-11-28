@@ -43,6 +43,7 @@ public class GovesbProducer {
     }
 
     public void sendAssignmentDetailsHighCourt(AssignmentCallbackDto payload){
+        log.info("");
         kafkaTemplate.send("govesb-push-hight-court-assignment-topic", payload);
     }
 }
