@@ -698,7 +698,7 @@ public class GovesbConsumer {
             topics = "govesb-push-hight-court-assignment-topic",
             groupId = "stakeholder-service-group"
     )
-    public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
+    public String pushAssignmentResponseHighCourt(AssignmentDto message) {
         if (message == null) {
             throw new JotException("The body must be provided");
         }

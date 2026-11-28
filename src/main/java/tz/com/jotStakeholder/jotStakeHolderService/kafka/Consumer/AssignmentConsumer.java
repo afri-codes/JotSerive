@@ -10,6 +10,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
@@ -56,7 +57,14 @@ public class AssignmentConsumer {
                 civilAssignment.setAssignedName("Hon." + message.getProfileName());
                 civilAssignmentRepository.save(civilAssignment);
 
-                govesbProducer.sendAssignmentDetailsHighCourt(message);
+                AssignmentDto assignmentDto = new AssignmentDto(
+                        "Hon",
+                        message.getProfileName(),
+                        message.getAssignmentData().getAssignmentDate(),
+                        true
+                );
+
+                govesbProducer.sendAssignmentDetailsHighCourt(assignmentDto);
                 log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
             } else {
                 log.warn("assignment not found for referenceNumber={}", message.getReferenceNumber());
