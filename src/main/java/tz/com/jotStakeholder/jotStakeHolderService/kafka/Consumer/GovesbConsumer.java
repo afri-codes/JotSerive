@@ -3,7 +3,6 @@ package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -700,7 +699,7 @@ public class GovesbConsumer {
             groupId = "stakeholder-service-group",
             containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
-    public String pushAssignmentResponseHighCourt(AssignmentDto message) {
+    public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
         if (message == null) {
             throw new JotException("The body must be provided");
         }
@@ -708,8 +707,8 @@ public class GovesbConsumer {
             log.info("Consumer assignment hii");
             AssignmentAckDto assignmentDto = new AssignmentAckDto(
                     "Hon",
-                    message.getName(),
-                    message.getAssignmentDate(),
+                    message.getProfileName(),
+                    message.getAssignmentData().getAssignmentDate(),
                     true
             );
 
