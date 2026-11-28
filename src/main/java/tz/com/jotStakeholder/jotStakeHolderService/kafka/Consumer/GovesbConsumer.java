@@ -700,19 +700,20 @@ public class GovesbConsumer {
             containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
     public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
+
         if (message == null) {
             throw new JotException("The body must be provided");
         }
         try {
             log.info("Consumer assignment hii");
-            AssignmentAckDto assignmentDto = new AssignmentAckDto(
-                    "Hon",
-                    message.getProfileName(),
-                    message.getAssignmentData().getAssignmentDate(),
-                    true
-            );
+//            AssignmentAckDto assignmentDto = new AssignmentAckDto(
+//                    "Hon",
+//                    message.getProfileName(),
+//                    message.getAssignmentData().getAssignmentDate(),
+//                    true
+//            );
 
-            String jsonPayload = objectMapper.writeValueAsString(assignmentDto);
+            String jsonPayload = objectMapper.writeValueAsString(message);
 
             log.info("Sending case assignment payload: {}", jsonPayload);
             log.info("Push code: {}", pushCodeAssignmentHighCourt);
@@ -766,8 +767,14 @@ public class GovesbConsumer {
 
         } catch (Exception e) {
 
+            log.error(
+                    "Failed to push assignment to GovESB. referenceNumber={}",
+                    message.getReferenceNumber(),
+                    e
+            );
+
             throw new JotException(
-                    "Failed to push case decision to GovESB"
+                    "Failed to push assignment to GovESB"
             );
         }
     }

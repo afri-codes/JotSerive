@@ -1,0 +1,683 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Civil E-Filing API</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"><style>
+:root{--ground:#F5F7F6;--panel:#FFFFFF;--ink:#17211D;--muted:#5C6963;--line:#DCE3DF;--soft:#EBF0ED;
+--accent:#0E6655;--accent-soft:#DDF0EA;--get:#2C5AA0;--get-soft:#E2EBF8;
+--req:#A63D24;--req-soft:#F8E6E0;--cond:#8A5A00;--cond-soft:#F7EDD6;--opt:#56635D;--opt-soft:#E9EEEB;
+--code-bg:#13201B;--code-ink:#D6E6DF;--code-line:#26372F;
+--sans:"Public Sans",system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--ground:#0F1513;--panel:#161E1B;--ink:#E3ECE8;--muted:#98A69F;--line:#2A3632;--soft:#1C2622;
+--accent:#4FC7A9;--accent-soft:#163A31;--get:#83AEF0;--get-soft:#1B2B44;--req:#F09378;--req-soft:#3D221A;--cond:#E3BC6A;--cond-soft:#3A2E14;--opt:#A7B4AE;--opt-soft:#222D29;
+--code-bg:#0A100D;--code-ink:#CFE2D9;--code-line:#1F2C27}}
+:root[data-theme="dark"]{color-scheme:dark;--ground:#0F1513;--panel:#161E1B;--ink:#E3ECE8;--muted:#98A69F;--line:#2A3632;--soft:#1C2622;
+--accent:#4FC7A9;--accent-soft:#163A31;--get:#83AEF0;--get-soft:#1B2B44;--req:#F09378;--req-soft:#3D221A;--cond:#E3BC6A;--cond-soft:#3A2E14;--opt:#A7B4AE;--opt-soft:#222D29;
+--code-bg:#0A100D;--code-ink:#CFE2D9;--code-line:#1F2C27}
+*{box-sizing:border-box}
+body{background:var(--ground);color:var(--ink);font:15px/1.6 var(--sans);margin:0}
+code{font-family:var(--mono);font-size:.86em}
+a{color:var(--accent)}
+.shell{display:grid;grid-template-columns:260px minmax(0,1fr);max-width:1320px;margin:0 auto}
+.side{position:sticky;top:env(safe-area-inset-top,0px);align-self:start;height:100vh;overflow-y:auto;padding:24px 16px 40px;border-right:1px solid var(--line);font-size:13px}
+.side .brand{font-weight:700;letter-spacing:.02em;margin:0 0 12px}
+.side a{display:flex;gap:8px;align-items:baseline;padding:4px 6px;border-radius:4px;color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:12px;word-break:break-all}
+.side a:hover,.side a:focus-visible{background:var(--soft)}
+.side a.top{font-family:var(--sans);font-size:13px}
+.side .grp{margin:18px 0 6px;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+.side .v{flex:none;width:34px;font-size:10px;font-weight:600}
+.v.post{color:var(--accent)}.v.get{color:var(--get)}
+.mdnav summary{cursor:pointer;padding:4px 6px;border-radius:4px}
+.mdnav summary:hover{background:var(--soft)}
+.mdnav a{padding-left:14px}
+main{min-width:0;padding-inline:40px;padding-block:32px 80px}
+.hero{max-width:72ch;margin-bottom:32px}
+.eyebrow{font-family:var(--mono);font-size:12px;color:var(--muted);margin:0}
+h1{font-size:34px;line-height:1.15;margin:6px 0 12px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--muted);margin:0 0 16px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:13px;color:var(--muted)}
+.legend .pill{margin-left:8px}.legend .pill:first-child{margin-left:0}
+.conv{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 24px;margin-bottom:40px}
+.conv h2{margin:0 0 12px;font-size:18px}
+.conv dl{display:grid;grid-template-columns:150px minmax(0,1fr);gap:8px 16px;margin:0 0 16px}
+.conv dt{font-weight:600}.conv dd{margin:0}
+.callout{border-left:3px solid var(--cond);background:var(--cond-soft);padding:12px 16px;border-radius:0 6px 6px 0;font-size:14px}
+h2.group{font-size:24px;margin:48px 0 4px;padding-top:12px;border-top:2px solid var(--ink)}
+h2.group span{font-family:var(--mono);font-size:14px;font-weight:400;color:var(--muted);margin-left:8px}
+.group-intro{color:var(--muted);max-width:72ch;margin:0 0 24px}
+h2.sub{font-size:18px;margin:40px 0 0;color:var(--muted);font-weight:600;letter-spacing:.01em}
+.ep{padding:24px 0 28px;border-bottom:1px solid var(--line);scroll-margin-top:16px}
+.ep-head{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.verb{font-family:var(--mono);font-size:12px;font-weight:600;padding:3px 8px;border-radius:4px}
+.verb.post{background:var(--accent-soft);color:var(--accent)}.verb.get{background:var(--get-soft);color:var(--get)}
+.path{font-size:15px;font-weight:500;word-break:break-all}
+.ep h3{font-size:19px;margin:10px 0 4px}
+.intro{margin:0 0 12px;max-width:72ch}
+h4{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:20px 0 8px}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+th{text-align:left;font-weight:600;font-size:12px;color:var(--muted);background:var(--soft);padding:8px 12px}
+td{padding:7px 12px;border-top:1px solid var(--line);vertical-align:top}
+td:nth-child(1){white-space:nowrap}td:nth-child(3){white-space:nowrap}
+.ty{font-family:var(--mono);font-size:12px;color:var(--muted);white-space:nowrap}
+.fp{color:var(--ink)}
+tr.d1 .fp{padding-left:14px}tr.d2 .fp{padding-left:28px}tr.d3 .fp{padding-left:42px}
+tr.d1,tr.d2,tr.d3{background:transparent}
+.fp{display:inline-block}
+.pill{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.02em;padding:2px 8px;border-radius:999px}
+.pill.req{background:var(--req-soft);color:var(--req)}
+.pill.cond{background:var(--cond-soft);color:var(--cond)}
+.pill.opt{background:var(--opt-soft);color:var(--opt)}
+.nobody{color:var(--muted);font-size:14px;margin:12px 0}
+.samples{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px;margin-top:16px}
+.code{margin:0;background:var(--code-bg);border-radius:6px;overflow:hidden;min-width:0}
+.code figcaption{display:flex;gap:10px;align-items:center;padding:6px 8px 6px 14px;border-bottom:1px solid var(--code-line);color:var(--code-ink);font-size:12px;font-weight:600}
+.code figcaption span:first-child{flex:1}
+.code-st{font-family:var(--mono);font-weight:400;opacity:.75}
+.copy{font:600 11px var(--sans);background:transparent;color:var(--code-ink);border:1px solid var(--code-line);border-radius:4px;padding:3px 10px;cursor:pointer}
+.copy:hover{border-color:var(--code-ink)}
+.copy:focus-visible,.side a:focus-visible,.mdnav summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.code pre{margin:0;padding:12px 14px;overflow:auto;max-height:440px;color:var(--code-ink);font:12.5px/1.55 var(--mono)}
+.note{font-size:14px;background:var(--soft);border-radius:6px;padding:10px 14px;margin:12px 0 0;max-width:80ch}
+@media (max-width:900px){.shell{grid-template-columns:1fr}.side{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line);max-height:50vh}main{padding-inline:16px}.conv dl{grid-template-columns:1fr}.conv dt{margin-top:6px}.samples{grid-template-columns:1fr}h1{font-size:27px}}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+@page{size:A4;margin:14mm 12mm}
+@media print{
+:root,:root[data-theme="dark"],:root:not([data-theme="light"]){color-scheme:light;--ground:#FFFFFF;--panel:#FFFFFF;--ink:#17211D;--muted:#4F5C56;--line:#D3DBD7;--soft:#EEF2F0;
+--accent:#0E6655;--accent-soft:#DDF0EA;--get:#2C5AA0;--get-soft:#E2EBF8;--req:#A63D24;--req-soft:#F8E6E0;--cond:#8A5A00;--cond-soft:#F7EDD6;--opt:#56635D;--opt-soft:#E9EEEB;
+--code-bg:#F4F6F5;--code-ink:#17211D;--code-line:#D3DBD7}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-size:11px}
+.callout,.legend,.note,.intro,.lede,.nobody{font-size:11px}
+.conv dl{grid-template-columns:110px minmax(0,1fr);gap:4px 12px}.conv dt{margin-top:0}
+.shell{display:block;max-width:none}
+.side,.copy{display:none}
+main{padding:0}
+h1{font-size:24px}
+.code{border:1px solid var(--line)}
+.code pre{max-height:none;overflow:visible;white-space:pre-wrap;word-break:break-word;font-size:9.5px}
+.samples{display:block}.samples .code{margin-top:8px}
+.tbl{overflow:visible}table{min-width:0;font-size:10px}td:nth-child(1){white-space:normal;word-break:break-all}
+tr,.code figcaption,.ep-head{break-inside:avoid}
+.ep-head,h3,h4{break-after:avoid}
+h2.group{break-before:page}
+a{color:inherit;text-decoration:none}
+}
+</style>
+</head>
+<body>
+<div class="shell"><nav class="side" aria-label="Endpoints"><p class="brand">JoT Stakeholder API</p><a class="top" href="#conventions">Conventions</a><p class="grp">Civil case e-filing</p><a href="#civil-plaint"><span class="v post">POST</span>/plaint</a><a href="#civil-application"><span class="v post">POST</span>/application</a><a href="#civil-appeal"><span class="v post">POST</span>/appeal-final-decision</a><a href="#civil-bill-of-cost"><span class="v post">POST</span>/bill-of-cost</a><a href="#civil-execution"><span class="v post">POST</span>/civil-execution-of-decree</a><p class="grp">Master data</p><a href="#md-courts"><span class="v get">GET</span>/courts</a><a href="#md-court-levels"><span class="v get">GET</span>/court-levels</a><a href="#md-case-subtypes"><span class="v get">GET</span>/case-subtypes</a><a href="#md-case-natures"><span class="v get">GET</span>/case-natures</a><a href="#md-court-submission"><span class="v get">GET</span>/court-submission</a><a href="#md-submission-types"><span class="v get">GET</span>/submission-types</a><a href="#md-court-exemptions"><span class="v get">GET</span>/court-exemptions</a><a href="#md-execution-mode"><span class="v get">GET</span>/execution-mode</a><a href="#md-application-type"><span class="v get">GET</span>/application-type</a><a href="#md-institution"><span class="v get">GET</span>/institution</a><a href="#md-stakeholders"><span class="v get">GET</span>/stakeholders</a></nav><main><header class="hero"><p class="eyebrow">jotStakeHolderService · port 8009</p><h1>Civil E-Filing &amp; Master Data API</h1><p class="lede">Request fields, required/optional status, and sample requests and responses for <code>CivilFileController</code> and the read-only (GET) master-data endpoints. Generated from the source on 27 November 2026.</p><div class="legend"><span class="pill req">Required</span> must be sent<span class="pill cond">Conditional</span> required in a stated situation<span class="pill opt">Optional</span> may be left out</div></header>
+<section class="conv" id="conventions">
+<h2>Conventions</h2>
+<dl>
+<dt>Content type</dt><dd><code>Content-Type: application/json</code> on every request with a body.</dd>
+<dt>Auth</dt><dd>No route security in this service. <code>/plaint</code> checks <code>admission.apiKey</code>.</dd>
+<dt>Enums</dt><dd>Send the exact constant, case-sensitive: <code>state_attorney</code>, not <code>state-attorney</code>; <code>Male</code>, not <code>male</code>.</dd>
+<dt>Filing success</dt><dd>HTTP 200 with <code>{ data, status, message, page, size }</code>. <code>page</code> and <code>size</code> are always <code>0</code> here.</dd>
+<dt>Errors</dt><dd><code>{ status: "FAILED", trxnId, statusCode, message, data }</code>.
+<code>statusCode</code> 5002 → HTTP 400 (validation); 5000 → HTTP 500 (business rule or server error). Business-rule failures are reported as HTTP 500 with the reason in <code>message</code>.</dd>
+<dt>Master-data lists</dt><dd>Each list puts its human message in <code>trxnId</code> and returns <code>message: "Success"</code>. Read the records from <code>data</code>.</dd>
+</dl>
+<div class="callout"><strong>What the server checks right now.</strong> Bean validation runs only on top-level request fields and on <code>admission.nature[]</code>.
+Fields marked <em>Required</em> inside <code>admission</code>, party lists, <code>caseExemption</code>, <code>bills</code> and <code>execution</code> are part of the contract, but a missing value is not caught with a clean 400 today.
+It surfaces later as a 500 or bad data. Always send them. Adding <code>@Valid</code> to the nested fields in the request DTOs would enforce them.
+The rules that <em>are</em> enforced by the service: admission present, court / subtype / submission UUIDs exist, and for application, appeal, bill of costs and execution at least one party and at least one legal practitioner.</div>
+</section><h2 class="group" id="civil">Civil case e-filing <span>/api/civil-case</span></h2><p class="group-intro">Look up the UUIDs a filing needs with the master-data endpoints first. Every filing returns a <code>CaseCode</code> (the new admission UUID). Upload documents against that code next.</p><section class="ep" id="civil-plaint"><div class="ep-head"><span class="verb post">POST</span><code class="path">/api/civil-case/plaint</code></div><h3>File a civil plaint</h3><p class="intro">Opens a new civil suit. This is the only filing endpoint that checks the institution API key.</p><h4>Request body</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d0"><td><code class="fp">admission</code></td><td class="ty">object</td><td><span class="pill req">Required</span></td><td>Case header. If omitted, filing fails with a server error.</td></tr><tr class="d1"><td><code class="fp">admission.apiKey</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Institution API key. Must be active and approved, otherwise the plaint is rejected.</td></tr><tr class="d1"><td><code class="fp">admission.urgency</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td><code>true</code> marks the matter as urgent.</td></tr><tr class="d1"><td><code class="fp">admission.urgentReason</code></td><td class="ty">string</td><td><span class="pill cond">Conditional</span></td><td>Expected when <code>urgency</code> is <code>true</code>.</td></tr><tr class="d1"><td><code class="fp">admission.caseSubtypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-case-subtypes">GET /case-subtypes</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtSubmissionUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-court-submission">GET /court-submission</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-courts">GET /courts</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.hasCourtFee</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td>Whether a court fee applies.</td></tr><tr class="d1"><td><code class="fp">admission.summary</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.prayers</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Reliefs sought.</td></tr><tr class="d1"><td><code class="fp">admission.facts</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.factsVerification</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.currency</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>e.g. <code>TZS</code>.</td></tr><tr class="d1"><td><code class="fp">admission.value</code></td><td class="ty">number</td><td><span class="pill opt">Optional</span></td><td>Claim value.</td></tr><tr class="d1"><td><code class="fp">admission.nature</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Case natures.</td></tr><tr class="d2"><td><code class="fp">admission.nature[].natureUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-case-natures">GET /case-natures</a>.</td></tr><tr class="d1"><td><code class="fp">admission.referenceNo</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Leave empty. The server assigns the reference number.</td></tr><tr class="d0"><td><code class="fp">complainant</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">complainant[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionName</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code, e.g. <code>255712345678</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d0"><td><code class="fp">respondent</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">respondent[].gender</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>Male</code> | <code>Female</code> (case-sensitive)</td></tr><tr class="d1"><td><code class="fp">respondent[].age</code></td><td class="ty">integer</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].countryName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].nin</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>National ID (NIDA) number.</td></tr><tr class="d1"><td><code class="fp">respondent[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code.</td></tr><tr class="d1"><td><code class="fp">respondent[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">respondent[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d1"><td><code class="fp">respondent[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">respondent[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d0"><td><code class="fp">caseExemption</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Send only when claiming a court-fee exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.exemptionTypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required when <code>caseExemption</code> is sent. From <a href="#md-court-exemptions">GET /court-exemptions</a>.</td></tr><tr class="d1"><td><code class="fp">caseExemption.byLawExemption</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Law granting the exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.file</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file reference.</td></tr><tr class="d1"><td><code class="fp">caseExemption.path</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file path.</td></tr><tr class="d0"><td><code class="fp">legalPractitioner</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].rollNumber</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Advocate roll number.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].fullName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].representing</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>defendant</code> | <code>petitioner</code> | <code>plaintiff</code> | <code>respondent</code></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].nidaNumber</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].qualification</code></td><td class="ty">enum</td><td><span class="pill opt">Optional</span></td><td><code>solicitor</code> | <code>state_attorney</code> | <code>legal_representative</code></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample request</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;admission&quot;: {
+    &quot;apiKey&quot;: &quot;JOT-INST-7F3A9C21E4B8&quot;,
+    &quot;urgency&quot;: false,
+    &quot;summary&quot;: &quot;Recovery of TZS 45,000,000 being unpaid balance under a supply contract.&quot;,
+    &quot;prayers&quot;: &quot;Judgment for TZS 45,000,000, interest at court rate and costs.&quot;,
+    &quot;facts&quot;: &quot;The defendant took delivery of goods on 14 March 2026 and has not paid the balance.&quot;,
+    &quot;factsVerification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+    &quot;currency&quot;: &quot;TZS&quot;,
+    &quot;value&quot;: 45000000.0,
+    &quot;caseSubtypeUuid&quot;: &quot;3f1c2a9e-6b7d-4c1e-9a52-0d4e8b7f61a3&quot;,
+    &quot;courtSubmissionUuid&quot;: &quot;a8e4d0c2-17b5-4f6a-8c3d-92e1f5b0a7c4&quot;,
+    &quot;courtUuid&quot;: &quot;5b9e7f31-c2d4-4a8e-b610-7e3f9a2c58d1&quot;,
+    &quot;hasCourtFee&quot;: true,
+    &quot;nature&quot;: [
+      {
+        &quot;natureUuid&quot;: &quot;c7d2e9a4-81f3-4b56-a0e7-3d9c1b5f2e86&quot;
+      }
+    ]
+  },
+  &quot;complainant&quot;: [
+    {
+      &quot;institutionName&quot;: &quot;Mwanza Hardware Supplies Ltd&quot;,
+      &quot;appearedAs&quot;: &quot;applicant&quot;,
+      &quot;address&quot;: &quot;Plot 12, Kenyatta Road, Mwanza&quot;,
+      &quot;postcode&quot;: &quot;33101&quot;,
+      &quot;mobile&quot;: &quot;255754210987&quot;,
+      &quot;email&quot;: &quot;legal@mwanzahardware.co.tz&quot;,
+      &quot;institutionUuid&quot;: &quot;e2a7c9f1-5d3b-4e80-9c16-8b4f0a2d73e5&quot;
+    }
+  ],
+  &quot;respondent&quot;: [
+    {
+      &quot;nin&quot;: &quot;19850412-11101-00023-17&quot;,
+      &quot;name&quot;: &quot;Juma Hassan Mrisho&quot;,
+      &quot;appearedAs&quot;: &quot;defendant&quot;,
+      &quot;gender&quot;: &quot;Male&quot;,
+      &quot;age&quot;: 41,
+      &quot;countryName&quot;: &quot;Tanzania&quot;,
+      &quot;address&quot;: &quot;Mikocheni B, Dar es Salaam&quot;,
+      &quot;postcode&quot;: &quot;14112&quot;,
+      &quot;mobile&quot;: &quot;255712345678&quot;
+    }
+  ],
+  &quot;legalPractitioner&quot;: [
+    {
+      &quot;nidaNumber&quot;: &quot;19790822-14101-00041-29&quot;,
+      &quot;rollNumber&quot;: &quot;8421&quot;,
+      &quot;fullName&quot;: &quot;Neema Joseph Kweka&quot;,
+      &quot;qualification&quot;: &quot;solicitor&quot;,
+      &quot;representing&quot;: &quot;plaintiff&quot;
+    }
+  ]
+}</pre></figure><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;data&quot;: {
+    &quot;caseCode&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;message&quot;: &quot;Case filed successfully. Please upload documents.&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 0
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 500</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5000,
+  &quot;message&quot;: &quot;The institution Api Key given is inactive or there is no Api Key&quot;,
+  &quot;data&quot;: null
+}</pre></figure></div><p class="note">The success key is <code>caseCode</code> (lower-case <em>c</em>). Every other filing endpoint returns <code>CaseCode</code>.</p></section><section class="ep" id="civil-application"><div class="ep-head"><span class="verb post">POST</span><code class="path">/api/civil-case/application</code></div><h3>File an application in a civil case</h3><p class="intro">Files an application attached to an existing civil case.</p><h4>Request body</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d0"><td><code class="fp">caseReference</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Reference of an existing civil case. Rejected with <q>Case Reference not found</q> otherwise.</td></tr><tr class="d0"><td><code class="fp">enablingLaw</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Provision the application is brought under.</td></tr><tr class="d0"><td><code class="fp">oathParticular</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Affidavit / oath particulars.</td></tr><tr class="d0"><td><code class="fp">admission</code></td><td class="ty">object</td><td><span class="pill req">Required</span></td><td>Case header. If omitted, filing fails with a server error.</td></tr><tr class="d1"><td><code class="fp">admission.urgency</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td><code>true</code> marks the matter as urgent.</td></tr><tr class="d1"><td><code class="fp">admission.urgentReason</code></td><td class="ty">string</td><td><span class="pill cond">Conditional</span></td><td>Expected when <code>urgency</code> is <code>true</code>.</td></tr><tr class="d1"><td><code class="fp">admission.caseSubtypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-case-subtypes">GET /case-subtypes</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtSubmissionUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-court-submission">GET /court-submission</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-courts">GET /courts</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.hasCourtFee</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td>Whether a court fee applies.</td></tr><tr class="d1"><td><code class="fp">admission.summary</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.prayers</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Reliefs sought.</td></tr><tr class="d1"><td><code class="fp">admission.facts</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.factsVerification</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.currency</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>e.g. <code>TZS</code>.</td></tr><tr class="d1"><td><code class="fp">admission.value</code></td><td class="ty">number</td><td><span class="pill opt">Optional</span></td><td>Claim value.</td></tr><tr class="d1"><td><code class="fp">admission.nature</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Case natures.</td></tr><tr class="d2"><td><code class="fp">admission.nature[].natureUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-case-natures">GET /case-natures</a>.</td></tr><tr class="d1"><td><code class="fp">admission.referenceNo</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Leave empty. The server assigns the reference number.</td></tr><tr class="d1"><td><code class="fp">admission.apiKey</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Not checked on this endpoint.</td></tr><tr class="d0"><td><code class="fp">complainant</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">complainant[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">complainant[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionName</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code, e.g. <code>255712345678</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d0"><td><code class="fp">respondent</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">respondent[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">respondent[].gender</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>Male</code> | <code>Female</code> (case-sensitive)</td></tr><tr class="d1"><td><code class="fp">respondent[].age</code></td><td class="ty">integer</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].countryName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].nin</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>National ID (NIDA) number.</td></tr><tr class="d1"><td><code class="fp">respondent[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code.</td></tr><tr class="d1"><td><code class="fp">respondent[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">respondent[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d1"><td><code class="fp">respondent[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">respondent[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d0"><td><code class="fp">caseExemption</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Send only when claiming a court-fee exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.exemptionTypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required when <code>caseExemption</code> is sent. From <a href="#md-court-exemptions">GET /court-exemptions</a>.</td></tr><tr class="d1"><td><code class="fp">caseExemption.byLawExemption</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Law granting the exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.file</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file reference.</td></tr><tr class="d1"><td><code class="fp">caseExemption.path</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file path.</td></tr><tr class="d0"><td><code class="fp">legalPractitioner</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>At least one legal practitioner is required.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].rollNumber</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Advocate roll number.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].fullName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].representing</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>defendant</code> | <code>petitioner</code> | <code>plaintiff</code> | <code>respondent</code></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].nidaNumber</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].qualification</code></td><td class="ty">enum</td><td><span class="pill opt">Optional</span></td><td><code>solicitor</code> | <code>state_attorney</code> | <code>legal_representative</code></td></tr><tr class="d0"><td><code class="fp">existingComplainants</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Parties already on the referenced case.</td></tr><tr class="d1"><td><code class="fp">existingComplainants.complainantUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingComplainants</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr><tr class="d0"><td><code class="fp">existingRespondents</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Parties already on the referenced case.</td></tr><tr class="d1"><td><code class="fp">existingRespondents.respondentUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingRespondents</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample request</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;caseReference&quot;: &quot;CC-2026-00154&quot;,
+  &quot;enablingLaw&quot;: &quot;Order XXXVII Rule 1(a) of the Civil Procedure Code, Cap. 33 R.E. 2019&quot;,
+  &quot;oathParticular&quot;: &quot;Affidavit of Neema Joseph Kweka sworn on 20 November 2026&quot;,
+  &quot;admission&quot;: {
+    &quot;urgency&quot;: false,
+    &quot;summary&quot;: &quot;Recovery of TZS 45,000,000 being unpaid balance under a supply contract.&quot;,
+    &quot;prayers&quot;: &quot;Judgment for TZS 45,000,000, interest at court rate and costs.&quot;,
+    &quot;facts&quot;: &quot;The defendant took delivery of goods on 14 March 2026 and has not paid the balance.&quot;,
+    &quot;factsVerification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+    &quot;currency&quot;: &quot;TZS&quot;,
+    &quot;value&quot;: 45000000.0,
+    &quot;caseSubtypeUuid&quot;: &quot;3f1c2a9e-6b7d-4c1e-9a52-0d4e8b7f61a3&quot;,
+    &quot;courtSubmissionUuid&quot;: &quot;a8e4d0c2-17b5-4f6a-8c3d-92e1f5b0a7c4&quot;,
+    &quot;courtUuid&quot;: &quot;5b9e7f31-c2d4-4a8e-b610-7e3f9a2c58d1&quot;,
+    &quot;hasCourtFee&quot;: true,
+    &quot;nature&quot;: [
+      {
+        &quot;natureUuid&quot;: &quot;c7d2e9a4-81f3-4b56-a0e7-3d9c1b5f2e86&quot;
+      }
+    ]
+  },
+  &quot;complainant&quot;: [
+    {
+      &quot;institutionName&quot;: &quot;Mwanza Hardware Supplies Ltd&quot;,
+      &quot;appearedAs&quot;: &quot;applicant&quot;,
+      &quot;address&quot;: &quot;Plot 12, Kenyatta Road, Mwanza&quot;,
+      &quot;postcode&quot;: &quot;33101&quot;,
+      &quot;mobile&quot;: &quot;255754210987&quot;,
+      &quot;email&quot;: &quot;legal@mwanzahardware.co.tz&quot;,
+      &quot;institutionUuid&quot;: &quot;e2a7c9f1-5d3b-4e80-9c16-8b4f0a2d73e5&quot;
+    }
+  ],
+  &quot;respondent&quot;: [
+    {
+      &quot;nin&quot;: &quot;19850412-11101-00023-17&quot;,
+      &quot;name&quot;: &quot;Juma Hassan Mrisho&quot;,
+      &quot;appearedAs&quot;: &quot;defendant&quot;,
+      &quot;gender&quot;: &quot;Male&quot;,
+      &quot;age&quot;: 41,
+      &quot;countryName&quot;: &quot;Tanzania&quot;,
+      &quot;address&quot;: &quot;Mikocheni B, Dar es Salaam&quot;,
+      &quot;postcode&quot;: &quot;14112&quot;,
+      &quot;mobile&quot;: &quot;255712345678&quot;
+    }
+  ],
+  &quot;legalPractitioner&quot;: [
+    {
+      &quot;nidaNumber&quot;: &quot;19790822-14101-00041-29&quot;,
+      &quot;rollNumber&quot;: &quot;8421&quot;,
+      &quot;fullName&quot;: &quot;Neema Joseph Kweka&quot;,
+      &quot;qualification&quot;: &quot;solicitor&quot;,
+      &quot;representing&quot;: &quot;plaintiff&quot;
+    }
+  ],
+  &quot;existingComplainants&quot;: {
+    &quot;complainantUuids&quot;: [
+      {
+        &quot;uuid&quot;: &quot;9d3f6b2a-4c8e-47a1-b05d-e1c7a9f2384b&quot;,
+        &quot;isComplainant&quot;: true,
+        &quot;isRespondent&quot;: false
+      }
+    ]
+  },
+  &quot;existingRespondents&quot;: {
+    &quot;respondentUuids&quot;: [
+      {
+        &quot;uuid&quot;: &quot;1a7e4c9d-2b5f-4e83-96c0-d8f3b1a6e257&quot;,
+        &quot;isComplainant&quot;: false,
+        &quot;isRespondent&quot;: true
+      }
+    ]
+  }
+}</pre></figure><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;data&quot;: {
+    &quot;CaseCode&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;message&quot;: &quot;Application Case filed successfully Please Upload Documents&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 0
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 400</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5002,
+  &quot;message&quot;: &quot;Validation errors: Case Reference not found, &quot;,
+  &quot;data&quot;: null
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 500</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5000,
+  &quot;message&quot;: &quot;Error filing case: At least one legal practitioner must be provided.&quot;,
+  &quot;data&quot;: null
+}</pre></figure></div></section><section class="ep" id="civil-appeal"><div class="ep-head"><span class="verb post">POST</span><code class="path">/api/civil-case/appeal-final-decision</code></div><h3>File an appeal against a final decision</h3><p class="intro">Appeals the final decision in an existing civil case.</p><h4>Request body</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d0"><td><code class="fp">caseReference</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Reference of an existing civil case. Rejected with <q>Case Reference not found</q> otherwise.</td></tr><tr class="d0"><td><code class="fp">groundOfAppeal</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Grounds of appeal.</td></tr><tr class="d0"><td><code class="fp">appealType</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Type of appeal.</td></tr><tr class="d0"><td><code class="fp">admission</code></td><td class="ty">object</td><td><span class="pill req">Required</span></td><td>Case header. If omitted, filing fails with a server error.</td></tr><tr class="d1"><td><code class="fp">admission.urgency</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td><code>true</code> marks the matter as urgent.</td></tr><tr class="d1"><td><code class="fp">admission.urgentReason</code></td><td class="ty">string</td><td><span class="pill cond">Conditional</span></td><td>Expected when <code>urgency</code> is <code>true</code>.</td></tr><tr class="d1"><td><code class="fp">admission.caseSubtypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-case-subtypes">GET /case-subtypes</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtSubmissionUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-court-submission">GET /court-submission</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-courts">GET /courts</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.hasCourtFee</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td>Whether a court fee applies.</td></tr><tr class="d1"><td><code class="fp">admission.summary</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.prayers</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Reliefs sought.</td></tr><tr class="d1"><td><code class="fp">admission.facts</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.factsVerification</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.currency</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>e.g. <code>TZS</code>.</td></tr><tr class="d1"><td><code class="fp">admission.value</code></td><td class="ty">number</td><td><span class="pill opt">Optional</span></td><td>Claim value.</td></tr><tr class="d1"><td><code class="fp">admission.nature</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Case natures.</td></tr><tr class="d2"><td><code class="fp">admission.nature[].natureUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-case-natures">GET /case-natures</a>.</td></tr><tr class="d1"><td><code class="fp">admission.referenceNo</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Leave empty. The server assigns the reference number.</td></tr><tr class="d1"><td><code class="fp">admission.apiKey</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Not checked on this endpoint.</td></tr><tr class="d0"><td><code class="fp">complainant</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">complainant[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">complainant[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionName</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code, e.g. <code>255712345678</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d0"><td><code class="fp">respondent</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">respondent[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">respondent[].gender</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>Male</code> | <code>Female</code> (case-sensitive)</td></tr><tr class="d1"><td><code class="fp">respondent[].age</code></td><td class="ty">integer</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].countryName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].nin</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>National ID (NIDA) number.</td></tr><tr class="d1"><td><code class="fp">respondent[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code.</td></tr><tr class="d1"><td><code class="fp">respondent[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">respondent[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d1"><td><code class="fp">respondent[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">respondent[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d0"><td><code class="fp">caseExemption</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Send only when claiming a court-fee exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.exemptionTypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required when <code>caseExemption</code> is sent. From <a href="#md-court-exemptions">GET /court-exemptions</a>.</td></tr><tr class="d1"><td><code class="fp">caseExemption.byLawExemption</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Law granting the exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.file</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file reference.</td></tr><tr class="d1"><td><code class="fp">caseExemption.path</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file path.</td></tr><tr class="d0"><td><code class="fp">legalPractitioner</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>At least one legal practitioner is required.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].rollNumber</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Advocate roll number.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].fullName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].representing</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>defendant</code> | <code>petitioner</code> | <code>plaintiff</code> | <code>respondent</code></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].nidaNumber</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].qualification</code></td><td class="ty">enum</td><td><span class="pill opt">Optional</span></td><td><code>solicitor</code> | <code>state_attorney</code> | <code>legal_representative</code></td></tr><tr class="d0"><td><code class="fp">existingComplainants</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingComplainants.complainantUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingComplainants</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr><tr class="d0"><td><code class="fp">existingRespondents</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingRespondents.respondentUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingRespondents</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample request</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;caseReference&quot;: &quot;CC-2026-00154&quot;,
+  &quot;groundOfAppeal&quot;: &quot;1. The trial court erred in law in admitting an unstamped contract.&quot;,
+  &quot;appealType&quot;: &quot;Civil Appeal&quot;,
+  &quot;admission&quot;: {
+    &quot;urgency&quot;: false,
+    &quot;summary&quot;: &quot;Recovery of TZS 45,000,000 being unpaid balance under a supply contract.&quot;,
+    &quot;prayers&quot;: &quot;Judgment for TZS 45,000,000, interest at court rate and costs.&quot;,
+    &quot;facts&quot;: &quot;The defendant took delivery of goods on 14 March 2026 and has not paid the balance.&quot;,
+    &quot;factsVerification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+    &quot;currency&quot;: &quot;TZS&quot;,
+    &quot;value&quot;: 45000000.0,
+    &quot;caseSubtypeUuid&quot;: &quot;3f1c2a9e-6b7d-4c1e-9a52-0d4e8b7f61a3&quot;,
+    &quot;courtSubmissionUuid&quot;: &quot;a8e4d0c2-17b5-4f6a-8c3d-92e1f5b0a7c4&quot;,
+    &quot;courtUuid&quot;: &quot;5b9e7f31-c2d4-4a8e-b610-7e3f9a2c58d1&quot;,
+    &quot;hasCourtFee&quot;: true,
+    &quot;nature&quot;: [
+      {
+        &quot;natureUuid&quot;: &quot;c7d2e9a4-81f3-4b56-a0e7-3d9c1b5f2e86&quot;
+      }
+    ]
+  },
+  &quot;complainant&quot;: [
+    {
+      &quot;institutionName&quot;: &quot;Mwanza Hardware Supplies Ltd&quot;,
+      &quot;appearedAs&quot;: &quot;applicant&quot;,
+      &quot;address&quot;: &quot;Plot 12, Kenyatta Road, Mwanza&quot;,
+      &quot;postcode&quot;: &quot;33101&quot;,
+      &quot;mobile&quot;: &quot;255754210987&quot;,
+      &quot;email&quot;: &quot;legal@mwanzahardware.co.tz&quot;,
+      &quot;institutionUuid&quot;: &quot;e2a7c9f1-5d3b-4e80-9c16-8b4f0a2d73e5&quot;
+    }
+  ],
+  &quot;respondent&quot;: [
+    {
+      &quot;nin&quot;: &quot;19850412-11101-00023-17&quot;,
+      &quot;name&quot;: &quot;Juma Hassan Mrisho&quot;,
+      &quot;appearedAs&quot;: &quot;defendant&quot;,
+      &quot;gender&quot;: &quot;Male&quot;,
+      &quot;age&quot;: 41,
+      &quot;countryName&quot;: &quot;Tanzania&quot;,
+      &quot;address&quot;: &quot;Mikocheni B, Dar es Salaam&quot;,
+      &quot;postcode&quot;: &quot;14112&quot;,
+      &quot;mobile&quot;: &quot;255712345678&quot;
+    }
+  ],
+  &quot;legalPractitioner&quot;: [
+    {
+      &quot;nidaNumber&quot;: &quot;19790822-14101-00041-29&quot;,
+      &quot;rollNumber&quot;: &quot;8421&quot;,
+      &quot;fullName&quot;: &quot;Neema Joseph Kweka&quot;,
+      &quot;qualification&quot;: &quot;solicitor&quot;,
+      &quot;representing&quot;: &quot;plaintiff&quot;
+    }
+  ]
+}</pre></figure><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;data&quot;: {
+    &quot;CaseCode&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;message&quot;: &quot;Appeal Case filed successfully Please Upload Documents&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 0
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 500</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5000,
+  &quot;message&quot;: &quot;Error filing case: At least one complainant or respondent must be provided.&quot;,
+  &quot;data&quot;: null
+}</pre></figure></div></section><section class="ep" id="civil-bill-of-cost"><div class="ep-head"><span class="verb post">POST</span><code class="path">/api/civil-case/bill-of-cost</code></div><h3>File a bill of costs</h3><p class="intro">Files a bill of costs against an existing civil case.</p><h4>Request body</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d0"><td><code class="fp">caseReference</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Reference of an existing civil case. Rejected with <q>Case Reference not found</q> otherwise.</td></tr><tr class="d0"><td><code class="fp">bills</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Cost items. Can be empty.</td></tr><tr class="d1"><td><code class="fp">bills[].particular</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Required per item. Description of the cost.</td></tr><tr class="d1"><td><code class="fp">bills[].amount</code></td><td class="ty">number</td><td><span class="pill req">Required</span></td><td>Required per item. Amount in the case currency.</td></tr><tr class="d1"><td><code class="fp">bills[].attachment</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Accepted, not currently saved.</td></tr><tr class="d0"><td><code class="fp">admission</code></td><td class="ty">object</td><td><span class="pill req">Required</span></td><td>Case header. If omitted, filing fails with a server error.</td></tr><tr class="d1"><td><code class="fp">admission.urgency</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td><code>true</code> marks the matter as urgent.</td></tr><tr class="d1"><td><code class="fp">admission.urgentReason</code></td><td class="ty">string</td><td><span class="pill cond">Conditional</span></td><td>Expected when <code>urgency</code> is <code>true</code>.</td></tr><tr class="d1"><td><code class="fp">admission.caseSubtypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-case-subtypes">GET /case-subtypes</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtSubmissionUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-court-submission">GET /court-submission</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-courts">GET /courts</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.hasCourtFee</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td>Whether a court fee applies.</td></tr><tr class="d1"><td><code class="fp">admission.summary</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.prayers</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Reliefs sought.</td></tr><tr class="d1"><td><code class="fp">admission.facts</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.factsVerification</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.currency</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>e.g. <code>TZS</code>.</td></tr><tr class="d1"><td><code class="fp">admission.value</code></td><td class="ty">number</td><td><span class="pill opt">Optional</span></td><td>Claim value.</td></tr><tr class="d1"><td><code class="fp">admission.nature</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Case natures.</td></tr><tr class="d2"><td><code class="fp">admission.nature[].natureUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-case-natures">GET /case-natures</a>.</td></tr><tr class="d1"><td><code class="fp">admission.referenceNo</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Leave empty. The server assigns the reference number.</td></tr><tr class="d1"><td><code class="fp">admission.apiKey</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Not checked on this endpoint.</td></tr><tr class="d0"><td><code class="fp">complainant</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">complainant[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">complainant[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionName</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code, e.g. <code>255712345678</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d0"><td><code class="fp">respondent</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">respondent[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">respondent[].gender</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>Male</code> | <code>Female</code> (case-sensitive)</td></tr><tr class="d1"><td><code class="fp">respondent[].age</code></td><td class="ty">integer</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].countryName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].nin</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>National ID (NIDA) number.</td></tr><tr class="d1"><td><code class="fp">respondent[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code.</td></tr><tr class="d1"><td><code class="fp">respondent[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">respondent[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d1"><td><code class="fp">respondent[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">respondent[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d0"><td><code class="fp">caseExemption</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Send only when claiming a court-fee exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.exemptionTypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required when <code>caseExemption</code> is sent. From <a href="#md-court-exemptions">GET /court-exemptions</a>.</td></tr><tr class="d1"><td><code class="fp">caseExemption.byLawExemption</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Law granting the exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.file</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file reference.</td></tr><tr class="d1"><td><code class="fp">caseExemption.path</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file path.</td></tr><tr class="d0"><td><code class="fp">legalPractitioner</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>At least one legal practitioner is required.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].rollNumber</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Advocate roll number.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].fullName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].representing</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>defendant</code> | <code>petitioner</code> | <code>plaintiff</code> | <code>respondent</code></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].nidaNumber</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].qualification</code></td><td class="ty">enum</td><td><span class="pill opt">Optional</span></td><td><code>solicitor</code> | <code>state_attorney</code> | <code>legal_representative</code></td></tr><tr class="d0"><td><code class="fp">existingComplainants</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingComplainants.complainantUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingComplainants</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr><tr class="d0"><td><code class="fp">existingRespondents</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingRespondents.respondentUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingRespondents</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample request</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;caseReference&quot;: &quot;CC-2026-00154&quot;,
+  &quot;bills&quot;: [
+    {
+      &quot;particular&quot;: &quot;Instruction fees&quot;,
+      &quot;amount&quot;: 1500000.0
+    },
+    {
+      &quot;particular&quot;: &quot;Attendance on 3 hearing dates&quot;,
+      &quot;amount&quot;: 450000.0
+    }
+  ],
+  &quot;admission&quot;: {
+    &quot;urgency&quot;: false,
+    &quot;summary&quot;: &quot;Recovery of TZS 45,000,000 being unpaid balance under a supply contract.&quot;,
+    &quot;prayers&quot;: &quot;Judgment for TZS 45,000,000, interest at court rate and costs.&quot;,
+    &quot;facts&quot;: &quot;The defendant took delivery of goods on 14 March 2026 and has not paid the balance.&quot;,
+    &quot;factsVerification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+    &quot;currency&quot;: &quot;TZS&quot;,
+    &quot;value&quot;: 45000000.0,
+    &quot;caseSubtypeUuid&quot;: &quot;3f1c2a9e-6b7d-4c1e-9a52-0d4e8b7f61a3&quot;,
+    &quot;courtSubmissionUuid&quot;: &quot;a8e4d0c2-17b5-4f6a-8c3d-92e1f5b0a7c4&quot;,
+    &quot;courtUuid&quot;: &quot;5b9e7f31-c2d4-4a8e-b610-7e3f9a2c58d1&quot;,
+    &quot;hasCourtFee&quot;: true,
+    &quot;nature&quot;: [
+      {
+        &quot;natureUuid&quot;: &quot;c7d2e9a4-81f3-4b56-a0e7-3d9c1b5f2e86&quot;
+      }
+    ]
+  },
+  &quot;complainant&quot;: [
+    {
+      &quot;institutionName&quot;: &quot;Mwanza Hardware Supplies Ltd&quot;,
+      &quot;appearedAs&quot;: &quot;applicant&quot;,
+      &quot;address&quot;: &quot;Plot 12, Kenyatta Road, Mwanza&quot;,
+      &quot;postcode&quot;: &quot;33101&quot;,
+      &quot;mobile&quot;: &quot;255754210987&quot;,
+      &quot;email&quot;: &quot;legal@mwanzahardware.co.tz&quot;,
+      &quot;institutionUuid&quot;: &quot;e2a7c9f1-5d3b-4e80-9c16-8b4f0a2d73e5&quot;
+    }
+  ],
+  &quot;respondent&quot;: [
+    {
+      &quot;nin&quot;: &quot;19850412-11101-00023-17&quot;,
+      &quot;name&quot;: &quot;Juma Hassan Mrisho&quot;,
+      &quot;appearedAs&quot;: &quot;defendant&quot;,
+      &quot;gender&quot;: &quot;Male&quot;,
+      &quot;age&quot;: 41,
+      &quot;countryName&quot;: &quot;Tanzania&quot;,
+      &quot;address&quot;: &quot;Mikocheni B, Dar es Salaam&quot;,
+      &quot;postcode&quot;: &quot;14112&quot;,
+      &quot;mobile&quot;: &quot;255712345678&quot;
+    }
+  ],
+  &quot;legalPractitioner&quot;: [
+    {
+      &quot;nidaNumber&quot;: &quot;19790822-14101-00041-29&quot;,
+      &quot;rollNumber&quot;: &quot;8421&quot;,
+      &quot;fullName&quot;: &quot;Neema Joseph Kweka&quot;,
+      &quot;qualification&quot;: &quot;solicitor&quot;,
+      &quot;representing&quot;: &quot;plaintiff&quot;
+    }
+  ]
+}</pre></figure><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;data&quot;: {
+    &quot;CaseCode&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;message&quot;: &quot;Bill of Cost Case filed successfully Please Upload Documents&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 0
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 500</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5000,
+  &quot;message&quot;: &quot;Error filing case: At least one legal practitioner must be provided.&quot;,
+  &quot;data&quot;: null
+}</pre></figure></div></section><section class="ep" id="civil-execution"><div class="ep-head"><span class="verb post">POST</span><code class="path">/api/civil-case/civil-execution-of-decree</code></div><h3>Apply for execution of a decree</h3><p class="intro">Applies to execute the decree in an existing civil case.</p><h4>Request body</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d0"><td><code class="fp">caseReference</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Reference of an existing civil case. Rejected with <q>Case Reference not found</q> otherwise.</td></tr><tr class="d0"><td><code class="fp">enablingLaw</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d0"><td><code class="fp">facts</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d0"><td><code class="fp">particularsOfExecution</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d0"><td><code class="fp">verification</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d0"><td><code class="fp">oathParticular</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d0"><td><code class="fp">execution</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Execution modes sought.</td></tr><tr class="d1"><td><code class="fp">execution[].executionId</code></td><td class="ty">string (uuid)</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-execution-mode">GET /execution-mode</a>.</td></tr><tr class="d1"><td><code class="fp">execution[].admissionId</code></td><td class="ty">string (uuid)</td><td><span class="pill req">Required</span></td><td>Required per item. UUID of the admission being executed.</td></tr><tr class="d0"><td><code class="fp">admission</code></td><td class="ty">object</td><td><span class="pill req">Required</span></td><td>Case header. If omitted, filing fails with a server error.</td></tr><tr class="d1"><td><code class="fp">admission.urgency</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td><code>true</code> marks the matter as urgent.</td></tr><tr class="d1"><td><code class="fp">admission.urgentReason</code></td><td class="ty">string</td><td><span class="pill cond">Conditional</span></td><td>Expected when <code>urgency</code> is <code>true</code>.</td></tr><tr class="d1"><td><code class="fp">admission.caseSubtypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-case-subtypes">GET /case-subtypes</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtSubmissionUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-court-submission">GET /court-submission</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.courtUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>From <a href="#md-courts">GET /courts</a>. Rejected if unknown.</td></tr><tr class="d1"><td><code class="fp">admission.hasCourtFee</code></td><td class="ty">boolean</td><td><span class="pill req">Required</span></td><td>Whether a court fee applies.</td></tr><tr class="d1"><td><code class="fp">admission.summary</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.prayers</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Reliefs sought.</td></tr><tr class="d1"><td><code class="fp">admission.facts</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.factsVerification</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">admission.currency</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>e.g. <code>TZS</code>.</td></tr><tr class="d1"><td><code class="fp">admission.value</code></td><td class="ty">number</td><td><span class="pill opt">Optional</span></td><td>Claim value.</td></tr><tr class="d1"><td><code class="fp">admission.nature</code></td><td class="ty">array</td><td><span class="pill opt">Optional</span></td><td>Case natures.</td></tr><tr class="d2"><td><code class="fp">admission.nature[].natureUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required per item. From <a href="#md-case-natures">GET /case-natures</a>.</td></tr><tr class="d1"><td><code class="fp">admission.referenceNo</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Leave empty. The server assigns the reference number.</td></tr><tr class="d1"><td><code class="fp">admission.apiKey</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Not checked on this endpoint.</td></tr><tr class="d0"><td><code class="fp">complainant</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">complainant[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">complainant[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionName</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">complainant[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">complainant[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code, e.g. <code>255712345678</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">complainant[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d0"><td><code class="fp">respondent</code></td><td class="ty">array</td><td><span class="pill cond">Conditional</span></td><td>Send the key, even as <code>[]</code>. At least one complainant <em>or</em> respondent is required across the two lists.</td></tr><tr class="d1"><td><code class="fp">respondent[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].appearedAs</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>applicant</code> | <code>respondent</code> | <code>appellant</code> | <code>defendant</code></td></tr><tr class="d1"><td><code class="fp">respondent[].gender</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>Male</code> | <code>Female</code> (case-sensitive)</td></tr><tr class="d1"><td><code class="fp">respondent[].age</code></td><td class="ty">integer</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].countryName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].address</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].postcode</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">respondent[].nin</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>National ID (NIDA) number.</td></tr><tr class="d1"><td><code class="fp">respondent[].mobile</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Digits only, starting with <code>0</code> or a country code.</td></tr><tr class="d1"><td><code class="fp">respondent[].telephone</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Same format as <code>mobile</code>.</td></tr><tr class="d1"><td><code class="fp">respondent[].email</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Valid e-mail address.</td></tr><tr class="d1"><td><code class="fp">respondent[].stakeholderUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-stakeholders">GET /stakeholders</a>.</td></tr><tr class="d1"><td><code class="fp">respondent[].institutionUuid</code></td><td class="ty">uuid</td><td><span class="pill opt">Optional</span></td><td>From <a href="#md-institution">GET /institution</a>.</td></tr><tr class="d0"><td><code class="fp">caseExemption</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Send only when claiming a court-fee exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.exemptionTypeUuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Required when <code>caseExemption</code> is sent. From <a href="#md-court-exemptions">GET /court-exemptions</a>.</td></tr><tr class="d1"><td><code class="fp">caseExemption.byLawExemption</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Law granting the exemption.</td></tr><tr class="d1"><td><code class="fp">caseExemption.file</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file reference.</td></tr><tr class="d1"><td><code class="fp">caseExemption.path</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td>Supporting file path.</td></tr><tr class="d0"><td><code class="fp">legalPractitioner</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>At least one legal practitioner is required.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].rollNumber</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td>Advocate roll number.</td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].fullName</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].representing</code></td><td class="ty">enum</td><td><span class="pill req">Required</span></td><td><code>defendant</code> | <code>petitioner</code> | <code>plaintiff</code> | <code>respondent</code></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].nidaNumber</code></td><td class="ty">string</td><td><span class="pill opt">Optional</span></td><td></td></tr><tr class="d1"><td><code class="fp">legalPractitioner[].qualification</code></td><td class="ty">enum</td><td><span class="pill opt">Optional</span></td><td><code>solicitor</code> | <code>state_attorney</code> | <code>legal_representative</code></td></tr><tr class="d0"><td><code class="fp">existingComplainants</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingComplainants.complainantUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingComplainants</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingComplainants.complainantUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr><tr class="d0"><td><code class="fp">existingRespondents</code></td><td class="ty">object</td><td><span class="pill opt">Optional</span></td><td>Accepted but currently <strong>not saved</strong> by this endpoint.</td></tr><tr class="d1"><td><code class="fp">existingRespondents.respondentUuids</code></td><td class="ty">array</td><td><span class="pill req">Required</span></td><td>Required when <code>existingRespondents</code> is sent. Must have at least one item.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Party UUID.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isComplainant</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>true</code>.</td></tr><tr class="d2"><td><code class="fp">existingRespondents.respondentUuids[].isRespondent</code></td><td class="ty">boolean</td><td><span class="pill opt">Optional</span></td><td>Default <code>false</code>.</td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample request</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;caseReference&quot;: &quot;CC-2026-00154&quot;,
+  &quot;enablingLaw&quot;: &quot;Order XXI Rule 10 of the Civil Procedure Code, Cap. 33 R.E. 2019&quot;,
+  &quot;facts&quot;: &quot;Decree dated 2 October 2026 for TZS 45,000,000 remains unsatisfied.&quot;,
+  &quot;particularsOfExecution&quot;: &quot;Attachment and sale of motor vehicle T 482 DKL.&quot;,
+  &quot;verification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+  &quot;oathParticular&quot;: &quot;Affidavit of Neema Joseph Kweka&quot;,
+  &quot;execution&quot;: [
+    {
+      &quot;executionId&quot;: &quot;4b8d1e6f-a3c2-4d97-8e05-c6f2b9a17d34&quot;,
+      &quot;admissionId&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+    }
+  ],
+  &quot;admission&quot;: {
+    &quot;urgency&quot;: false,
+    &quot;summary&quot;: &quot;Recovery of TZS 45,000,000 being unpaid balance under a supply contract.&quot;,
+    &quot;prayers&quot;: &quot;Judgment for TZS 45,000,000, interest at court rate and costs.&quot;,
+    &quot;facts&quot;: &quot;The defendant took delivery of goods on 14 March 2026 and has not paid the balance.&quot;,
+    &quot;factsVerification&quot;: &quot;Verified at Dar es Salaam this 20th day of November 2026.&quot;,
+    &quot;currency&quot;: &quot;TZS&quot;,
+    &quot;value&quot;: 45000000.0,
+    &quot;caseSubtypeUuid&quot;: &quot;3f1c2a9e-6b7d-4c1e-9a52-0d4e8b7f61a3&quot;,
+    &quot;courtSubmissionUuid&quot;: &quot;a8e4d0c2-17b5-4f6a-8c3d-92e1f5b0a7c4&quot;,
+    &quot;courtUuid&quot;: &quot;5b9e7f31-c2d4-4a8e-b610-7e3f9a2c58d1&quot;,
+    &quot;hasCourtFee&quot;: true,
+    &quot;nature&quot;: [
+      {
+        &quot;natureUuid&quot;: &quot;c7d2e9a4-81f3-4b56-a0e7-3d9c1b5f2e86&quot;
+      }
+    ]
+  },
+  &quot;complainant&quot;: [
+    {
+      &quot;institutionName&quot;: &quot;Mwanza Hardware Supplies Ltd&quot;,
+      &quot;appearedAs&quot;: &quot;applicant&quot;,
+      &quot;address&quot;: &quot;Plot 12, Kenyatta Road, Mwanza&quot;,
+      &quot;postcode&quot;: &quot;33101&quot;,
+      &quot;mobile&quot;: &quot;255754210987&quot;,
+      &quot;email&quot;: &quot;legal@mwanzahardware.co.tz&quot;,
+      &quot;institutionUuid&quot;: &quot;e2a7c9f1-5d3b-4e80-9c16-8b4f0a2d73e5&quot;
+    }
+  ],
+  &quot;respondent&quot;: [
+    {
+      &quot;nin&quot;: &quot;19850412-11101-00023-17&quot;,
+      &quot;name&quot;: &quot;Juma Hassan Mrisho&quot;,
+      &quot;appearedAs&quot;: &quot;defendant&quot;,
+      &quot;gender&quot;: &quot;Male&quot;,
+      &quot;age&quot;: 41,
+      &quot;countryName&quot;: &quot;Tanzania&quot;,
+      &quot;address&quot;: &quot;Mikocheni B, Dar es Salaam&quot;,
+      &quot;postcode&quot;: &quot;14112&quot;,
+      &quot;mobile&quot;: &quot;255712345678&quot;
+    }
+  ],
+  &quot;legalPractitioner&quot;: [
+    {
+      &quot;nidaNumber&quot;: &quot;19790822-14101-00041-29&quot;,
+      &quot;rollNumber&quot;: &quot;8421&quot;,
+      &quot;fullName&quot;: &quot;Neema Joseph Kweka&quot;,
+      &quot;qualification&quot;: &quot;solicitor&quot;,
+      &quot;representing&quot;: &quot;plaintiff&quot;
+    }
+  ]
+}</pre></figure><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;data&quot;: {
+    &quot;CaseCode&quot;: &quot;6e0b8f42-9a1d-4c37-b2e5-f81d3a7c90b6&quot;
+  },
+  &quot;status&quot;: 200,
+  &quot;message&quot;: &quot;Execution Case filed successfully Please Upload Documents&quot;,
+  &quot;page&quot;: 0,
+  &quot;size&quot;: 0
+}</pre></figure><figure class="code"><figcaption><span>Error response</span><span class="code-st">HTTP 500</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;FAILED&quot;,
+  &quot;trxnId&quot;: null,
+  &quot;statusCode&quot;: 5000,
+  &quot;message&quot;: &quot;Error filing case: Execution ID cannot be null&quot;,
+  &quot;data&quot;: null
+}</pre></figure></div><p class="note">The chosen execution mode is not saved yet: the record is created with an empty mode (lookup is commented out in <code>addOrUpdateCaseExecution</code>).</p></section><h2 class="group" id="master">Master data <span>/api/master-data</span></h2><p class="group-intro">Read-only lookups that supply the UUIDs used in filings.</p><h2 class="sub">Courts</h2><section class="ep" id="md-courts"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/courts</code></div><h3>List courts</h3><p class="intro">Returns every court record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;courts retrieved successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;High Court of Tanzania – Dar es Salaam Sub-Registry&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Resident Magistrate&#x27;s Court of Mwanza&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Court levels</h2><section class="ep" id="md-court-levels"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/court-levels</code></div><h3>List court levels</h3><p class="intro">Returns every court level record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;CourtLevel retrieved successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Court of Appeal&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;High Court&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Case subtypes</h2><section class="ep" id="md-case-subtypes"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/case-subtypes</code></div><h3>List case subtypes</h3><p class="intro">Returns every case subtype record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;case subType synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Civil Case&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Miscellaneous Civil Application&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Case natures</h2><section class="ep" id="md-case-natures"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/case-natures</code></div><h3>List case natures</h3><p class="intro">Returns every case nature record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;case nature retrieved successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Breach of Contract&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Recovery of Debt&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Court submissions</h2><section class="ep" id="md-court-submission"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/court-submission</code></div><h3>List court submissions</h3><p class="intro">Returns every court submission record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;court submission synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Plaint&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Chamber Summons&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Submission types</h2><section class="ep" id="md-submission-types"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/submission-types</code></div><h3>List submission types</h3><p class="intro">Returns every submission type record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;submission types successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Written Statement of Defence&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Reply to Defence&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Court exemptions</h2><section class="ep" id="md-court-exemptions"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/court-exemptions</code></div><h3>List court exemptions</h3><p class="intro">Returns every court exemption record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;Court Exemption retrieved successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Government Institution&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Legal Aid&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Execution modes</h2><section class="ep" id="md-execution-mode"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/execution-mode</code></div><h3>List execution modes</h3><p class="intro">Returns every execution mode record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;execution mode synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Attachment and sale of movable property&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Arrest and detention as a civil prisoner&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Application types</h2><section class="ep" id="md-application-type"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/application-type</code></div><h3>List application types</h3><p class="intro">Returns every application type record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;Application type synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Extension of Time&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Temporary Injunction&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Institutions</h2><section class="ep" id="md-institution"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/institution</code></div><h3>List institutions</h3><p class="intro">Returns every institution record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;Institution synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Tanzania Revenue Authority&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;National Bank of Commerce&quot;
+    }
+  ]
+}</pre></figure></div></section><h2 class="sub">Stakeholders</h2><section class="ep" id="md-stakeholders"><div class="ep-head"><span class="verb get">GET</span><code class="path">/api/master-data/stakeholders</code></div><h3>List stakeholders</h3><p class="intro">Returns every stakeholder record for dropdowns. No request body.</p><p class="nobody">No request body or parameters.</p><h4>Response fields</h4><div class="tbl"><table><thead><tr><th>Field</th><th>Type</th><th>Status</th><th>Notes</th></tr></thead><tbody><tr class="d1"><td><code class="fp">data[].uuid</code></td><td class="ty">uuid</td><td><span class="pill req">Required</span></td><td>Use this value in filing requests.</td></tr><tr class="d1"><td><code class="fp">data[].name</code></td><td class="ty">string</td><td><span class="pill req">Required</span></td><td></td></tr></tbody></table></div><div class="samples"><figure class="code"><figcaption><span>Sample response</span><span class="code-st">HTTP 200</span><button type="button" class="copy">Copy</button></figcaption><pre>{
+  &quot;status&quot;: &quot;SUCCESS&quot;,
+  &quot;trxnId&quot;: &quot;Stakeholders synced successfully&quot;,
+  &quot;statusCode&quot;: 5001,
+  &quot;message&quot;: &quot;Success&quot;,
+  &quot;data&quot;: [
+    {
+      &quot;uuid&quot;: &quot;0f6a2c8e-3b1d-4e97-a5c4-7d2e9b1f6038&quot;,
+      &quot;name&quot;: &quot;Office of the Solicitor General&quot;
+    },
+    {
+      &quot;uuid&quot;: &quot;b3e9d7a1-64c2-4f08-9e5b-2a7c1d8f40e6&quot;,
+      &quot;name&quot;: &quot;Tanganyika Law Society&quot;
+    }
+  ]
+}</pre></figure></div></section></main></div><script>
+document.querySelectorAll('.copy').forEach(function(b){b.addEventListener('click',function(){
+  var pre=b.closest('figure').querySelector('pre');var t=pre.textContent;
+  function sel(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected';}
+  try{navigator.clipboard.writeText(t).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1500)},sel);}catch(e){sel();}
+});});
+</script>
+</body>
+</html>

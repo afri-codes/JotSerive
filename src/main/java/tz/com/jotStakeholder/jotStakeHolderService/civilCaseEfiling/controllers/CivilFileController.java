@@ -67,6 +67,4 @@ public class CivilFileController {
         return CustomApiResponse.ok("Execution Case filed successfully Please Upload Documents", responseData);
     }
 
-
-
 }

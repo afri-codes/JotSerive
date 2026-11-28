@@ -35,7 +35,7 @@ public class AssignmentConsumer {
     public void consumeAssignmentCase(AssignmentCallbackDto message) {
 
         try {
-            log.info("Received assignment case: referenceNumber={}",
+            log.info("Received assigned case: referenceNumber={}",
                     message.getReferenceNumber()
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
@@ -64,7 +64,7 @@ public class AssignmentConsumer {
 //                        true
 //                );
 
-//                govesbProducer.sendAssignmentDetailsHighCourt(message);
+                govesbProducer.sendAssignmentDetailsHighCourt(message);
                 log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
             } else {
                 log.warn("assignment not found for referenceNumber={}", message.getReferenceNumber());
