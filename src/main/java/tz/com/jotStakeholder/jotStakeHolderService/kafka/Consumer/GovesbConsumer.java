@@ -696,80 +696,80 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-push-hight-court-assignment-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaAssignmentListenerContainerFactory"
     )
     public String pushAssignmentResponseHighCourt(AssignmentCallbackDto message) {
         if (message == null) {
             throw new JotException("The body must be provided");
         }
-        return "Tumefika hapa assingment push tukiwa na hii message" + message;
-//        try {
-//            log.info("Consumer assignment hii");
-//            AssignmentAckDto assignmentDto = new AssignmentAckDto(
-//                    "Hon",
-//                    message.getProfileName(),
-//                    message.getAssignmentData().getAssignmentDate(),
-//                    true
-//            );
-//
-//            String jsonPayload = objectMapper.writeValueAsString(assignmentDto);
-//
-//            log.info("Sending case assignment payload: {}", jsonPayload);
-//            log.info("Push code: {}", pushCodeAssignmentHighCourt);
-//            String response = govEsbHelper.pushData(
-//                    pushCodeAssignmentHighCourt,
-//                    jsonPayload,
-//                    "json"
-//            );
-//
-//            log.info("EsbBody after pushing admitted {}", response);
-//            if (response == null || response.isBlank()) {
-//                throw new JotException(
-//                        "No response received from GovESB"
-//                );
-//            }
-//
-//            JsonNode root = objectMapper.readTree(response);
-//            boolean success = root.get("success").asBoolean(false);
-//            if (!success) {
-//                throw new JotException(
-//                        root.get("message").asText(
-//                                "GovESB request failed"
-//                        )
-//                );
-//            }
-//
-//            JsonNode esbBody = root.get("esbBody");
-//            if (!esbBody.isArray() || esbBody.isEmpty()) {
-//                throw new JotException(
-//                        "Invalid response received from GovESB"
-//                );
-//            }
-//
-//            JsonNode firstResponse = esbBody.get(0);
-//            JsonNode responseNode = firstResponse.get("response");
-//            boolean responseSuccess = responseNode.get("success").asBoolean(false);
-//
-//            if (!responseSuccess) {
-//                String message_ = responseNode.get("esbBody").asText("GovESB response failed");
-//                throw new JotException(message_);
-//            }
-//
-//            log.info(
-//                    "GovESB request successful. requestId={}, apiCode={}",
-//                    firstResponse.get("requestId").asText(),
-//                    firstResponse.get("apiCode").asText()
-//            );
-//
-//            return response;
-//
-//
-//        } catch (Exception e) {
-//
-//            throw new JotException(
-//                    "Failed to push case decision to GovESB"
-//            );
-//        }
+        try {
+            log.info("Consumer assignment hii");
+            AssignmentAckDto assignmentDto = new AssignmentAckDto(
+                    "Hon",
+                    message.getProfileName(),
+                    message.getAssignmentData().getAssignmentDate(),
+                    true
+            );
+
+            String jsonPayload = objectMapper.writeValueAsString(assignmentDto);
+
+            log.info("Sending case assignment payload: {}", jsonPayload);
+            log.info("Push code: {}", pushCodeAssignmentHighCourt);
+            String response = govEsbHelper.pushData(
+                    pushCodeAssignmentHighCourt,
+                    jsonPayload,
+                    "json"
+            );
+
+            log.info("EsbBody after pushing admitted {}", response);
+            if (response == null || response.isBlank()) {
+                throw new JotException(
+                        "No response received from GovESB"
+                );
+            }
+
+            JsonNode root = objectMapper.readTree(response);
+            boolean success = root.get("success").asBoolean(false);
+            if (!success) {
+                throw new JotException(
+                        root.get("message").asText(
+                                "GovESB request failed"
+                        )
+                );
+            }
+
+            JsonNode esbBody = root.get("esbBody");
+            if (!esbBody.isArray() || esbBody.isEmpty()) {
+                throw new JotException(
+                        "Invalid response received from GovESB"
+                );
+            }
+
+            JsonNode firstResponse = esbBody.get(0);
+            JsonNode responseNode = firstResponse.get("response");
+            boolean responseSuccess = responseNode.get("success").asBoolean(false);
+
+            if (!responseSuccess) {
+                String message_ = responseNode.get("esbBody").asText("GovESB response failed");
+                throw new JotException(message_);
+            }
+
+            log.info(
+                    "GovESB request successful. requestId={}, apiCode={}",
+                    firstResponse.get("requestId").asText(),
+                    firstResponse.get("apiCode").asText()
+            );
+
+            return response;
+
+
+        } catch (Exception e) {
+
+            throw new JotException(
+                    "Failed to push case decision to GovESB"
+            );
+        }
     }
 
     private AssignmentDto mapToAssignmentDto(
