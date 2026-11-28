@@ -53,7 +53,7 @@ public class AssignmentConsumer {
                 civilAssignment.setProfileId(message.getAssignmentData().getProfileId());
                 civilAssignment.setCreatedBy("SYSTEM");
                 civilAssignment.setReason(message.getAssignmentData().getReason());
-                civilAssignment.setAssignedName("Hon." + message.getAssignedName());
+                civilAssignment.setAssignedName("Hon." + message.getProfileName());
                 civilAssignmentRepository.save(civilAssignment);
 
                 govesbProducer.sendAssignmentDetailsHighCourt(message);

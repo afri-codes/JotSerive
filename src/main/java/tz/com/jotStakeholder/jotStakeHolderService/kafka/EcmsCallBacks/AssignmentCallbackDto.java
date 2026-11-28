@@ -14,7 +14,7 @@ public class AssignmentCallbackDto {
     private String referenceNumber;
 
     @JsonProperty("profileName")
-    private String assignedName;
+    private String profileName;
 
     @JsonProperty("assignmentData")
     private AssignmentData assignmentData;
