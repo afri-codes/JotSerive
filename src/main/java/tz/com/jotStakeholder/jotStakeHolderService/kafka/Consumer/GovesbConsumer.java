@@ -706,7 +706,7 @@ public class GovesbConsumer {
             log.info("Consumer assignment hii");
             AssignmentAckDto assignmentDto = new AssignmentAckDto(
                     "Hon",
-                    message.getAssignedName(),
+                    message.getProfileName(),
                     message.getAssignmentData().getAssignmentDate(),
                     true
             );
