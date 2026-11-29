@@ -1,16 +1,20 @@
 package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 
 
+import jdk.security.jarsigner.JarSignerException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Civil;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignment;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
+import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
@@ -24,6 +28,7 @@ public class AssignmentConsumer {
 
     private final AdmissionRepository admissionRepository;
     private final CivilAssignmentRepository civilAssignmentRepository;
+    private final CivilRepository civilRepository;
     private final GovesbProducer govesbProducer;
 
     @KafkaListener(
@@ -39,11 +44,17 @@ public class AssignmentConsumer {
                     message.getReferenceNumber()
             );
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
+
+            Optional<Civil> civil = civilRepository.findByAdmissionId(admission.get().getId());
+            if (civil.isEmpty()){
+                throw new JotException("civil case does not exist");
+
+            }
             if(admission.isPresent()){
                 CivilAssignment civilAssignment = new CivilAssignment();
                 civilAssignment.setUuid(UUID.randomUUID());
                 civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
-                civilAssignment.setCivilId(message.getAssignmentData().getCivilId());
+                civilAssignment.setCivilId(civil.get().getId());
                 civilAssignment.setCaseReference(message.getAssignmentData().getCaseReference());
                 civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
                 civilAssignment.setActive(true);
@@ -56,13 +67,6 @@ public class AssignmentConsumer {
                 civilAssignment.setReason(message.getAssignmentData().getReason());
                 civilAssignment.setAssignedName("Hon." + message.getProfileName());
                 civilAssignmentRepository.save(civilAssignment);
-
-//                AssignmentDto assignmentDto = new AssignmentDto(
-//                        "Hon",
-//                        message.getProfileName(),
-//                        message.getAssignmentData().getAssignmentDate(),
-//                        true
-//                );
 
                 govesbProducer.sendAssignmentDetailsHighCourt(message);
                 log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());

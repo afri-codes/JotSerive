@@ -16,4 +16,5 @@ public interface CivilRepository extends JpaRepository<Civil, UUID> {
 
     Optional<Civil> findByReferenceAndLabel(String appealCaseReference, Labels labels);
 
+    Optional<Civil> findByAdmissionId(Long id);
 }
