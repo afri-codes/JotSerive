@@ -87,7 +87,7 @@ public class AdmissionStatusConsumer {
 
             }
 
-//            govesbProducer.sendAdmittedResponseDetails(message);
+            govesbProducer.sendAdmittedResponseDetails(message);
             Remark remark = new Remark();
             remark.setUuid(UUID.randomUUID());
             remark.setAdmission(admission);
