@@ -68,6 +68,12 @@ public class AssignmentConsumer {
                 civilAssignment.setAssignedName("Hon." + message.getProfileName());
                 civilAssignmentRepository.save(civilAssignment);
 
+//                AssignmentDto assignmentDto = new AssignmentDto(
+//                        "Hon",
+//                        message.getProfileName(),
+//                        message.getAssignmentData().getAssignmentDate(),
+//                        true
+//                );
                 govesbProducer.sendAssignmentDetailsHighCourt(message);
                 log.info("Updated assignment status for referenceNumber={}", message.getReferenceNumber());
             } else {
