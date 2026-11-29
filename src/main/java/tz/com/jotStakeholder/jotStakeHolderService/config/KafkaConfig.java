@@ -1,5 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.config;
 
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.MapperFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
@@ -15,6 +17,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.annotation.EnableKafka;
 import org.springframework.kafka.config.ConcurrentKafkaListenerContainerFactory;
 import org.springframework.kafka.core.*;
+import org.springframework.kafka.support.serializer.ErrorHandlingDeserializer;
 import org.springframework.kafka.support.serializer.JsonDeserializer;
 import org.springframework.kafka.support.serializer.JsonSerializer;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.*;
@@ -60,11 +63,19 @@ public class KafkaConfig {
     public ConsumerFactory<String, AdmissionStatusCallbackDto> consumerFactory() {
         ObjectMapper objectMapper = new ObjectMapper();
         objectMapper.registerModule(new JavaTimeModule());
+        objectMapper.configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
+        objectMapper.configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_ENUMS, true);
 
-        JsonDeserializer<AdmissionStatusCallbackDto> deserializer =
+        JsonDeserializer<AdmissionStatusCallbackDto> jsonDeserializer =
                 new JsonDeserializer<>(AdmissionStatusCallbackDto.class, objectMapper);
-        deserializer.addTrustedPackages("*");
-        deserializer.setUseTypeMapperForKey(false);
+        jsonDeserializer.addTrustedPackages("*");
+        jsonDeserializer.setUseTypeMapperForKey(false);
+        // ECMS may send a __TypeId__ header naming its own class; ignore it and always use the DTO
+        jsonDeserializer.setUseTypeHeaders(false);
+
+        // Log and skip records that cannot be deserialized instead of blocking the partition
+        ErrorHandlingDeserializer<AdmissionStatusCallbackDto> deserializer =
+                new ErrorHandlingDeserializer<>(jsonDeserializer);
 
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);

@@ -13,6 +13,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionR
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.RemarkRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AdmissionStatusCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
@@ -34,7 +35,7 @@ public class AdmissionStatusConsumer {
     @KafkaListener(
             topics = "case-admitted-topic",
             groupId = "stakeholder-service-group",
-            containerFactory = "kafkaListenerContainerFactory" // make sure this is set
+            containerFactory = "kafkaListenerContainerFactory"
     )
 
     @Transactional
@@ -51,7 +52,7 @@ public class AdmissionStatusConsumer {
 
         if (admission == null) {
             log.warn("Admission not found for referenceNumber={}", message.getReferenceNumber());
-            return;
+            throw new JotException("Admission not found for referenceNumber=" + message.getReferenceNumber());
         }
 
         try {
