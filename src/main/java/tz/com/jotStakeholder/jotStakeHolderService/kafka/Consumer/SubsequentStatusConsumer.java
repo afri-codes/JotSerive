@@ -5,6 +5,7 @@ import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Remark;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
@@ -28,9 +29,10 @@ public class SubsequentStatusConsumer {
             groupId = "stakeholder-service-group",
             containerFactory = "kafkaSubsequentListenerContainerFactory" // make sure this is set
     )
-    public void consumeAdmittedCase(SubsequentStatusCallbackDto message) {
+    @Transactional
+    public void consumeSubsequentCase(SubsequentStatusCallbackDto message) {
         try {
-            log.info("Received admitted case: referenceNumber={}, caseReference={}, status={}, reason={}",
+            log.info("Received subsequent admission status: referenceNumber={}, caseReference={}, status={}, reason={}",
                     message.getReferenceNumber(),
                     message.getCaseReference(),
                     message.getStatus(),
@@ -46,7 +48,7 @@ public class SubsequentStatusConsumer {
                 Remark remark = new Remark();
                 remark.setUuid(UUID.randomUUID());
                 remark.setAdmission(existingAdmission);
-                remark.setReason(message.getStatus().toString());
+                remark.setReason(String.valueOf(message.getStatus()));
                 remark.setDate(LocalDate.now());
                 remark.setCreatedBy("SYSTEM");
                 remarkRepository.save(remark);

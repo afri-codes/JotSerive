@@ -60,7 +60,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-push-update-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaGovesbAdjournmentListenerContainerFactory"
     )
     public String pushCaseUpdatesHighCourt(Adjournment message) {
         if (message == null) {
@@ -169,7 +170,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-coa-push-update-details-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaGovesbAdjournmentListenerContainerFactory"
     )
     public String pushCaseUpdatesCoa(Adjournment message) {
         if (message == null) {
@@ -279,7 +281,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-push-decision-proceeding-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaGovesbDecisionListenerContainerFactory"
     )
     public String pushCaseDecisionHighCourt(Decision message) {
         if (message == null) {
@@ -377,7 +380,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-coa-push-decision-details-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaGovesbDecisionListenerContainerFactory"
     )
     public String pushCaseDecisionCoa(Decision message) {
         if (message == null) {
@@ -475,7 +479,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-coa-push-notice-details-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaAppealNoticeListenerContainerFactory"
     )
     public String pushCoaNoticeDetails(AppealNoticeCallbackDto message) {
         if (message == null) {

@@ -1,7 +1,6 @@
 package tz.com.jotStakeholder.jotStakeHolderService.kafka.Consumer;
 
 
-import jdk.security.jarsigner.JarSignerException;
 import lombok.AllArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -13,8 +12,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.CivilAssignmen
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.AdmissionRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilAssignmentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.CivilRepository;
-import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.AssignmentDto;
-import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.EcmsCallBacks.AssignmentCallbackDto;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.GovesbProducer;
 
@@ -43,18 +40,24 @@ public class AssignmentConsumer {
             log.info("Received assigned case: referenceNumber={}",
                     message.getReferenceNumber()
             );
+            if (message.getAssignmentData() == null) {
+                log.warn("Assignment message has no assignmentData, skipping. referenceNumber={}", message.getReferenceNumber());
+                return;
+            }
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
 
-//            Optional<Civil> civil = civilRepository.findByAdmissionId(admission.get().getId());
-//            if (civil.isEmpty()){
-//                throw new JotException("civil case does not exist");
-//
-//            }
             if(admission.isPresent()){
+                Optional<Civil> civil = civilRepository.findByAdmissionId(admission.get().getId());
+                if (civil.isEmpty()) {
+                    log.warn("Civil case not found for admissionId={}, referenceNumber={}",
+                            admission.get().getId(), message.getReferenceNumber());
+                    return;
+                }
+
                 CivilAssignment civilAssignment = new CivilAssignment();
                 civilAssignment.setUuid(UUID.randomUUID());
                 civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
-                civilAssignment.setCivilId(admission.get().getId());
+                civilAssignment.setCivilId(civil.get().getId());
                 civilAssignment.setCaseReference(message.getAssignmentData().getCaseReference());
                 civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
                 civilAssignment.setActive(true);

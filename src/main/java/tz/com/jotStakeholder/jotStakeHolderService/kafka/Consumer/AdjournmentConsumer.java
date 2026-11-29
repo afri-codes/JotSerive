@@ -34,9 +34,9 @@ public class AdjournmentConsumer {
             containerFactory = "kafkaAdjournmentListenerContainerFactory"
     )
     @Transactional
-    public void consumeAssignmentCase(AdjournmentCallbackDto message) {
+    public void consumeAdjourmentCase(AdjournmentCallbackDto message) {
         try {
-            log.info("Received admitted case: referenceNumber={}, assignmentData={}",
+            log.info("Received adjourned case: referenceNumber={}, assignmentData={}",
                     message.getReferenceNumber(),
                     message.getAdjournmentData()
             );
@@ -49,8 +49,8 @@ public class AdjournmentConsumer {
                 adjournment.setStageDate(message.getAdjournmentData().getStageDate());
                 adjournment.setCaseStageName(message.getAdjournmentData().getNextStage());
                 adjournment.setCreatedBy("SYSTEM");
-                govesbProducer.sendCaseUpdateDetails(adjournment);
                 adjournmentRepository.save(adjournment);
+                govesbProducer.sendCaseUpdateDetails(adjournment);
 
                 log.info("Updated adjournments status for referenceNumber={}", message.getReferenceNumber());
             } else {

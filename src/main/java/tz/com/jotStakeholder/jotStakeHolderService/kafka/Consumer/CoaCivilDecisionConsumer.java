@@ -27,13 +27,13 @@ public class CoaCivilDecisionConsumer {
     @KafkaListener(
             topics = "coa-case-decision-topic",
             groupId = "stakeholder-service-group",
-            containerFactory = "kafkaAssignmentListenerContainerFactory"
+            containerFactory = "kafkaDecisionListenerContainerFactory"
     )
 
     @Transactional
     public void consumeCaseDecision(CivilDecisionAndProceedingCallBackDto message) {
         try {
-            log.info("Received admitted case: referenceNumber={}, decisionDate={}",
+            log.info("Received case decision: referenceNumber={}, decisionDate={}",
                     message.getReferenceNumber(),
                     message.getDecisionDate()
             );
@@ -42,6 +42,7 @@ public class CoaCivilDecisionConsumer {
                 //store data in civil appeal decision Table
                 Decision decision = new Decision();
                 decision.setUuid(UUID.randomUUID());
+                decision.setReferenceNumber(message.getReferenceNumber());
                 decision.setAppealReference(message.getAppealReference());
                 decision.setNoticeReference(message.getNoticeReference());
                 decision.setDecisionDate(message.getDecisionDate());
@@ -49,8 +50,8 @@ public class CoaCivilDecisionConsumer {
                 decision.setDecision(message.getDecision());
                 decision.setProceedings(message.getProceedings());
 
-                govesbProducer.sendCoaCaseDecisionDetails(decision);
                 decisionRepository.save(decision);
+                govesbProducer.sendCoaCaseDecisionDetails(decision);
                 log.info("Updated case decision for referenceNumber={}", message.getReferenceNumber());
             } else {
                 log.warn("case decision not found for referenceNumber={}", message.getReferenceNumber());

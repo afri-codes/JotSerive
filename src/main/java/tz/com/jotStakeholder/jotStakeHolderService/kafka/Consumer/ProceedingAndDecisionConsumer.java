@@ -33,13 +33,13 @@ public class ProceedingAndDecisionConsumer {
     @KafkaListener(
             topics = "case-proceeding-decision-topic",
             groupId = "stakeholder-service-group",
-            containerFactory = "kafkaAssignmentListenerContainerFactory"
+            containerFactory = "kafkaDecisionListenerContainerFactory"
     )
 
     @Transactional
     public void consumeCaseDecision(CivilDecisionAndProceedingCallBackDto message) {
         try {
-            log.info("Received admitted case: referenceNumber={}, decisionDate={}",
+            log.info("Received case decision: referenceNumber={}, decisionDate={}",
                     message.getReferenceNumber(),
                     message.getDecisionDate()
             );
@@ -48,14 +48,15 @@ public class ProceedingAndDecisionConsumer {
               //store data in civil decision Table
                 Decision decision = new Decision();
                 decision.setUuid(UUID.randomUUID());
+                decision.setReferenceNumber(message.getReferenceNumber());
                 decision.setCaseReference(message.getCaseReference());
                 decision.setDecisionDate(message.getDecisionDate());
                 decision.setDecisionType(message.getDecisionType());
                 decision.setDecision(message.getDecision());
                 decision.setProceedings(message.getProceedings());
 
-                govesbProducer.sendCaseDecisionDetails(decision);
                 decisionRepository.save(decision);
+                govesbProducer.sendCaseDecisionDetails(decision);
                 log.info("Updated case decision for referenceNumber={}", message.getReferenceNumber());
             } else {
                 log.warn("case decision not found for referenceNumber={}", message.getReferenceNumber());

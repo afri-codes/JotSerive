@@ -37,10 +37,14 @@ public class AppealNoticeConsumer {
     @Transactional
     public void consumeAppealNoticeCase(AppealNoticeCallbackDto message) {
         try {
-            log.info("Received appeal Notice Details: appealNotice={}, complainant={}, respondent={}",
+            if (message.getAppealNoticeData() == null) {
+                log.warn("Appeal notice message has no appealNoticeData, skipping");
+                return;
+            }
+            log.info("Received appeal Notice Details: appealNotice={}, complainants={}, respondents={}",
                     message.getAppealNoticeData().getNoticeNo(),
-                    message.getComplainantData().get(0).getName(),
-                    message.getRespondentData().get(0).getName()
+                    message.getComplainantData() == null ? 0 : message.getComplainantData().size(),
+                    message.getRespondentData() == null ? 0 : message.getRespondentData().size()
             );
             AppealNotice appealNotice = new AppealNotice();
             appealNotice.setNoticeNo(message.getAppealNoticeData().getNoticeNo());
@@ -121,8 +125,6 @@ public class AppealNoticeConsumer {
                 respondentRepository.saveAll(respondents);
             }
 
-            govesbProducer.sendCoaNoticeDetails(message);
-
             Remark remark = new Remark();
             remark.setUuid(UUID.randomUUID());
             remark.setAppealNotice(appealNotice);
@@ -131,6 +133,8 @@ public class AppealNoticeConsumer {
             remark.setDate(LocalDate.now());
             remark.setCreatedBy("SYSTEM");
             remarkRepository.save(remark);
+
+            govesbProducer.sendCoaNoticeDetails(message);
         } catch (Exception e) {
             log.error("Failed to process Kafka message", e);
         }
