@@ -148,4 +148,4 @@ file.upload.paths.DECISION_DOCUMENT =/Users/elisantekamera/Documents/dev/attachm
 file.upload.paths.PROCEEDINGS_DOCUMENT =/Users/elisantekamera/Documents/dev/attachments/proceedings
 file.upload-dir=/Users/elisantekamera/Documents/dev/attachments
 
-python3 docs/api/generate_api_docs.p
+python3 docs/api/generate_api_docs.py

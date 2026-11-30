@@ -9,7 +9,6 @@ import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.Admission;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.service.CivilEFilingService;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.CustomApiResponse;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -27,7 +26,7 @@ public class CivilFileController {
         Admission admission = civilEFilingService.plaintCase(civilPlaintDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("caseCode", admission.getUuid());
-        return CustomApiResponse.ok("Case filed successfully. Please upload documents.", responseData);
+        return CustomApiResponse.ok("Case filed successfully.", responseData);
     }
 
     @Operation(summary = "File civil Application")
@@ -36,7 +35,7 @@ public class CivilFileController {
         var applicationCase = civilEFilingService.applicationCase(applicationDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", applicationCase.getUuid());
-        return CustomApiResponse.ok("Application Case filed successfully Please Upload Documents", responseData);
+        return CustomApiResponse.ok("Application Case filed successfully", responseData);
     }
 
     @Operation(summary = "File civil Appeal against final decision")
@@ -45,7 +44,7 @@ public class CivilFileController {
         var appealCase = civilEFilingService.appealCase(appealCaseDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", appealCase.getUuid());
-        return CustomApiResponse.ok("Appeal Case filed successfully Please Upload Documents", responseData);
+        return CustomApiResponse.ok("Appeal Case filed successfully ", responseData);
     }
 
 
@@ -55,7 +54,7 @@ public class CivilFileController {
         var billCost = civilEFilingService.billOfCost(caseBillOfCostDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", billCost.getUuid());
-        return CustomApiResponse.ok("Bill of Cost Case filed successfully Please Upload Documents", responseData);
+        return CustomApiResponse.ok("Bill of Cost Case filed successfully", responseData);
     }
 
     @Operation(summary = "File civil Execution of Decree")
@@ -64,7 +63,7 @@ public class CivilFileController {
         var billCost = civilEFilingService.civilExecution(civilExecutionDto);
         Map<String, Object> responseData = new HashMap<>();
         responseData.put("CaseCode", billCost.getUuid());
-        return CustomApiResponse.ok("Execution Case filed successfully Please Upload Documents", responseData);
+        return CustomApiResponse.ok("Execution Case filed successfully", responseData);
     }
 
 }
