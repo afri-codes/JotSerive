@@ -9,4 +9,6 @@ import java.util.UUID;
 @Repository
 public interface AdmissionDocumentRepository extends JpaRepository<Documents, UUID> {
 
+    boolean existsByFile(String file);
+
 }

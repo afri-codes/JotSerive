@@ -18,5 +18,8 @@ public class CivilBillOfCostFiledListener {
     )
     public void onBillOfCostFiled(CivilBillOfCostFiledEvent event) {
         civilCaseFiledProducer.sendBillOfCostCase(event.billOfCostDto());
+        if (event.filedDocuments() != null && !event.filedDocuments().getFiles().isEmpty()) {
+            civilCaseFiledProducer.sendAdmissionDocuments(event.filedDocuments());
+        }
     }
 }

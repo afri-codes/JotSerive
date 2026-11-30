@@ -3,10 +3,6 @@ package tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.services;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.jcraft.jsch.Channel;
-import com.jcraft.jsch.ChannelSftp;
-import com.jcraft.jsch.JSch;
-import com.jcraft.jsch.Session;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.FilenameUtils;
@@ -33,6 +29,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.GovEsbHelper5;
 import tz.com.jotStakeholder.jotStakeHolderService.config.GovEsb.dto.VerifiedEsbRequestDto;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.DocumentType;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.kafka.producers.CaseFiledProducer;
 
@@ -60,7 +57,7 @@ public class FileServiceImpl implements FileService {
     private final AdmissionDocumentRepository admissionDocumentRepository;
     private final CaseFiledProducer caseFiledProducer;
     private final MemorandumAppealRepository memorandumAppealRepository;
-    private final SftpProperties sftpProperties;
+    private final DocumentStorage storage;
     private final GovEsbHelper5 govEsbHelper;
     private final EsbRequestService esbRequestService;
     private final AppealNoticeRepository appealNoticeRepository;
@@ -232,163 +229,47 @@ public class FileServiceImpl implements FileService {
     }
 
 
-//    private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
-//        Tika tika = new Tika();
-//        String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
-//
-//        String savedFileName = Utils.generateUniqueFileNames(extension, admission);
-//
-//        String directoryPath = getFolder(documentType) ;
-//        log.info("Directory Path: {}", directoryPath);
-//        File directory = new File(directoryPath);
-//        if (!directory.exists()) {
-//            boolean created = directory.mkdirs(); // create all parent directories
-//            if (!created) {
-//                throw new RuntimeException("Failed to create directory: " + directoryPath);
-//            }
-//        }
-//
-//        String filePath = directoryPath + "/" + savedFileName;
-//
-//        try (FileOutputStream fos = new FileOutputStream(filePath)) {
-//            log.info("Saving file to path: {}", filePath);
-//            fos.write(data);
-//        } catch (FileNotFoundException e) {
-//            throw new RuntimeException(e);
-//        } catch (IOException e) {
-//            throw new RuntimeException(e);
-//        }
-//        log.info("File saved successfully: {}", savedFileName);
-//        return savedFileName;
-//    }
-
 
     private String saveFileToDisks(byte[] data, DocumentType documentType, Admission admission) {
-
-        try {
-            Tika tika = new Tika();
-            String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
-
-            String savedFileName = Utils.generateUniqueFileNames(extension, admission);
-
-            String directoryPath = getFolder(documentType); // e.g /attachments/admission-documents
-
-            log.info("Remote Directory Path: {}", directoryPath);
-
-            ChannelSftp sftp = connect(); // your SFTP connection
-
-            // Create directories if not exist
-            createDirectories(sftp, directoryPath);
-
-            String remoteFilePath = directoryPath + "/" + savedFileName;
-
-            // Convert byte[] → InputStream
-            try (InputStream inputStream = new ByteArrayInputStream(data)) {
-
-                log.info("Uploading file to: {}", remoteFilePath);
-
-                sftp.put(inputStream, remoteFilePath);
-            }
-
-            log.info("File uploaded successfully: {}", savedFileName);
-
-//            return remoteFilePath; // store full path in DB
-            return savedFileName; //  store full path in DB
-
-
-        } catch (Exception e) {
-            log.error("SFTP upload failed", e);
-            throw new RuntimeException("File upload failed", e);
-        }
+        String extension = fileExtenstionsMap.getOrDefault(new Tika().detect(data), "pdf");
+        return storeFile(data, documentType, Utils.generateUniqueFileNames(extension, admission));
     }
 
     private String saveFileToDisksCoa(byte[] data, DocumentType documentType, AppealNotice notice) {
-
-        try {
-            Tika tika = new Tika();
-            String extension = fileExtenstionsMap.getOrDefault(tika.detect(data), "pdf");
-
-            String savedFileName = Utils.generateUniqueCoaFileNames(extension, notice);
-
-            String directoryPath = getFolder(documentType); // e.g /attachments/admission-documents
-
-            log.info("Remote Directory Path: {}", directoryPath);
-
-            ChannelSftp sftp = connect(); // your SFTP connection
-
-            // Create directories if not exist
-            createDirectories(sftp, directoryPath);
-
-            String remoteFilePath = directoryPath + "/" + savedFileName;
-
-            // Convert byte[] → InputStream
-            try (InputStream inputStream = new ByteArrayInputStream(data)) {
-
-                log.info("Uploading file to: {}", remoteFilePath);
-
-                sftp.put(inputStream, remoteFilePath);
-            }
-
-            log.info("File uploaded successfully: {}", savedFileName);
-
-//            return remoteFilePath; // store full path in DB
-            return savedFileName; //  store full path in DB
-
-
-        } catch (Exception e) {
-            log.error("SFTP upload failed", e);
-            throw new RuntimeException("File upload failed", e);
-        }
+        String extension = fileExtenstionsMap.getOrDefault(new Tika().detect(data), "pdf");
+        return storeFile(data, documentType, Utils.generateUniqueCoaFileNames(extension, notice));
     }
 
-    private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) throws Exception {
+    private String genericSaveFileToDisks(byte[] data, DocumentType documentType, String reference) {
+        String extension = fileExtenstionsMap.getOrDefault(new Tika().detect(data), "pdf");
+        return storeFile(data, documentType, Utils.genericGenerateUniqueFileNames(extension, reference));
+    }
 
-        try {
-            Tika tika = new Tika();
-
-            String mimeType = tika.detect(data);
-            String extension = fileExtenstionsMap.getOrDefault(mimeType, "pdf");
-
-            // generate unique file name using reference
-            String savedFileName = Utils.genericGenerateUniqueFileNames(extension, reference);
-
-            String directoryPath = getFolder(documentType);
-            Path directory = Paths.get(directoryPath);
-
-            log.info("Directory Path: {}", directoryPath);
-
-            if (Files.notExists(directory)) {
-                Files.createDirectories(directory);
-            }
-
-            Path filePath = directory.resolve(savedFileName);
-
-            log.info("Saving file to path: {}", filePath);
-
-            Files.write(filePath, data);
-
-            log.info("File saved successfully: {}", savedFileName);
-
-            return savedFileName;
-
-        } catch (Exception e) {
-            log.error("Error saving file: {}", e.getMessage());
-            throw new Exception(e.getMessage());
-        }
+    /**
+     * Saves one file in the folder for its document type, on SFTP or local disk depending on
+     * sftp.storage-status, and returns the saved file name.
+     */
+    private String storeFile(byte[] data, DocumentType documentType, String savedFileName) {
+        String directory = getFolder(documentType);
+        LinkedHashMap<String, byte[]> file = new LinkedHashMap<>();
+        file.put(directory + "/" + savedFileName, data);
+        storage.storeAll(directory, file);
+        log.info("File saved successfully: {}", savedFileName);
+        return savedFileName;
     }
 
 
     @Override
     public FileMetaData downloadFile(FileDownload fileDownload) {
         Upload upload = getFileById(fileDownload.getFileId());
-        if (upload == null) throw new JotException("Could find specified file for download");
+        if (upload == null) throw new JotException("Could not find specified file for download");
         return doDownLoad(upload, fileDownload);
     }
 
     @Override
     public FileMetaData downloadFileByName(String fileName) {
         Upload upload = getFileByName(fileName);
-        if (upload == null) throw new JotException("Could find specified file for download");
+        if (upload == null) throw new JotException("Could not find specified file for download");
         return doDownLoad(upload, null);
     }
 
@@ -764,7 +645,15 @@ public class FileServiceImpl implements FileService {
 
     @Override
     public Upload getFileById(String id) {
-        return uploadRepository.findById(UUID.fromString(id)).orElse(null);
+        return uploadRepository.findByUuid(parseUuid(id, "file id")).orElse(null);
+    }
+
+    private UUID parseUuid(String value, String field) {
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            throw new JotException("Invalid " + field + ": " + value, ResponseEnum.VALIDATION_ERROR);
+        }
     }
 
     public String getContentType(String filePath) {
@@ -819,15 +708,11 @@ public class FileServiceImpl implements FileService {
     private String saveMultipartFileToDisk(MultipartFile file, DocumentType documentType) {
 
         String savedFileName = Utils.generateUniqueFileName(Objects.requireNonNull(FilenameUtils.getExtension(file.getOriginalFilename())));
-        String folder = getFolder(documentType);
-        checkOrCreateFolder(folder);
-        String filePath = folder + "/" + savedFileName;
-        try (FileOutputStream fos = new FileOutputStream(filePath)) {
-            fos.write(file.getBytes());
+        try {
+            return storeFile(file.getBytes(), documentType, savedFileName);
         } catch (IOException e) {
             throw new JotException(e.getMessage());
         }
-        return savedFileName;
     }
 
 //    private String getFolder(DocumentType documentType) {
@@ -859,74 +744,31 @@ public class FileServiceImpl implements FileService {
 
         log.info("Resolved folder path: {}", path);
 
-        // combine with base dir (REMOTE server path)
-        return documentTypeFolderConfig.getBaseDir() + path;
+        // Relative to the storage root; the storage adds file.upload-dir (local) or file.upload.base-dir (SFTP)
+        return path;
     }
 
 
-    private ChannelSftp connect() throws Exception {
-
-        JSch jsch = new JSch();
-        Session session = jsch.getSession(
-                sftpProperties.getUsername(),
-                sftpProperties.getHost(),
-                sftpProperties.getPort()
-        );
-
-        session.setPassword(sftpProperties.getPassword());
-        session.setConfig("StrictHostKeyChecking", "no");
-
-        session.connect();
-
-        Channel channel = session.openChannel("sftp");
-        channel.connect();
-
-        return (ChannelSftp) channel;
-    }
-
-    private void createDirectories(ChannelSftp sftp, String path) throws Exception {
-
-        String[] folders = path.split("/");
-        String current = "";
-
-        for (String folder : folders) {
-            if (folder.isEmpty()) continue;
-
-            current += "/" + folder;
-
-            try {
-                sftp.cd(current);
-            } catch (Exception e) {
-                sftp.mkdir(current);
-            }
-        }
-    }
-
-    private void checkOrCreateFolder(String folderPath) {
-        File folder = new File(folderPath);
-        if ((!folder.exists())) throw new JotException("Upload folder not configured");
-    }
 
     private FileMetaData doDownLoad(Upload upload, FileDownload fileDownload) {
         if (upload == null) throw new JotException("Could not find specified file for download");
-        try {
-            Optional<Admission> employee = admissionRepository.findById(UUID.fromString(fileDownload.getCaseCode()));
-            if (employee.isEmpty()) {
-                throw new JotException("Admission with code " + fileDownload.getCaseCode() + " not found");
+        // Only downloadFile sends a case code; the by-id and by-name downloads have none to check
+        if (fileDownload != null) {
+            Optional<Admission> admission =
+                    admissionRepository.findByUuid(parseUuid(fileDownload.getCaseCode(), "case code"));
+            if (admission.isEmpty()) {
+                throw new JotException("Admission with code " + fileDownload.getCaseCode() + " not found",
+                        ResponseEnum.NOT_FOUND);
             }
-
-            String filePath = getFolder(upload.getFileType()) + "/" + upload.getFileName();
-            log.info("Going to find to {}", filePath);
-            var contentType = getContentType(filePath);
-            var bts = Files.readAllBytes(Paths.get(filePath));
-            var downloadable = new FileMetaData(convertBytesToBase64(bts), contentType, upload.getFileName());
-            downloadable.setFileDescription(upload.getFileDescription());
-            downloadable.setBytes(bts);
-            return downloadable;
-        } catch (NoSuchFileException e) {
-            throw new JotException("No Such File");
-        } catch (IOException e) {
-            throw new RuntimeException(e);
         }
+
+        String filePath = getFolder(upload.getFileType()) + "/" + upload.getFileName();
+        log.info("Going to find to {}", filePath);
+        var bts = storage.read(filePath);
+        var contentType = new Tika().detect(bts, upload.getFileName());
+        var downloadable = new FileMetaData(convertBytesToBase64(bts), contentType, upload.getFileName());
+        downloadable.setFileDescription(upload.getFileDescription());
+        downloadable.setBytes(bts);
+        return downloadable;
     }
 }

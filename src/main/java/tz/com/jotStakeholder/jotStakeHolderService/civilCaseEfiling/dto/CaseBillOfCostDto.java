@@ -1,5 +1,7 @@
 package tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -38,5 +40,8 @@ public class CaseBillOfCostDto {
         CaseExistingComplainantsDto existingComplainants;
 
         CaseExistingRespondentsDto existingRespondents;
+
+        @NotEmpty(message = "At least one file must be provided")
+        private List<@Valid DocumentFileReference> files;
 
 }

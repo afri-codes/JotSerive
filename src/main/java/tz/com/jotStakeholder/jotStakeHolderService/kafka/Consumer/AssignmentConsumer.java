@@ -47,17 +47,17 @@ public class AssignmentConsumer {
             Optional<Admission> admission = admissionRepository.findByReferenceNumber(message.getReferenceNumber());
 
             if(admission.isPresent()){
-                Optional<Civil> civil = civilRepository.findByAdmissionId(admission.get().getId());
-                if (civil.isEmpty()) {
-                    log.warn("Civil case not found for admissionId={}, referenceNumber={}",
-                            admission.get().getId(), message.getReferenceNumber());
-                    return;
-                }
+//                Optional<Civil> civil = civilRepository.findByAdmissionId(admission.get().getId());
+//                if (civil.isEmpty()) {
+//                    log.warn("Civil case not found for admissionId={}, referenceNumber={}",
+//                            admission.get().getId(), message.getReferenceNumber());
+//                    return;
+//                }
 
                 CivilAssignment civilAssignment = new CivilAssignment();
                 civilAssignment.setUuid(UUID.randomUUID());
                 civilAssignment.setAssignmentDate(message.getAssignmentData().getAssignmentDate());
-                civilAssignment.setCivilId(civil.get().getId());
+                civilAssignment.setCivilId(null);
                 civilAssignment.setCaseReference(message.getAssignmentData().getCaseReference());
                 civilAssignment.setAssignedBy(message.getAssignmentData().getAssignedBy());
                 civilAssignment.setActive(true);

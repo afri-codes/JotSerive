@@ -6,6 +6,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FileResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.dto.FiledDocumentsResponse;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.entities.UploadDocument;
+import tz.com.jotStakeholder.jotStakeHolderService.DocumentManagement.repositories.UploadDocumentRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.dto.BillCostDto;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.entity.*;
 import tz.com.jotStakeholder.jotStakeHolderService.Efiling.repository.*;
@@ -13,6 +17,7 @@ import tz.com.jotStakeholder.jotStakeHolderService.Events.*;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.repository.InstitutionCodeRepository;
 import tz.com.jotStakeholder.jotStakeHolderService.InstituationCodeGenerate.service.CodeValidationCheck;
 import tz.com.jotStakeholder.jotStakeHolderService.civilCaseEfiling.dto.*;
+import tz.com.jotStakeholder.jotStakeHolderService.config.enums.Labels;
 import tz.com.jotStakeholder.jotStakeHolderService.config.enums.ResponseEnum;
 import tz.com.jotStakeholder.jotStakeHolderService.config.responses.JotException;
 import tz.com.jotStakeholder.jotStakeHolderService.masterData.ExecutionMode.entities.ExecutionMode;
@@ -44,6 +49,8 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
     private final ExecutionModeRepository executionModeRepository;
     private final AdmissionExecutionModeRepository admissionExecutionModeRepository;
     private final CodeValidationCheck codeValidationCheck;
+    private final UploadDocumentRepository uploadDocumentRepository;
+    private final AdmissionDocumentRepository admissionDocumentRepository;
 
 
     @Override
@@ -53,8 +60,13 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             throw new JotException("The institution Api Key given is inactive or there is no Api Key");
         };
 
+        // Check the uploaded files before anything is saved
+        List<UploadDocument> uploadedFiles = findUploadedFiles(civilPlaintDto.getFiles());
+
         try {
             Admission admission = civilAdmissionService.admissionPlaintServiceMethod(civilPlaintDto);
+            FiledDocumentsResponse filedDocuments =
+                    fileUploadedDocuments(civilPlaintDto.getFiles(), uploadedFiles, admission);
             civilCasePartiesService.addOrUpdateCaseComplainants(civilPlaintDto.getComplainant(), admission, null);
             civilCasePartiesService.addOrUpdateCaseRespondents(civilPlaintDto.getRespondent(), admission, null);
             civilLagalPractitionerService.addOrUpdateCaseLegalRepresentatives(civilPlaintDto.getLegalPractitioner(), admission);
@@ -69,8 +81,8 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
 
             civilPlaintDto.getAdmission().setReferenceNo(admission.getReferenceNumber());
 
-            // Sent to Kafka only after the transaction commits
-            eventPublisher.publishEvent(new CivilPlaintFiledEvent(civilPlaintDto));
+            // Plaint and its documents are sent to Kafka only after the transaction commits
+            eventPublisher.publishEvent(new CivilPlaintFiledEvent(civilPlaintDto, filedDocuments));
 
             return admission;
 
@@ -83,12 +95,72 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
     }
 
 
+    /**
+     * Looks up each referenced upload. Fails if a reference is unknown, deleted, listed twice, or
+     * already attached to another case.
+     */
+    private List<UploadDocument> findUploadedFiles(List<DocumentFileReference> files) {
+        Set<String> seen = new HashSet<>();
+        List<UploadDocument> uploads = new ArrayList<>();
+        for (DocumentFileReference file : files) {
+            String reference = file.getReferenceNumber().trim();
+            if (!seen.add(reference)) {
+                throw new JotException("File " + reference + " is listed more than once", ResponseEnum.VALIDATION_ERROR);
+            }
+            UploadDocument upload = uploadDocumentRepository.findByReferenceNumber(reference)
+                    .filter(u -> u.getDeletedAt() == null)
+                    .orElseThrow(() -> new JotException("Uploaded file " + reference + " not found",
+                            ResponseEnum.VALIDATION_ERROR));
+            if (admissionDocumentRepository.existsByFile(upload.getFileName())) {
+                throw new JotException("File " + reference + " is already attached to another case",
+                        ResponseEnum.VALIDATION_ERROR);
+            }
+            uploads.add(upload);
+        }
+        return uploads;
+    }
+
+    /**
+     * Links each upload to the admission and moves it from DRAFT to NEW, since the documents came with
+     * the filing instead of a separate upload. Returns the list sent on admission-documents-topic.
+     */
+    private FiledDocumentsResponse fileUploadedDocuments(List<DocumentFileReference> files, List<UploadDocument> uploads,
+                                                         Admission admission) {
+        FiledDocumentsResponse response = new FiledDocumentsResponse();
+        response.setReferenceNumber(admission.getReferenceNumber());
+
+        for (int i = 0; i < uploads.size(); i++) {
+            UploadDocument upload = uploads.get(i);
+            String name = files.get(i).getName();
+
+            Documents documents = new Documents();
+            documents.setAdmission(admission);
+            documents.setName(name != null && !name.isBlank() ? name
+                    : upload.getOriginalName() != null ? upload.getOriginalName() : upload.getFileName());
+            documents.setPath(upload.getFilePath());
+            documents.setFile(upload.getFileName());
+            documents.setCreatedBy("SYSTEM");
+            admissionDocumentRepository.save(documents);
+
+            response.getFiles().add(new FileResponse(
+                    documents.getName(), upload.getReferenceNumber(), upload.getFilePath(), upload.getFileName()));
+        }
+
+        admission.setLabel(Labels.NEW);
+        admissionRepository.save(admission);
+        return response;
+    }
+
     @Override
     public Admission applicationCase(CivilApplicationDto applicationDto) {
         //        validateApiKey(civilApplicationDto.apiKey);
 
+        // Check the uploaded files before anything is saved (outside the try, so it stays a 400)
+        List<UploadDocument> uploadedFiles = findUploadedFiles(applicationDto.getFiles());
+
         try {
             Admission admission;
+            FiledDocumentsResponse filedDocuments;
 
             if (applicationDto.getAdmission() == null) {
                 log.info("Starting application case processing for Admission");
@@ -115,6 +187,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
                 }
 
                 admission = civilAdmissionService.admissionApplicationServiceMethod(applicationDto);
+                filedDocuments = fileUploadedDocuments(applicationDto.getFiles(), uploadedFiles, admission);
                 civilCasePartiesService.addOrUpdateCaseComplainants(applicationDto.getComplainant(), admission, null);
                 civilCasePartiesService.addOrUpdateCaseRespondents(applicationDto.getRespondent(), admission, null);
                 civilLagalPractitionerService.addOrUpdateCaseLegalRepresentatives(applicationDto.getLegalPractitioner(), admission);
@@ -170,7 +243,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             }
 
 
-            eventPublisher.publishEvent(new CivilApplicationFiledEvent(applicationDto));
+            eventPublisher.publishEvent(new CivilApplicationFiledEvent(applicationDto, filedDocuments));
 
 
             return admission;
@@ -182,8 +255,12 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
 
     @Override
     public Admission appealCase(AppealCaseDto appealCaseDto) {
+        // Check the uploaded files before anything is saved (outside the try, so it stays a 400)
+        List<UploadDocument> uploadedFiles = findUploadedFiles(appealCaseDto.getFiles());
+
         try {
             Admission admission;
+            FiledDocumentsResponse filedDocuments;
 
             if (appealCaseDto.getAdmission() == null) {
                 log.info("Starting application case processing for Admission");
@@ -203,6 +280,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
                 }
 
                 admission = civilAdmissionService.AppealsServiceMethod(appealCaseDto);
+                filedDocuments = fileUploadedDocuments(appealCaseDto.getFiles(), uploadedFiles, admission);
                 civilCasePartiesService.addOrUpdateCaseComplainants(appealCaseDto.getComplainant(), admission, null);
                 civilCasePartiesService.addOrUpdateCaseRespondents(appealCaseDto.getRespondent(), admission, null);
                 civilLagalPractitionerService.addOrUpdateCaseLegalRepresentatives(appealCaseDto.getLegalPractitioner(), admission);
@@ -231,7 +309,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             admissionDto.setReferenceNo(admission.getReferenceNumber());
 
 
-            eventPublisher.publishEvent(new CivilAppealFiledEvent(appealCaseDto));
+            eventPublisher.publishEvent(new CivilAppealFiledEvent(appealCaseDto, filedDocuments));
 
             return admission;
 
@@ -242,8 +320,12 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
 
     @Override
     public Admission billOfCost(@Valid CaseBillOfCostDto billOfCostDto) {
+        // Check the uploaded files before anything is saved (outside the try, so it stays a 400)
+        List<UploadDocument> uploadedFiles = findUploadedFiles(billOfCostDto.getFiles());
+
         try {
             Admission admission;
+            FiledDocumentsResponse filedDocuments;
 
             if (billOfCostDto.getAdmission() == null) {
                 log.info("Starting application case processing for Admission");
@@ -265,6 +347,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
 
 
                 admission = civilAdmissionService.admissionBillOfCostServiceMethod(billOfCostDto);
+                filedDocuments = fileUploadedDocuments(billOfCostDto.getFiles(), uploadedFiles, admission);
                 civilCasePartiesService.addOrUpdateCaseComplainants(billOfCostDto.getComplainant(), admission, null);
                 civilCasePartiesService.addOrUpdateCaseRespondents(billOfCostDto.getRespondent(), admission, null);
                 civilLagalPractitionerService.addOrUpdateCaseLegalRepresentatives(billOfCostDto.getLegalPractitioner(), admission);
@@ -282,7 +365,7 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             CaseAdmissionDto admissionDto = billOfCostDto.getAdmission();
             admissionDto.setReferenceNo(admission.getReferenceNumber());
 
-            eventPublisher.publishEvent(new CivilBillOfCostFiledEvent(billOfCostDto));
+            eventPublisher.publishEvent(new CivilBillOfCostFiledEvent(billOfCostDto, filedDocuments));
 
             return admission;
 
@@ -354,7 +437,9 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");
         }
-        Admission persistedAdmission = admissionRepository.findById(admission.getUuid()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
+        // Admission ids are Long (BaseModel); the UUID is a separate column, so look it up by uuid
+        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid())
+                .orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getUuid()));
 
         if (dtos == null || dtos.isEmpty()) {
             return;
@@ -384,7 +469,8 @@ public class CivilEFilingServiceImpl implements CivilEFilingService {
             throw new JotException("Admission UUID cannot be null");
         }
 
-        Admission persistedAdmission = admissionRepository.findById(admission.getUuid()).orElseThrow(() -> new JotException(
+        // Admission ids are Long (BaseModel); the UUID is a separate column, so look it up by uuid
+        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid()).orElseThrow(() -> new JotException(
                         "Admission not found for UUID: " + admission.getUuid()
                 ));
 

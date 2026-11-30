@@ -1064,7 +1064,9 @@ public class CaseEFilingServiceImpl implements CaseEFilingService {
         if (admission.getUuid() == null) {
             throw new JotException("Admission UUID cannot be null");
         }
-        Admission persistedAdmission = admissionRepository.findById(admission.getUuid()).orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getId()));
+        // Admission ids are Long (BaseModel); the UUID is a separate column, so look it up by uuid
+        Admission persistedAdmission = admissionRepository.findByUuid(admission.getUuid())
+                .orElseThrow(() -> new JotException("Admission not found for UUID: " + admission.getUuid()));
 
         if (dtos == null || dtos.isEmpty()) {
             return;

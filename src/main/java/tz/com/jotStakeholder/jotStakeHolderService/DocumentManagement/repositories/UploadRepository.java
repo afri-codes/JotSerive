@@ -10,4 +10,7 @@ import java.util.UUID;
 @Repository
 public interface UploadRepository extends JpaRepository<Upload, UUID> {
     Optional<Upload> findByFileName(String fileName);
+
+    // Upload ids are Long (BaseModel); the public identifier is the uuid column
+    Optional<Upload> findByUuid(UUID uuid);
 }

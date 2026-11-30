@@ -31,23 +31,6 @@ public class FileController {
     private final FileService fileService;
     private final ApiResponseUtil apiResponseUtil;
 
-//    @PostMapping("/uploads")
-//    public ResponseEntity<?> uploadFile(@RequestParam("file") MultipartFile file, @RequestParam("documentType") DocumentType documentType, @RequestParam("description") String description
-//    ) {
-//        Upload uploadedFile = fileService.uploadMultipartFile(file, description, documentType);
-//        return apiResponseUtil.getResponse(uploadedFile, ResponseEnum.SUCCESS);
-//    }
-
-//    @PostMapping("/uploads/base64/multipart")
-//    public ResponseEntity<?> uploadFileBase64Multipart(FileUpload fileUpload) {
-//        try {
-//            Upload uploadedFile = fileService.uploadFileBase64(fileUpload);
-//            return apiResponseUtil.getResponse(uploadedFile, ResponseEnum.SUCCESS);
-//        } catch (Exception e) {
-//            throw new JotException(e.getMessage());
-//        }
-//    }
-
     @PostMapping("/case/uploads/base64")
     public ResponseEntity<?> uploadFileBase64(@RequestBody  @Valid FileUpload fileUpload) {
         try {
@@ -97,57 +80,5 @@ public class FileController {
             throw new JotException(e.getMessage());
         }
     }
-
-//    @GetMapping("/download/file")
-//    public ResponseEntity<InputStreamResource> downloadFile(@RequestBody  @Valid FileDownload upload) {
-//        try {
-//            FileMetaData fileMetaData = fileService.downloadFile(upload);
-//
-//            if (fileMetaData.getBytes() != null) {
-//                HttpHeaders headers = new HttpHeaders();
-//                headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileMetaData.getFileName());
-//                headers.setContentType(MediaType.parseMediaType(fileMetaData.getContentType()));  // Set correct Content-Type
-//
-//                return new ResponseEntity<>(new InputStreamResource(new ByteArrayInputStream(fileMetaData.getBytes())), headers, HttpStatus.OK);
-//            }
-//            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-//        } catch (Exception e) {
-//            throw new JotException(e.getMessage());
-//        }
-//    }
-//
-//    @GetMapping("/download/base64/{id}")
-//    public ResponseEntity<?> downloadBase64File(@PathVariable String id) {
-//        FileMetaData fileMetaData = fileService.downloadBase64File(id);
-//        return apiResponseUtil.getResponse(fileMetaData);
-//
-//    }
-//
-//
-//    @GetMapping("/download/base64/names/{fileName}")
-//    public ResponseEntity<?> downloadBase64FileByName(@PathVariable String fileName) {
-//        FileMetaData fileMetaData = fileService.downloadBase64FileByName(fileName);
-//        return apiResponseUtil.getResponse(fileMetaData);
-//
-//    }
-//
-//    @GetMapping("/download/names/{fileName}")
-//    public ResponseEntity<InputStreamResource> downloadFileByName(@PathVariable String fileName) {
-//        try {
-//            FileMetaData fileMetaData = fileService.downloadFileByName(fileName);
-//            if (fileMetaData.getBytes() != null) {
-//                HttpHeaders headers = new HttpHeaders();
-//                headers.add(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=" + fileMetaData.getFileName());
-//                headers.setContentType(MediaType.parseMediaType(fileMetaData.getContentType()));  // Set correct Content-Type
-//
-//                return new ResponseEntity<>(new InputStreamResource(new ByteArrayInputStream(fileMetaData.getBytes())), headers, HttpStatus.OK);
-//            }
-//            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-//        } catch (Exception e) {
-//            throw new JotException(e.getMessage());
-//        }
-//    }
-
-
 
 }

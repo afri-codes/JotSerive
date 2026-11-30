@@ -18,5 +18,8 @@ public class CivilApplicationFiledListener {
     )
     public void onCivilApplicationFiled(CivilApplicationFiledEvent event) {
         civilCaseFiledProducer.sendApplicationCase(event.civilPlaintDto());
+        if (event.filedDocuments() != null && !event.filedDocuments().getFiles().isEmpty()) {
+            civilCaseFiledProducer.sendAdmissionDocuments(event.filedDocuments());
+        }
     }
 }

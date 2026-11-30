@@ -604,7 +604,8 @@ public class GovesbConsumer {
 
     @KafkaListener(
             topics = "govesb-push-hight-court-admitted-response-topic",
-            groupId = "stakeholder-service-group"
+            groupId = "stakeholder-service-group",
+            containerFactory = "kafkaListenerContainerFactory"
     )
     public String pushAdmittingResponseHighCourt(AdmissionStatusCallbackDto message) {
         if (message == null) {

@@ -68,7 +68,8 @@ public class CaseAdmissionDto {
         @Valid
         private List<CaseAdmissionNatureDto> nature;
 
-//        @NotNull
         private String apiKey;
+
+
 
 }

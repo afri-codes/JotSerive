@@ -18,5 +18,8 @@ public class CivilPlaintFiledListener {
     )
     public void onPlaintFiled(CivilPlaintFiledEvent event) {
         civilCaseFiledProducer.sendPlaintCase(event.civilPlaintDto());
+        if (event.filedDocuments() != null && !event.filedDocuments().getFiles().isEmpty()) {
+            civilCaseFiledProducer.sendAdmissionDocuments(event.filedDocuments());
+        }
     }
 }

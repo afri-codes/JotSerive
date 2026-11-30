@@ -126,8 +126,6 @@ public class KafkaConfig {
 
 
 
-
-
     /** Consumer Factory */
     @Bean
     public ConsumerFactory<String, AppealNoticeCallbackDto> appealNoticeconsumerFactory() {
