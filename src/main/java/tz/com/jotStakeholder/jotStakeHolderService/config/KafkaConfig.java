@@ -36,6 +36,11 @@ public class KafkaConfig {
     @Value("${spring.kafka.bootstrap-servers}")
     private String kafkaBootstrapServers;
 
+    // These consumer factories are built by hand, so Spring Boot's spring.kafka.consumer.* settings
+    // do not reach them unless passed in explicitly. Without this, Kafka's default "latest" applies.
+    @Value("${spring.kafka.consumer.auto-offset-reset:earliest}")
+    private String autoOffsetReset;
+
     /** Producer Factory */
     @Bean
     public ProducerFactory<String, Object> producerFactory() {
@@ -206,6 +211,7 @@ public class KafkaConfig {
         Map<String, Object> config = new HashMap<>();
         config.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafkaBootstrapServers);
         config.put(ConsumerConfig.GROUP_ID_CONFIG, "stakeholder-service-group");
+        config.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, autoOffsetReset);
         config.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class);
         config.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, deserializer);
 
