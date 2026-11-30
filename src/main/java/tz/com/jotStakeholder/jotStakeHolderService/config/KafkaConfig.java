@@ -74,6 +74,7 @@ public class KafkaConfig {
     /** Kafka Listener Container Factory */
     @Bean
     public ConcurrentKafkaListenerContainerFactory<String, AdmissionStatusCallbackDto> kafkaListenerContainerFactory() {
+        log.info("Nimefika hapa mbona");
         ConcurrentKafkaListenerContainerFactory<String, AdmissionStatusCallbackDto> factory =
                 new ConcurrentKafkaListenerContainerFactory<>();
         factory.setConsumerFactory(consumerFactory());
